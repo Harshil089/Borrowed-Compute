@@ -199,7 +199,7 @@
   const COMMANDS = [
     ...[["Home", "/"], ["How it works", "/how-it-works"], ["Pricing", "/pricing"], ["Download", "/download"], ["What's new", "/changelog"], ["About", "/about"]]
       .map(([label, href]) => ({ group: "Pages", label, href, icon: "i-page" })),
-    ...[["Set up", "setup"], ["Run a job", "run"], ["bc.toml", "bc-toml"], ["Dev servers", "servers"], ["Sharing", "guests"], ["Command line", "cli"], ["Security", "security"], ["Updates", "updates"], ["Troubleshooting", "troubleshooting"]]
+    ...[["Set up", "setup"], ["Run a job", "run"], ["bc.toml", "bc-toml"], ["Dev servers", "servers"], ["Sharing", "guests"], ["Mesh", "mesh"], ["Agent", "agent"], ["Command line", "cli"], ["Security", "security"], ["Updates", "updates"], ["Troubleshooting", "troubleshooting"]]
       .map(([label, id]) => ({ group: "Guide", label, href: `/how-it-works#${id}`, icon: "i-hash" })),
     { group: "Get the app", label: "Download for Mac", href: "/download/mac", icon: "i-apple", sub: "Apple Silicon" },
     { group: "Get the app", label: "Download for Windows", href: "/download/windows", icon: "i-windows", sub: "Windows 10 and 11" },

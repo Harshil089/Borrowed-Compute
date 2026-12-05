@@ -1,4 +1,353 @@
 {
+  "agent-v0.3.49": [
+    "The Mesh page works when the Mac that holds your account is closed or asleep: it runs on this computer and shared ones, and says to open Borrowed Compute on the Mac."
+  ],
+  "client-v0.3.49": [
+    "The Mesh page works when the Mac that holds your account is closed or asleep: it runs on this computer and shared ones, and says to open Borrowed Compute on the Mac."
+  ],
+  "agent-v0.3.48": [
+    "The agent handles every message in the same steps: it picks a tool, checks each call, answers exact questions such as times and sums with code, and checks its answer against what the tools returned before you see it."
+  ],
+  "client-v0.3.48": [
+    "The agent handles every message in the same steps: it picks a tool, checks each call, answers exact questions such as times and sums with code, and checks its answer against what the tools returned before you see it."
+  ],
+  "agent-v0.3.47": [
+    "The agent has four modes: Manual, Accept edits, Auto and Plan. Picking one while it works answers the requests still waiting."
+  ],
+  "client-v0.3.47": [
+    "The agent has four modes: Manual, Accept edits, Auto and Plan. Picking one while it works answers the requests still waiting."
+  ],
+  "agent-v0.3.46": [
+    "The agent answers short messages properly instead of repeating itself, and its web searches stay on topic."
+  ],
+  "client-v0.3.46": [
+    "The agent answers short messages properly instead of repeating itself, and its web searches stay on topic."
+  ],
+  "agent-v0.3.45": [
+    "The agent brings up past conversations only when you refer to them, so greetings get plain answers."
+  ],
+  "client-v0.3.45": [
+    "The agent brings up past conversations only when you refer to them, so greetings get plain answers."
+  ],
+  "agent-v0.3.44": [
+    "Models on the GPU hold twice as much context in the same memory, and long prompts run more than twice as fast."
+  ],
+  "client-v0.3.44": [
+    "Models on the GPU hold twice as much context in the same memory, and long prompts run more than twice as fast."
+  ],
+  "agent-v0.3.43": [
+    "A model's context is capped at what your devices can hold, so long prompts no longer run the GPU out of memory."
+  ],
+  "client-v0.3.43": [
+    "A model's context is capped at what your devices can hold, so long prompts no longer run the GPU out of memory."
+  ],
+  "agent-v0.3.42": [
+    "The Agent page can detach a conversation's folder with one click."
+  ],
+  "client-v0.3.42": [
+    "The Agent page can detach a conversation's folder with one click."
+  ],
+  "agent-v0.3.41": [
+    "The agent keeps a log of every step, recovers from a crash mid-answer, and works with MCP servers, skills, helpers and a model server of your own."
+  ],
+  "client-v0.3.41": [
+    "The agent keeps a log of every step, recovers from a crash mid-answer, and works with MCP servers, skills, helpers and a model server of your own."
+  ],
+  "agent-v0.3.40": [
+    "The agent reads only public web pages, never this computer or your home network."
+  ],
+  "client-v0.3.40": [
+    "The agent reads only public web pages, never this computer or your home network."
+  ],
+  "agent-v0.3.39": [
+    "Agent reminders work, and the Agent page shows how much of the context is in use."
+  ],
+  "client-v0.3.39": [
+    "Agent reminders work, and the Agent page shows how much of the context is in use."
+  ],
+  "agent-v0.3.38": [
+    "When you ask the agent about the news or the web, it searches and reads the results itself, and no longer repeats the same search."
+  ],
+  "client-v0.3.38": [
+    "When you ask the agent about the news or the web, it searches and reads the results itself, and no longer repeats the same search."
+  ],
+  "agent-v0.3.37": [
+    "Devices are measured in seconds. The agent can search the web and remember past conversations."
+  ],
+  "client-v0.3.37": [
+    "Devices are measured in seconds. The agent can search the web and remember past conversations."
+  ],
+  "agent-v0.3.36": [
+    "New Agent page: talk to the Mesh model with tools for files, commands, the web, reminders and memory."
+  ],
+  "client-v0.3.36": [
+    "New Agent page: talk to the Mesh model with tools for files, commands, the web, reminders and memory."
+  ],
+  "agent-v0.3.35": [
+    "Runs Qwen3 models, including Qwen3-8B with a small model that guesses ahead."
+  ],
+  "client-v0.3.35": [
+    "Runs Qwen3 models, including Qwen3-8B with a small model that guesses ahead."
+  ],
+  "agent-v0.3.34": [
+    "Runs mixture-of-experts models such as Qwen3.6-35B-A3B, on the CPU and the GPU."
+  ],
+  "client-v0.3.34": [
+    "Runs mixture-of-experts models such as Qwen3.6-35B-A3B, on the CPU and the GPU."
+  ],
+  "agent-v0.3.33": [
+    "Runs the Qwen3.5 family, on the CPU and the GPU."
+  ],
+  "client-v0.3.33": [
+    "Runs the Qwen3.5 family, on the CPU and the GPU."
+  ],
+  "agent-v0.3.32": [
+    "Fixes connections when the app and a model start at the same moment."
+  ],
+  "client-v0.3.32": [
+    "Fixes connections when the app and a model start at the same moment."
+  ],
+  "agent-v0.3.31": [
+    "A device that holds the whole model writes several words per round trip."
+  ],
+  "client-v0.3.31": [
+    "A device that holds the whole model writes several words per round trip."
+  ],
+  "agent-v0.3.30": [
+    "Models write twice as fast on Apple GPUs."
+  ],
+  "client-v0.3.30": [
+    "Models write twice as fast on Apple GPUs."
+  ],
+  "agent-v0.3.29": [
+    "You can add a device to the Mesh even when the plan does not need it.",
+    "Python projects get the Python they pin, suggested commands for requirements files, and auto-fixes that retry on an older Python when a package will not build."
+  ],
+  "client-v0.3.29": [
+    "You can add a device to the Mesh even when the plan does not need it.",
+    "Python projects get the Python they pin, suggested commands for requirements files, and auto-fixes that retry on an older Python when a package will not build."
+  ],
+  "agent-v0.3.28": [
+    "Accepts a draft model whose vocabulary is padded to another size."
+  ],
+  "client-v0.3.28": [
+    "Accepts a draft model whose vocabulary is padded to another size."
+  ],
+  "agent-v0.3.27": [
+    "Faster writing: guesses taken from the text itself, and a cheaper draft model."
+  ],
+  "client-v0.3.27": [
+    "Faster writing: guesses taken from the text itself, and a cheaper draft model."
+  ],
+  "agent-v0.3.26": [
+    "Faster guessing on Apple's matrix units."
+  ],
+  "client-v0.3.26": [
+    "Faster guessing on Apple's matrix units."
+  ],
+  "agent-v0.3.25": [
+    "Faster Mesh conversations: several guesses at once, drafted by idle devices."
+  ],
+  "client-v0.3.25": [
+    "Faster Mesh conversations: several guesses at once, drafted by idle devices."
+  ],
+  "agent-v0.3.24": [
+    "Cancelling a Mesh start frees the model's memory at once."
+  ],
+  "client-v0.3.24": [
+    "Cancelling a Mesh start frees the model's memory at once."
+  ],
+  "agent-v0.3.23": [
+    "Every device downloads its share of a model at the same time."
+  ],
+  "client-v0.3.23": [
+    "Every device downloads its share of a model at the same time."
+  ],
+  "agent-v0.3.22": [
+    "Computers shared with you can join your Mesh, if their owner allows it.",
+    "The Run button is no longer cut off."
+  ],
+  "client-v0.3.22": [
+    "Computers shared with you can join your Mesh, if their owner allows it.",
+    "The Run button is no longer cut off."
+  ],
+  "agent-v0.3.21": [
+    "Joining a shared computer says why it failed."
+  ],
+  "client-v0.3.21": [
+    "Joining a shared computer says why it failed."
+  ],
+  "agent-v0.3.20": [
+    "Sign-in shows where your account lives, with a way to choose again."
+  ],
+  "client-v0.3.20": [
+    "Sign-in shows where your account lives, with a way to choose again."
+  ],
+  "agent-v0.3.19": [
+    "The GPU reuses its working memory, and lending devices see where their time goes."
+  ],
+  "client-v0.3.19": [
+    "The GPU reuses its working memory, and lending devices see where their time goes."
+  ],
+  "agent-v0.3.18": [
+    "Model weights are locked in memory, so they are never swapped to disk."
+  ],
+  "client-v0.3.18": [
+    "Model weights are locked in memory, so they are never swapped to disk."
+  ],
+  "agent-v0.3.17": [
+    "This computer holds part of the model too."
+  ],
+  "client-v0.3.17": [
+    "This computer holds part of the model too."
+  ],
+  "agent-v0.3.16": [
+    "A Mesh start can be cancelled."
+  ],
+  "client-v0.3.16": [
+    "A Mesh start can be cancelled."
+  ],
+  "agent-v0.3.15": [
+    "Model downloads show progress by the megabyte and no longer stall."
+  ],
+  "client-v0.3.15": [
+    "Model downloads show progress by the megabyte and no longer stall."
+  ],
+  "agent-v0.3.14": [
+    "The Mesh shows download progress, and lending devices show what they run."
+  ],
+  "client-v0.3.14": [
+    "The Mesh shows download progress, and lending devices show what they run."
+  ],
+  "agent-v0.3.13": [
+    "More devices make one conversation faster."
+  ],
+  "client-v0.3.13": [
+    "More devices make one conversation faster."
+  ],
+  "agent-v0.3.12": [
+    "Models run on the GPU: Metal on a Mac, CUDA on NVIDIA cards."
+  ],
+  "client-v0.3.12": [
+    "Models run on the GPU: Metal on a Mac, CUDA on NVIDIA cards."
+  ],
+  "agent-v0.3.11": [
+    "Values cross between devices exactly, so a split model writes what the whole model writes."
+  ],
+  "client-v0.3.11": [
+    "Values cross between devices exactly, so a split model writes what the whole model writes."
+  ],
+  "agent-v0.3.10": [
+    "The Mesh measures the links between devices and splits models across them."
+  ],
+  "client-v0.3.10": [
+    "The Mesh measures the links between devices and splits models across them."
+  ],
+  "agent-v0.3.9": [
+    "Run language models across several of your devices, with Borrowed Compute's own engine."
+  ],
+  "client-v0.3.9": [
+    "Run language models across several of your devices, with Borrowed Compute's own engine."
+  ],
+  "agent-v0.3.8": [
+    "New Mesh page: use several devices at once and plan a model across them."
+  ],
+  "client-v0.3.8": [
+    "New Mesh page: use several devices at once and plan a model across them."
+  ],
+  "agent-v0.3.7": [
+    "A live run clock, times in hours and minutes, a title bar in the app's colour and a sidebar you can hide."
+  ],
+  "client-v0.3.7": [
+    "A live run clock, times in hours and minutes, a title bar in the app's colour and a sidebar you can hide."
+  ],
+  "agent-v0.3.6": [
+    "A new look: ink, Geist, calmer motion and a live grid of the lending computer's cores."
+  ],
+  "client-v0.3.6": [
+    "A new look: ink, Geist, calmer motion and a live grid of the lending computer's cores."
+  ],
+  "agent-v0.3.5": [
+    "Projects up to 20 GB. node_modules is never uploaded, and a project that is too big says why."
+  ],
+  "client-v0.3.5": [
+    "Projects up to 20 GB. node_modules is never uploaded, and a project that is too big says why."
+  ],
+  "agent-v0.3.4": [
+    "Add a device explains what each choice does."
+  ],
+  "client-v0.3.4": [
+    "Add a device explains what each choice does."
+  ],
+  "agent-v0.3.3": [
+    "Pairing works by device code alone."
+  ],
+  "client-v0.3.3": [
+    "Pairing works by device code alone."
+  ],
+  "agent-v0.3.2": [
+    "Fixes and improvements."
+  ],
+  "client-v0.3.2": [
+    "Fixes and improvements."
+  ],
+  "agent-v0.3.1": [
+    "Dev servers, yarn and pnpm run in the Windows sandbox."
+  ],
+  "client-v0.3.1": [
+    "Dev servers, yarn and pnpm run in the Windows sandbox."
+  ],
+  "agent-v0.3.0": [
+    "One Borrowed Compute app on Mac and Windows: every computer can use others and lend itself, in any direction."
+  ],
+  "client-v0.3.0": [
+    "One Borrowed Compute app on Mac and Windows: every computer can use others and lend itself, in any direction."
+  ],
+  "agent-v0.2.22": [
+    "Groundwork for lending from Windows PCs."
+  ],
+  "agent-v0.2.21": [
+    "Finds your Mac on the same network, so you do not type its code."
+  ],
+  "agent-v0.2.20": [
+    "After an update, the new version opens only once the old one has closed, so the window is never blank."
+  ],
+  "agent-v0.2.19": [
+    "Built on macOS 15."
+  ],
+  "agent-v0.2.18": [
+    "A new design for the app."
+  ],
+  "agent-v0.2.17": [
+    "A new look for the app."
+  ],
+  "agent-v0.2.16": [
+    "People you invite can join this Mac from a PC or the command line."
+  ],
+  "client-v0.2.20": [
+    "Groundwork for lending this PC: each job in its own AppContainer."
+  ],
+  "client-v0.2.19": [
+    "Sign in first, then pick your Mac."
+  ],
+  "client-v0.2.18": [
+    "Finds Macs on the same network, so you do not type their code."
+  ],
+  "client-v0.2.17": [
+    "Fixes and improvements."
+  ],
+  "client-v0.2.16": [
+    "Installs and uninstalls finish even when another program holds the app's file."
+  ],
+  "client-v0.2.15": [
+    "A new design for the app."
+  ],
+  "client-v0.2.14": [
+    "A new look for the app."
+  ],
+  "client-v0.2.13": [
+    "Join a Mac someone shared with you, from the app or with bc join."
+  ],
   "agent-v0.2.15": [
     "Groundwork for sharing this Mac with people on other accounts by invite. Guests can join once the Windows side ships.",
     "Jobs can no longer connect to the Mac's built-in sign-in service."
@@ -43,21 +392,5 @@
   ],
   "agent-v0.2.7": [
     "Each job's output is kept in the Mac's job log too, not only on the PC."
-  ],
-  "agent-v0.2.16": [
-    "Guests can now join a Mac you share: they paste your invite in the Windows app, and you approve the code it shows.",
-    "Each invite message includes links to the app and to a walkthrough."
-  ],
-  "client-v0.2.13": [
-    "Use a shared Mac: paste an invite someone sent you, read them the code, and run on their Mac. No account needed.",
-    "bc join does the same from the command line."
-  ],
-  "agent-v0.2.17": [
-    "A new look: graphite and gold, matching the website, with dark as the default and a new app icon.",
-    "Plainer words throughout: Output, Recent runs, Paired devices, Done and Cancelled."
-  ],
-  "client-v0.2.14": [
-    "A new look: graphite and gold, matching the website, with dark as the default and a new app icon.",
-    "Plainer words throughout: Output, Recent runs, Paired devices, Done and Cancelled."
   ]
 }

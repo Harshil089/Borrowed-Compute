@@ -95,6 +95,8 @@
       <a href="#bc-toml">bc.toml</a>
       <a href="#servers">Dev servers</a>
       <a href="#guests">Sharing</a>
+      <a href="#mesh">Mesh</a>
+      <a href="#agent">Agent</a>
       <a href="#cli">Command line</a>
       <a href="#security">Security</a>
       <a href="#updates">Updates</a>
@@ -203,6 +205,32 @@ RUST_LOG = "info"
         <p class="note"><b>Limits</b>Each invite works once, within seven days. Three wrong codes cancel the request. Guests run in the same sandbox as your own jobs, with less network access, the same limits per device, and see only their own servers. Turning sharing off, or removing a guest, stops their servers at once.</p>
       </section>
 
+      <section id="mesh">
+        <h2>Mesh</h2>
+        <p>The <strong>Mesh</strong> page runs one language model across your paired computers at once, with no cloud. Pick a model and the planner measures every device and link, then gives each computer a contiguous range of layers. This computer is part of its own mesh and always takes the first layers, so a model that fits here never touches the network.</p>
+        <ul>
+          <li><strong>Models.</strong> Llama 3, Qwen 2.5, Qwen 3, Qwen 3.5 and 3.6 (mixtures of experts included) in GGUF, from Qwen 2.5 0.5B to Hermes 3 405B, run by Borrowed Compute's own engine. Any https address of a <code>.gguf</code> file works too.</li>
+          <li><strong>GPUs.</strong> Metal on a Mac and CUDA on an NVIDIA card are used automatically. A card takes the layers that fit; memory takes the rest.</li>
+          <li><strong>Exact.</strong> Values cross between computers exactly, so a split model writes what the whole model writes. A small draft model guesses ahead where that pays.</li>
+          <li><strong>Memory only.</strong> Each computer downloads only its own layers, straight into memory, never to disk, and drops them two minutes after the model stops. The context is capped at what the devices can hold.</li>
+          <li><strong>Your own tools.</strong> Serve the model at an OpenAI-compatible address, <code>http://127.0.0.1:8484/v1</code>, with tool calls.</li>
+        </ul>
+        <p class="note"><b>Shared computers</b>A computer someone shared with you can join your Mesh only if its owner turns on <strong>Let guests use this device in their Mesh</strong> on its Sharing page. It is off by default, because the computers in a mesh see the conversation passing through them.</p>
+      </section>
+
+      <section id="agent">
+        <h2>Agent</h2>
+        <p>The <strong>Agent</strong> page is a conversation with the Mesh page's model that can use tools. Attach a folder and it can read, search and edit files inside it, and nowhere else. It runs commands on a packed copy, in this computer's job sandbox or on a paired computer, never on the folder itself.</p>
+        <ul>
+          <li><strong>Web.</strong> It searches the web and reads public https pages only, never this computer or your home network. Ask for news and it searches with your own words and reads the top results.</li>
+          <li><strong>Reminders and memory.</strong> "Remind me at 5" becomes a notification. Past conversations come back only when you refer to them, and notes you ask it to keep stay on this computer.</li>
+          <li><strong>Modes.</strong> Manual asks before anything but reading. Accept edits runs file edits and notes and asks for commands and web pages. Auto runs everything. Plan reads and searches, refuses changes and answers with a numbered plan.</li>
+          <li><strong>Checked answers.</strong> Small models are made dependable by the harness: it picks the tool, fills in and checks every call, and checks each answer against what the tools returned. An answer that still fails says what is unconfirmed.</li>
+          <li><strong>Yours to extend.</strong> Add MCP servers and skills, or set a model server that writes the answer when the checks still fail.</li>
+        </ul>
+        <p>Conversations, run logs, notes, skills and settings stay on the computer that runs them. <code>bc agent list</code> and <code>bc agent log</code> show them from the command line.</p>
+      </section>
+
       <section id="cli">
         <h2>Command line</h2>
         <p>The <code>bc</code> command does everything the app's Use pages do and shares its device identity, so pairing once covers both.</p>
@@ -216,7 +244,13 @@ RUST_LOG = "info"
 <span class="k">bc services</span>                  <span class="c"># servers this device started</span>
 <span class="k">bc attach</span> &lt;id&gt;               <span class="c"># watch one; Ctrl+C stops watching only</span>
 <span class="k">bc forward</span>                   <span class="c"># forward their ports to localhost</span>
-<span class="k">bc stop</span> &lt;id&gt;</pre>
+<span class="k">bc stop</span> &lt;id&gt;
+
+<span class="k">bc mesh probe</span>                <span class="c"># measure your devices</span>
+<span class="k">bc mesh plan</span> qwen3-8b        <span class="c"># where each layer would run</span>
+<span class="k">bc mesh run</span> qwen3-8b "Hi"    <span class="c"># answer one prompt</span>
+<span class="k">bc mesh serve</span> qwen3-8b       <span class="c"># OpenAI-compatible, port 8484</span>
+<span class="k">bc agent list</span>                <span class="c"># the Agent page's conversations</span></pre>
       </section>
 
       <section id="security">

@@ -6,7 +6,8 @@
 
 <p align="center">
   <b>Use your other computers as if they were this one.</b><br>
-  Run code on any of your Macs and PCs, and run AI models across all of them at once.<br>
+  Run code on any of your Macs and PCs, run AI models across all of them at once,<br>
+  and give those models an agent that works in your folders.<br>
   No cloud, no VPN, no server to rent.
 </p>
 
@@ -47,6 +48,7 @@ other computer once the job ends.
 - [Features](#features)
 - [Get started](#get-started)
 - [Run AI models across your devices](#run-ai-models-across-your-devices)
+- [An agent on your own model](#an-agent-on-your-own-model)
 - [Share a computer with someone](#share-a-computer-with-someone)
 - [Security](#security)
 - [Command line](#command-line)
@@ -62,7 +64,8 @@ other computer once the job ends.
 | **Fixes first-run failures** | `node_modules`, `.venv` and build output are not uploaded, so it installs and builds first when a command needs it. After a failure (a missing module, command or build file) it fixes the cause and runs once more. |
 | **Servers that keep running** | Tick *Keep running* (it ticks itself for `dev`, `start` and `serve` scripts) and the server stays up, with the computer kept awake, until you press Stop. |
 | **Port forwarding** | A server on the other computer's port 5173 opens at `http://localhost:5173` here, and reconnects quietly over flaky networks. |
-| **AI models across devices** | One language model split over several of your computers, served at an OpenAI-compatible address. GPUs used automatically. [More below.](#run-ai-models-across-your-devices) |
+| **AI models across devices** | One language model split over several of your computers, this one included, served at an OpenAI-compatible address. GPUs used automatically. [More below.](#run-ai-models-across-your-devices) |
+| **An agent** | A conversation with your Mesh model that edits files in a folder, runs commands in the sandbox, reads the web and remembers. Four approval modes. [More below.](#an-agent-on-your-own-model) |
 | **One app, both roles** | The same app uses other computers and lends this one. Lending is one switch. |
 | **Updates itself** | Moves to the latest signed release when it starts; dropped downloads are retried. |
 
@@ -93,8 +96,12 @@ computers at once, with no cloud. Each computer holds only its share of the mode
                            └─────────┘                   └─────────┘     └─────────┘
 ```
 
-- **Your models, your hardware.** Llama and Qwen families in GGUF, from Qwen2.5 0.5B up to
-  405B-class models split across files, run by Borrowed Compute's own engine.
+- **Your models, your hardware.** Llama 3, Qwen2.5, Qwen3, Qwen3.5 and Qwen3.6 in GGUF,
+  mixtures of experts such as Qwen3.6-35B-A3B included, from Qwen2.5 0.5B up to Hermes 3
+  405B split across files, run by Borrowed Compute's own engine. Any https `.gguf` works too.
+- **This computer counts.** The computer you ask from holds the first layers itself, so a
+  model that fits here never touches the network, and two laptops with a few GB free each
+  run a model neither could hold alone.
 - **GPUs first.** Metal on a Mac, CUDA on an NVIDIA card, used automatically and checked
   against the CPU at startup. A card takes the layers that fit; RAM takes the rest.
 - **Exact.** Data between devices crosses as exact values, so a split model writes exactly
@@ -103,6 +110,8 @@ computers at once, with no cloud. Each computer holds only its share of the mode
   RAM, never to disk, and drops them two minutes after the model stops.
 - **Balanced live.** The planner measures every device and link, puts layers where they
   cost least, and moves them when a device gets busy.
+- **Context that fits.** A conversation's context is capped at what the devices can hold;
+  the GPU keeps its key/value cache in f16.
 - **Faster with more devices.** A small draft model guesses ahead, and batches of guesses
   keep every device busy at once; the coordinator measures whether guessing pays and turns
   it off where it does not.
@@ -114,7 +123,41 @@ bc mesh run  llama-3.1-8b "Hello"      # answer one prompt
 bc mesh serve llama-3.1-8b             # OpenAI-compatible API at http://127.0.0.1:8484/v1
 ```
 
+A computer someone shared with you joins your Mesh only if its owner turns on **Let guests
+use this device in their Mesh**: the computers in a pipeline see the conversation.
+
 The design, the math and the research behind it are in [`docs/mesh.md`](docs/mesh.md).
+
+## An agent on your own model
+
+The **Agent** page is a conversation with the Mesh model that can use tools. Everything it
+keeps (conversations, run logs, notes, skills, settings) stays on the computer that runs it.
+
+| Tool | What it does |
+|---|---|
+| **Files** | Read, search and edit inside the folder you attach, and nowhere else. |
+| **Run** | Commands on a packed copy, in this computer's job sandbox or on a paired computer. |
+| **Web** | Search, and read public https pages only, never this computer or your network. |
+| **Reminders** | "Remind me at 5" becomes a notification. |
+| **Memory** | Past conversations come back when you refer to them; notes when you ask it to keep one. |
+| **Yours** | MCP servers (stdio and Streamable HTTP), skills, and helper sub-agents. |
+
+**Modes**, like Claude Code's: *Manual* asks before anything but reading, *Accept edits*
+runs file edits, *Auto* runs everything, *Plan* only reads and answers with a numbered plan.
+
+**Built for small models.** Every message goes through the same steps: shortcuts for what
+the words plainly ask, otherwise the tools ranked against the message and the model's pick
+held to valid choices; calls filled in and checked against each tool's schema; exact
+answers (times, sums) from code; and each answer checked against what the tools returned,
+then written again or marked unconfirmed. With a model server set, it writes the answer
+when the checks still fail. The research behind each step is in
+[`docs/harness.md`](docs/harness.md).
+
+```bash
+bc agent list                     # conversations, newest first
+bc agent log <conversation>       # a run step by step
+bc agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b
+```
 
 ## Share a computer with someone
 
@@ -167,6 +210,7 @@ bc forward                        # forward their ports to localhost
 bc stop <id>
 
 bc mesh probe | plan | run | serve
+bc agent list | log | eval
 ```
 
 ## Develop
@@ -180,9 +224,11 @@ bc mesh probe | plan | run | serve
 | `crates/bc-infer` | The inference engine: GGUF, quantized kernels, Llama/Qwen, tokenizers, Metal and CUDA |
 | `crates/bc-mesh` | Several devices as one: probing, planning, pipelines, speculative decoding |
 | `apps/bc-agent` | Lending: job runner, sandboxes, services, port forwarding, guests |
-| `apps/bc-cli` | `bc`: packing, running, detection, auto-fix, forwarding, mesh, OpenAI endpoint |
+| `apps/bc-cli` | `bc`: packing, running, detection, auto-fix, forwarding, mesh, OpenAI endpoint, the agent |
 | `apps/bc-cloud` | Cloud API: sign-in, devices, pairing, presence (axum; SQLite or Postgres) |
 | `apps/bc-desktop` | The app "Borrowed Compute" for Mac and Windows (Tauri 2, plain HTML/CSS/JS) |
+| `docs/` | `mesh.md` (the Mesh design), `harness.md` (the agent), `frontier.md` (faster decoding), agent evals |
+| `website/` | [borrowed-compute.vercel.app](https://borrowed-compute.vercel.app): static pages, `python3 website/build.py`, `vercel deploy --prod` |
 
 ```bash
 cargo test --workspace

@@ -268,6 +268,53 @@ dist/assets/index-4f1a.js     143.21 kB
     </div>
   </section>
 
+  <section class="section" id="mesh" aria-labelledby="mesh-title">
+    <div class="wrap feature">
+      <div class="feature-copy">
+        <h2 class="h2 reveal" id="mesh-title">One model, every computer you own.</h2>
+        <p class="reveal d1">The Mesh page runs a language model across your paired computers at once, this one included, with no cloud. Each computer holds only its share of the layers, so two laptops with a few gigabytes free run a model neither could hold alone.</p>
+        <ul class="ticks reveal d2">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Llama 3, Qwen 2.5, Qwen 3 and Qwen 3.5 and 3.6, mixtures of experts included, from half a billion parameters to 405B-class models.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Metal on a Mac and CUDA on an NVIDIA card, used automatically. Values cross between computers exactly, so a split model writes what the whole one writes.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Weights go straight into memory, never to disk, and are dropped two minutes after the model stops.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Serve it to your own tools at an OpenAI-compatible address on <code>localhost</code>.</span></li>
+        </ul>
+      </div>
+      <div class="panel reveal d1">
+        <div class="panel-head"><span>Mesh · qwen3-8b</span><span class="chip"><span class="dot live"></span>Example</span></div>
+<pre class="log static"><span class="c">$ bc mesh plan qwen3-8b</span>
+<span class="d">this computer  GPU   layers  0–13</span>
+<span class="d">studio         GPU   layers 14–29   direct · 6 ms</span>
+<span class="d">office-pc      CPU   layers 30–35   relay · 41 ms</span>
+<span class="d">draft          qwen3-0.6b guesses ahead</span>
+<span class="c">$ bc mesh serve qwen3-8b</span>
+<span class="ok">✓ http://127.0.0.1:8484/v1</span></pre>
+      </div>
+    </div>
+
+    <div class="wrap feature flip" id="agent">
+      <div class="feature-copy">
+        <h2 class="h2 reveal">An agent on your own model.</h2>
+        <p class="reveal d1">The Agent page talks to the Mesh model with tools: it reads and edits files in a folder you choose, runs commands in the job sandbox or on a paired computer, searches and reads public web pages, sets reminders and remembers past conversations. Conversations, notes and logs stay on the computer that runs them.</p>
+        <ul class="ticks reveal d2">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Four modes: Manual asks before any change, Accept edits runs file edits, Auto runs everything, Plan only reads and answers with a plan.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Built for small models: the harness picks the tool, checks every call, and checks each answer against what the tools returned before you see it.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Adds your MCP servers and skills, and can hand a hard answer to a model server you set.</span></li>
+        </ul>
+      </div>
+      <div class="panel reveal d1">
+        <div class="panel-head"><span>Agent · Accept edits</span><span class="chip"><span class="dot live"></span>Example</span></div>
+<pre class="log static"><span class="c">› why does the build fail?</span>
+<span class="d">read_file   package.json</span>
+<span class="d">run         npm run build   · asks first</span>
+<span class="d">            allowed · ran on studio</span>
+vite is a devDependency but was not installed.
+Run <b>npm ci</b> before the build.
+<span class="ok">✓ checked against 2 results</span></pre>
+      </div>
+    </div>
+  </section>
+
   <section class="section proof" aria-labelledby="proof-title">
     <div class="wrap">
       <div class="head center">
