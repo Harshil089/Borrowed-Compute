@@ -144,3 +144,36 @@ async fn job_messages_flow_through_a_deployed_relay() -> anyhow::Result<()> {
     pc.close().await;
     Ok(())
 }
+
+/// A connection started on the relay moves to a direct path once one works.
+#[tokio::test(flavor = "multi_thread")]
+async fn relay_start_upgrades_to_direct() -> anyhow::Result<()> {
+    let (relay_map, _relay_url, _relay) = iroh::test_utils::run_relay_server().await?;
+    let config = NetConfig { relays: Some(relay_map), relay_only: false, insecure_relay_tls: true };
+
+    let mac = bind(SecretKey::generate(), config.clone()).await?;
+    let windows = bind(SecretKey::generate(), config).await?;
+    tokio::time::timeout(Duration::from_secs(10), mac.online()).await?;
+    let start = bc_net::relay_addr(&mac.addr());
+    assert!(start.ip_addrs().next().is_none(), "no IP address to dial directly");
+
+    let agent = tokio::spawn(async move {
+        let conn = mac.accept().await.expect("incoming").await?;
+        conn.closed().await;
+        mac.close().await;
+        anyhow::Ok(())
+    });
+
+    let conn = tokio::time::timeout(Duration::from_secs(15), windows.connect(start, JOB_ALPN)).await??;
+    let upgraded = tokio::time::timeout(Duration::from_secs(15), async {
+        while via_relay(&conn) {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+    })
+    .await;
+    conn.close(0u32.into(), b"done");
+    windows.close().await;
+    agent.await??;
+    assert!(upgraded.is_ok(), "the connection stayed on the relay");
+    Ok(())
+}

@@ -118,9 +118,9 @@ pub async fn run_remote(
 /// Runs the job, trying a direct path first. Some networks (a VPN on the Mac, for one)
 /// let a direct connection open and then drop it mid-upload; when that happens before
 /// the job starts on the Mac, the run is retried once through the relay, which works
-/// wherever HTTPS does. `memory` records the failure so the next runs to that Mac go
-/// through the relay first and skip the wait. `notice` explains each switch to the person
-/// watching.
+/// wherever HTTPS does. `memory` records the failure so the next runs to that Mac start
+/// on the relay and skip the wait, moving to a direct path only once iroh confirms it
+/// works. `notice` explains each switch to the person watching.
 ///
 /// With `project` (the folder being sent), the run also fixes what a fresh workspace
 /// lacks: [`autofix::preflight`] installs dependencies or builds first, and after a
@@ -233,29 +233,35 @@ async fn run_routed(
 
     let relay_first = memory.relay_first(&mac);
     if relay_first {
-        notice("Using the relay: the direct path to this Mac failed within the last hour.");
+        notice("Starting on the relay: the direct path to this Mac failed within the last hour.");
     }
-    // Each attempt is "relay only" or not; the second is the fallback for the first.
-    let order = if relay_first { [true, false] } else { [false, true] };
+    // Each attempt is (relay only, address to dial); the second is the fallback for the first.
+    // After a recent direct failure the run starts on the relay but may still move to a
+    // direct path once iroh confirms one works; its fallback is the relay alone, which
+    // stays clear of a direct path that connects and then stalls (a VPN on the Mac).
+    let order = match relay_first {
+        true => [(false, bc_net::relay_addr(&mac)), (true, mac.clone())],
+        false => [(false, mac.clone()), (true, mac.clone())],
+    };
     let mut last_error = None;
-    for (i, relay_only) in order.into_iter().enumerate() {
+    for (i, (relay_only, target)) in order.into_iter().enumerate() {
         let endpoint = bind(key.clone(), NetConfig { relay_only, ..net.clone() }).await?;
         let mut started = false;
         let attempt = run_attempt(
-            &endpoint, mac.clone(), spec, archive.clone(), stdout, stderr, cancel.as_mut(), &mut started,
+            &endpoint, target, spec, archive.clone(), stdout, stderr, cancel.as_mut(), &mut started,
         )
         .await;
         bc_net::release(endpoint).await;
         match attempt {
             Ok(outcome) => {
-                if !relay_only && !outcome.timings.via_relay {
+                if !outcome.timings.via_relay {
                     memory.direct_worked(&mac);
                 }
                 return Ok(outcome);
             }
             // A job that started on the Mac must not run twice.
             Err(e) if started || i == 1 => return Err(e),
-            Err(e) if relay_only => notice(&format!("The relay failed ({e:#}). Trying a direct connection…")),
+            Err(e) if relay_first => notice(&format!("The relay start failed ({e:#}). Retrying on the relay alone…")),
             Err(e) => {
                 memory.direct_failed(&mac);
                 notice(&format!("Direct connection failed ({e:#}). Retrying through the relay…"));
