@@ -1,5 +1,6 @@
 //! Remembers, per Mac, that its direct path recently failed, so later runs go through the
-//! relay first instead of waiting on a path that will not connect (a VPN on the Mac, for
+//! relay first (moving to a direct path once iroh confirms one) instead of waiting on a
+//! path that will not connect (a VPN on the Mac, for
 //! example, can block direct paths entirely).
 //!
 //! A memory is forgotten after [`RELAY_FIRST_FOR`], when the Mac's published IP addresses

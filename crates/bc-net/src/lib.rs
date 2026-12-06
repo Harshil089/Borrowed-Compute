@@ -151,6 +151,13 @@ pub fn home_dir() -> Result<std::path::PathBuf> {
         .context("no config directory; set BC_HOME")
 }
 
+/// `addr` with its IP addresses removed, so a connection starts on the relay. Unlike
+/// [`NetConfig::relay_only`], the endpoint keeps its direct paths, so iroh still moves the
+/// connection to a direct path once one is confirmed to work.
+pub fn relay_addr(addr: &EndpointAddr) -> EndpointAddr {
+    EndpointAddr { id: addr.id, addrs: addr.addrs.iter().filter(|a| a.is_relay()).cloned().collect() }
+}
+
 /// True if the connection currently uses a relay rather than a direct path.
 pub fn via_relay(conn: &Connection) -> bool {
     let paths = conn.paths();
