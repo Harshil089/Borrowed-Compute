@@ -125,6 +125,16 @@ fn named_paths(text: &str) -> impl Iterator<Item = &str> {
         .filter(|w| w.contains('.') || w.contains('/'))
 }
 
+/// The question again after results, with the kind of answer it wants, so a small
+/// model's attention is on it when it starts to answer (Manus's "recitation").
+fn recitation(question: &str) -> String {
+    format!(
+        "\n\n(Answer the person's question from these results: \"{}\". Say what they show; where they do not answer it, say so.{})",
+        format::clip(question.trim(), 300),
+        route::answer_shape(question)
+    )
+}
+
 /// Files the harness reads for a question about the folder.
 const FILES_READ: usize = 4;
 
@@ -402,6 +412,19 @@ impl Agent {
         // it made short ones ("hmmm") nearly the same as the last, and a small model then
         // repeated its last answer. Not saved, so a re-render (reopening, trimming) drops it.
         let mut read = if route::asks_time(text) { format!("{text}\n\n(Sent {})", chrono::Local::now().format("%A %Y-%m-%d %H:%M, local time")) } else { text.to_string() };
+        // A question back about something the person said earlier in this conversation:
+        // their line goes again with it, so a small model answers from it instead of
+        // repeating its last reply (recitation, as for search results).
+        let earlier: Vec<&str> = chat.conv.messages.iter().rev().skip(1).filter(|m| m.role == "user").map(|m| m.content.as_str()).collect();
+        let asked_back = route::said_before(text, earlier.into_iter()).map(str::to_string);
+        if let Some(line) = &asked_back {
+            read.push_str(&format!("\n\n(Earlier in this conversation the person said: \"{}\")", format::clip(line.trim(), 300)));
+        }
+        // Writing from what it knows (a poem, code, a translation): said outright, since a
+        // small model shown a list of tools otherwise reaches for one or describes them.
+        if route::makes_text(&text.to_lowercase()) && !route::grounds("web_search", text) && !(self.tools.root.is_some() && route::refers_to_folder(text)) {
+            read.push_str("\n\n(Write it in this answer from what you know; no tool is needed.)");
+        }
         if settings.mode == Mode::Plan {
             read.push_str("\n\n(Plan mode: look with the reading tools and the web as needed, change nothing and run nothing, then answer with a short numbered plan of what you would do.)");
         }
@@ -424,14 +447,25 @@ impl Agent {
         // The question the harness's results answer: the earlier one when this message only
         // says yes to looking it up.
         let question = if follow_up { last_ask } else { text.to_string() };
+        // The last exact result, for arithmetic that goes on from it ("and times 3?").
+        let last_sum = chat.conv.messages.iter().rev().find(|m| m.role == "tool" && m.name.as_deref() == Some("calculate")).and_then(|m| m.content.rsplit_once(" = ").map(|(_, v)| v.trim().to_string())).unwrap_or_default();
+        // Every exact answer the message asks for, so "the time in X and 15% of Y" gets both.
+        let mut facts = Vec::new();
+        if let Some(place) = route::clock_request(text) {
+            facts.push(format::Call { name: "clock".into(), arguments: serde_json::json!({ "place": place }) });
+        }
+        if let Some(expression) = route::sum_request(text).or_else(|| route::follow_up_sum(text, &last_sum)) {
+            facts.push(format::Call { name: "calculate".into(), arguments: serde_json::json!({ "expression": expression }) });
+        }
         let route = if let Some((when, what)) = route::reminder_request(text) {
             self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remind".into(), arguments: serde_json::json!({ "when": when, "text": what }) }], None).await;
             None
-        } else if let Some(place) = route::clock_request(text) {
-            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "clock".into(), arguments: serde_json::json!({ "place": place }) }], Some(text)).await;
-            Some(Route::Fact)
-        } else if let Some(expression) = route::sum_request(text) {
-            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "calculate".into(), arguments: serde_json::json!({ "expression": expression }) }], Some(text)).await;
+        } else if let Some(note) = route::remember_request(text) {
+            // Asked in so many words, like a reminder: kept whatever the model would do.
+            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remember".into(), arguments: serde_json::json!({ "note": note }) }], None).await;
+            None
+        } else if !facts.is_empty() {
+            self.harness_calls(chat, &turns, &mut made, facts, Some(text)).await;
             Some(Route::Fact)
         } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up) {
             Some(Route::Web)
@@ -472,7 +506,8 @@ impl Agent {
         if route == Some(Route::Files) {
             let reads = self.files_for(text);
             if !reads.is_empty() {
-                self.harness_calls(chat, &turns, &mut made, reads, None).await;
+                // Recited like search results: the question, and the kind of answer it wants.
+                self.harness_calls(chat, &turns, &mut made, reads, Some(text)).await;
             }
         }
         if route == Some(Route::Web) {
@@ -507,6 +542,30 @@ impl Agent {
             chat.conv.messages.push(Message { role: "assistant".into(), content: raw.clone(), name: None });
             chat.conv.updated = memory::now();
             let mut reply = parse(&raw);
+            // Calls the message gives no grounds for (`route::grounds`) never run and are
+            // never shown: an answer of only those is written again, once told why.
+            let asked = format!("{text}\n{question}");
+            // Over past conversations or the folder, the web only when the words ask for it.
+            let inward = matches!(route, Some(Route::Past | Route::Files)) && route::web_query(&asked).is_none() && route::domain_in(&asked).is_none();
+            let grounded = |name: &str| route::grounds(name, &asked) && !(inward && matches!(name, "web_search" | "fetch_url"));
+            let ungrounded: Vec<String> = reply.calls.iter().flatten().filter(|c| !grounded(&c.name)).map(|c| c.name.clone()).collect();
+            if !ungrounded.is_empty() {
+                reply.calls.retain(|c| c.as_ref().map_or(true, |c| grounded(&c.name)));
+                let note = format!("Not run: {}. The person's message does not ask for that. Answer their message directly, from what you know or the results above.", ungrounded.join(", "));
+                if reply.calls.is_empty() && checks < MAX_CHECKS && !stop.load(Ordering::Relaxed) {
+                    checks += 1;
+                    log.append(&RunEvent::Check { at: memory::now(), problem: "calls the message does not ask for".into(), again: true });
+                    chat.conv.messages.pop();
+                    (self.events)(Event::Retry { reason: "calls the message does not ask for".into() });
+                    chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), note)])));
+                    continue;
+                }
+                // Kept as the conversation's own text without those calls, so a later
+                // render has no call without its result.
+                if let Some(m) = chat.conv.messages.last_mut() {
+                    m.content = format!("{}{}", reply.text, reply.calls.iter().flatten().map(|c| format!("\n<tool_call>\n{}\n</tool_call>", serde_json::json!({ "name": c.name, "arguments": c.arguments }))).collect::<String>());
+                }
+            }
             if reply.calls.is_empty() && !stop.load(Ordering::Relaxed) {
                 let receipts = check::Receipts {
                     question: &question,
@@ -514,7 +573,8 @@ impl Agent {
                     calls: log.this_turn(),
                     last_answer: &last_answer,
                 };
-                if let Some(problem) = check::check(&reply.text, &receipts) {
+                // Asked back what they said, the right answer says what the last reply said.
+                if let Some(problem) = check::check(&reply.text, &receipts).filter(|p| !(asked_back.is_some() && *p == check::Problem::Echo)) {
                     let again = checks < MAX_CHECKS;
                     log.append(&RunEvent::Check { at: memory::now(), problem: problem.name().into(), again });
                     if again {
@@ -523,11 +583,20 @@ impl Agent {
                         chat.conv.messages.pop();
                         (self.events)(Event::Retry { reason: problem.name().into() });
                         let searched = receipts.calls.iter().any(|(n, _)| n == "web_search");
-                        if matches!(problem, check::Problem::Denies | check::Problem::Promise) && has_web && !searched {
+                        // Only a lookup the message could want: "let me check" over past
+                        // conversations or the folder is not a reason to search the web.
+                        let web_ok = !matches!(route, Some(Route::Past | Route::Files | Route::Fact)) && route::grounds("web_search", &question);
+                        if matches!(problem, check::Problem::Denies | check::Problem::Promise) && has_web && !searched && web_ok {
                             // The lookup it denied or promised: the harness makes it.
                             self.look_up(chat, &turns, &mut made, &question, &stop).await;
                         } else {
-                            chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), problem.note())])));
+                            // A promised lookup with nothing left to look up: answer from what is here.
+                            let note = if matches!(problem, check::Problem::Promise) && !web_ok {
+                                "The results above are all there is to look at. Answer from them now, and say plainly what they do not show.".to_string()
+                            } else {
+                                problem.note()
+                            };
+                            chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), note)])));
                         }
                         continue;
                     }
@@ -605,6 +674,13 @@ impl Agent {
                 chat.conv.messages.push(Message { role: "tool".into(), content: text.clone(), name: Some(view.name.clone()) });
                 pairs.push((view.name.clone(), text));
             }
+            // The model's own lookups get the question recited after them too, as the
+            // harness's do (`harness_calls`): only in what the model reads, never saved.
+            if pairs.iter().any(|(n, _)| matches!(n.as_str(), "web_search" | "fetch_url" | "read_file" | "recall")) {
+                if let Some(last) = pairs.last_mut() {
+                    last.1.push_str(&recitation(&question));
+                }
+            }
             chat.ids.extend(tk.encode_segment(&turns.results(&pairs)));
             let _ = self.memory.save(&chat.conv);
             if stuck >= 2 {
@@ -661,7 +737,7 @@ impl Agent {
             pairs.push((c.name.clone(), text.clone()));
         }
         if let (Some(q), Some(last)) = (recite, pairs.last_mut()) {
-            last.1.push_str(&format!("\n\n(Answer the person's question from these results: \"{}\". Say what they show; where they do not answer it, say so.)", format::clip(q.trim(), 300)));
+            last.1.push_str(&recitation(q));
         }
         chat.ids.extend(tk.encode_segment(&turns.results(&pairs)));
         results.join("\n")
@@ -1227,6 +1303,36 @@ mod tests {
         assert!(helper.contains("count the files") && !helper.contains("how many files") && !helper.contains("\"name\":\"task\""), "{helper}");
         // The helper's conversation is not kept.
         assert_eq!(r.agent.memory.list().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_call_the_message_gives_no_grounds_for_is_never_run_or_shown() {
+        let remind = "<tool_call>{\"name\": \"remind\", \"arguments\": {\"when\": \"9pm\", \"text\": \"french\"}}</tool_call>";
+        let r = agent(&[remind, "Bonjour."], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "translate 'good morning' to French", Settings::default(), Arc::default()).await.unwrap();
+        let shown: Vec<String> = r.seen.lock().unwrap().iter().filter_map(|e| if let Event::Reply { calls, .. } = e { Some(calls.iter().map(|c| c.name.clone()).collect::<Vec<_>>()) } else { None }).flatten().collect();
+        assert!(shown.is_empty(), "{shown:?}");
+        assert!(r.agent.memory.reminders().all().is_empty());
+        let roles: Vec<&str> = chat.conv.messages.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(roles, ["user", "assistant"]);
+        assert_eq!(chat.conv.messages[1].content, "Bonjour.");
+        let fed = r.brain.tk.decode(r.brain.fed.lock().unwrap().last().unwrap());
+        assert!(fed.contains("Not run: remind."), "{fed}");
+    }
+
+    #[tokio::test]
+    async fn arithmetic_goes_on_from_the_last_result_and_two_facts_come_together() {
+        let r = agent(&["144", "432"], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "what is 12 times 12", Settings::default(), Arc::default()).await.unwrap();
+        r.agent.turn(&mut chat, "and times 3?", Settings::default(), Arc::default()).await.unwrap();
+        assert!(chat.conv.messages.iter().any(|m| m.role == "tool" && m.content == "144 * 3 = 432"), "{:?}", chat.conv.messages);
+        let r = agent(&["ok"], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "what's the time in england and what is 15% of 240", Settings::default(), Arc::default()).await.unwrap();
+        let tools: Vec<&str> = chat.conv.messages.iter().filter(|m| m.role == "tool").filter_map(|m| m.name.as_deref()).collect();
+        assert_eq!(tools, ["clock", "calculate"]);
     }
 
     #[tokio::test]

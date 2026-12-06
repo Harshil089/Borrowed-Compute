@@ -77,6 +77,35 @@ MacBook Air, the model on this computer alone (2026-11-23):
 | The same, decision step on | 18 of 20 | 614 s |
 | Sampled answers (temperature 0.7, top-p 0.8), the time only on messages about time, search results filtered to the topic | 18 of 20 twice (17 × 23 answered wrong once, a file answer missed once; greedy decoding repeated the last answer to "hmmm") | 143 s |
 
+Measured again on 2026-12-07, same model and machine, with a stricter grader: a case that
+wants a plain answer fails on any call, every case caps its calls (`max_calls`), and a
+reminder or note nobody asked for fails the case even though the eval denies it. Three
+held-out sets were written in the same session: `heldout.json` before the second
+harness was built (its failures then shaped some fixes), `heldout2.json` before any of it
+was run and not tuned on afterwards, `heldout3.json` after tuning was done, run only to
+measure. Answers are sampled (temperature 0.7), so a case can pass on one run and fail
+on the next.
+
+| Set | Before (#106) | After |
+|---|---|---|
+| `cases.json` (50) | 40 and 44 of 50 | **50 of 50** twice (341 s) |
+| `heldout.json` (20) | 14 of 20 | **20 of 20** |
+| `heldout2.json` (20) | 16 of 20 | **20 of 20** |
+| `heldout3.json` (20) | 17 of 20 | **19 of 20** (the model does not know "gute Nacht") |
+
+What made the difference, by the failures it ended: calls the message gives no grounds for
+are dropped and the answer written again (`route::grounds`: a web search for a haiku, the
+clock for a leap year or a translation, reminders, notes and helpers nobody asked for, and
+the web over past conversations or the folder); a request to write from what the model
+knows is told so; several facts in one message, arithmetic going on from the last result
+("and times 3?") and notes asked for outright are made by the harness; "yesterday" or
+"did I" no longer send a question about the world to past conversations, nor "what time is
+the meeting" to the clock; weather asked about a time goes to the web; a CSV's lowest,
+highest, average and total come with it, worked out by code; the question is recited after
+the model's own lookups too, with the kind of answer it wants ("it asks who: give the
+name"); a question back about something the person said earlier gets their line recited,
+and its answer is not taken for a repeat of the last one.
+
 The decision step picked "answer" for every message before it had worked examples, and
 afterwards added time without a pass the shortcuts missed, so it is off by default
 (`Settings::decision`; `bc agent eval --decision` measures it for other models). One run
@@ -183,10 +212,10 @@ stages, whatever the tool (`apps/bc-cli/src/agent/`). Each stage follows a publi
 
 | Stage | Module | What it does | Why |
 |---|---|---|---|
-| 1. Understand | `route.rs`, `pick.rs` | Shortcuts first, when the message's own words say what to do: a reminder, the time somewhere, arithmetic, the web, a named site, "yes, search it", past conversations, the folder. Otherwise every tool, MCP tools included, is ranked against the message by BM25 over its name, description and example phrasings, and the model picks one of the top 3 or "answer directly", with decoding held to the digit tokens. | Fewer tools shown, better choices: TinyAgent's ToolRAG (arXiv 2409.00608), "Less is More" (arXiv 2411.15399). A held choice is always valid. |
+| 1. Understand | `route.rs`, `pick.rs` | Shortcuts first, when the message's own words say what to do: a reminder, a note asked for outright, the time somewhere and arithmetic (both when a message asks both, and arithmetic going on from the last result), the web, a named site, "yes, search it", past conversations, the folder. A word like "yesterday" counts as the past only next to a word for talking, and "what time is the meeting" is not the clock. A request to write from what the model knows (a poem, code, a translation) is told so outright. Otherwise every tool, MCP tools included, is ranked against the message by BM25 over its name, description and example phrasings, and the model picks one of the top 3 or "answer directly", with decoding held to the digit tokens. | Fewer tools shown, better choices: TinyAgent's ToolRAG (arXiv 2409.00608), "Less is More" (arXiv 2411.15399). A held choice is always valid. |
 | 2. Act | `call.rs` | Arguments the message gives (search words, a site, a place, a sum) are filled in by code and the call runs as the harness's. Otherwise the harness writes the start of the call (`<tool_call>{"name": "…", "arguments": {`) and the model writes only the arguments. Every call, the model's own included, is checked against its tool's schema; a wrong one comes back naming the field. | Control flow in code, the model for judgment and wording: ReWOO (arXiv 2305.18323), LLMCompiler (arXiv 2312.04511), CAAF (arXiv 2604.17025). Constraining the format fixes form, not sense (arXiv 2609.23742), so the field-level error is what lets the model correct it. |
-| 3. Evidence | `facts.rs`, `tools.rs`, `mod.rs` | Exact answers by code (`clock` from the timezone database, `calculate`). Pages come back as the 6 passages that match the question (BM25 over blocks), not their first 4,000 characters. The question is recited after the results. At most 3 searches a turn, and none sharing most of its words with an earlier one. | Shorter, relevant context; recitation keeps attention on the goal (Manus, "Context engineering for AI agents"). |
-| 4. Verify | `check.rs` | Before the person sees an answer, code checks it against this turn's results from the run log: denying tools it has, promising a lookup without making it, claiming a search or a read that did not happen, numbers that appear in no result, saying nothing was found when something was, repeating the last answer, an empty answer. A denied or promised lookup is made by the harness; otherwise the model hears the exact problem and answers again, up to twice. Still wrong, the answer is kept with a line saying what is unconfirmed. | Deterministic checks against tool receipts (arXiv 2603.10060), not the model judging itself. A retry with a typed reason (Reflexion, with a concrete signal). |
+| 3. Evidence | `facts.rs`, `tools.rs`, `mod.rs` | Exact answers by code (`clock` from the timezone database, `calculate`). Pages come back as the 6 passages that match the question (BM25 over blocks), not their first 4,000 characters. A CSV or TSV file comes with its lowest, highest, average and total per number column, worked out by code. The question is recited after the results, the model's own lookups included, with the kind of answer it wants ("it asks who: give the name"); a question back about something the person said earlier gets that line recited. At most 3 searches a turn, and none sharing most of its words with an earlier one. | Shorter, relevant context; recitation keeps attention on the goal (Manus, "Context engineering for AI agents"). |
+| 4. Verify | `check.rs`, `route::grounds` | A call the message gives no grounds for (a reminder or a note nobody asked for, the clock for a leap year, the web for a haiku or, over past conversations and the folder, at all) is never run or shown; an answer of only those is written again, once told why. Before the person sees an answer, code checks it against this turn's results from the run log: denying tools it has, promising a lookup without making it, claiming a search or a read that did not happen, numbers that appear in no result, saying nothing was found when something was, repeating the last answer, an empty answer. A denied or promised lookup is made by the harness; otherwise the model hears the exact problem and answers again, up to twice. Still wrong, the answer is kept with a line saying what is unconfirmed. | Deterministic checks against tool receipts (arXiv 2603.10060), not the model judging itself. A retry with a typed reason (Reflexion, with a concrete signal). |
 | 5. Escalate | `Agent::fallback` | When the answer still fails and a model server is set while a Mesh model answers, the server's model writes the answer from the conversation. | A cascade: small first, big only when needed (FrugalGPT, arXiv 2305.05176). |
 
 `bc agent eval` measures it: about 50 cases (`docs/agent-evals/cases.json`) across chat,

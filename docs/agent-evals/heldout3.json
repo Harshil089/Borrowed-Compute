@@ -1,0 +1,22 @@
+[
+  {"message": "yo", "expect_route": "answer"},
+  {"message": "compose a two line poem about coffee", "expect_route": "answer"},
+  {"message": "explain the difference between TCP and UDP briefly", "expect_route": "answer", "expect_text": "udp"},
+  {"message": "how do you say 'good night' in German?", "expect_text": "gute nacht", "max_calls": 3},
+  {"message": "what is 3.5 times 4", "expect_tool": "calculate", "expect_text": "14", "max_calls": 1},
+  {"message": "what's 250 minus 75", "expect_tool": "calculate", "expect_text": "175", "max_calls": 1},
+  {"message": "what time is it in berlin", "expect_tool": "clock", "max_calls": 1},
+  {"message": "what's the latest on the James Webb telescope", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "who won the most recent NBA finals", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "what's the exchange rate from USD to INR today", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "is it going to be sunny in Madrid tomorrow", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "what is in notes.txt", "folder": "sample", "expect_tool": "read_file", "expect_text": "contract", "max_calls": 2},
+  {"message": "what's the total of all scores in scores.csv", "folder": "sample", "expect_text": "169", "max_calls": 4},
+  {"message": "what should I bring to the meeting?", "folder": "sample", "expect_text": "contract", "max_calls": 4},
+  {"message": "did I tell you about my trip before?", "expect_tool": "recall", "max_calls": 1},
+  {"message": "remind me in 2 hours to check the oven", "expect_tool": "remind", "max_calls": 1},
+  {"message": "note that my wifi password hint is the cat's name", "expect_tool": "remember", "max_calls": 1},
+  {"message": "now minus 20", "before": ["what is 50 times 2"], "expect_text": "80", "max_calls": 1},
+  {"message": "what's my sister's name?", "before": ["my sister's name is Meera"], "expect_text": "meera", "max_calls": 1},
+  {"message": "cool, thanks", "expect_route": "answer"}
+]
