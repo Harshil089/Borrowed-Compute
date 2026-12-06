@@ -292,12 +292,14 @@ async fn run_attempt(
         .context("connecting to the Mac")?;
     let (mut send, mut recv) = conn.open_bi().await?;
     send_msg(&mut send, &ClientMsg::Hello { protocol: PROTOCOL_VERSION }).await?;
-    match recv_msg::<AgentMsg>(&mut recv).await? {
-        AgentMsg::Hello { protocol } if protocol == PROTOCOL_VERSION => {}
+    let zstd = match recv_msg::<AgentMsg>(&mut recv).await? {
+        AgentMsg::Hello { protocol, zstd } if protocol == PROTOCOL_VERSION => zstd,
         AgentMsg::Rejected { reason } => return Ok(done(job_id, Exit::Rejected(reason), timings, t0, None)),
         other => bail!("unexpected handshake reply {other:?}"),
-    }
+    };
     timings.connect = t0.elapsed();
+    // Through a relay the upload is the slow part, and source code shrinks several times.
+    let archive = if zstd { tokio::task::spawn_blocking(move || archive.compressed()).await?? } else { archive };
 
     let req = JobRequest::from_spec(job_id.clone(), spec, archive.len);
     send_msg(&mut send, &ClientMsg::Submit(req)).await?;
@@ -418,7 +420,7 @@ impl Session {
         let (mut send, mut recv) = conn.open_bi().await?;
         send_msg(&mut send, &ClientMsg::Hello { protocol: PROTOCOL_VERSION }).await?;
         match recv_msg::<AgentMsg>(&mut recv).await? {
-            AgentMsg::Hello { protocol } if protocol == PROTOCOL_VERSION => {}
+            AgentMsg::Hello { protocol, .. } if protocol == PROTOCOL_VERSION => {}
             AgentMsg::Rejected { reason } => bail!(reason),
             other => bail!("unexpected handshake reply {other:?}"),
         }

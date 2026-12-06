@@ -17,6 +17,7 @@ iroh.workspace = true
 anyhow.workspace = true
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "process", "io-util", "time", "sync", "fs"] }
 tar.workspace = true
+zstd.workspace = true
 tempfile.workspace = true
 libc.workspace = true
 clap.workspace = true

@@ -12,7 +12,7 @@ use std::fs::File;
 use std::io::{BufWriter, Read, Seek};
 use std::path::Path;
 use std::process::Command;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use anyhow::{bail, Context, Result};
 use bc_proto::wire::MAX_ARCHIVE_BYTES;
@@ -30,12 +30,32 @@ const SCRIPT_EXTENSIONS: [&str; 3] = ["sh", "bash", "zsh"];
 pub struct Archive {
     file: Arc<tempfile::NamedTempFile>,
     pub len: u64,
+    /// The zstd form, made once and kept for retries.
+    zstd: Arc<OnceLock<Archive>>,
 }
 
 impl Archive {
+    fn new(file: tempfile::NamedTempFile) -> Result<Self> {
+        let len = file.as_file().metadata()?.len();
+        Ok(Archive { file: Arc::new(file), len, zstd: Default::default() })
+    }
+
     /// A new handle on the archive, read from the start.
     pub fn open(&self) -> std::io::Result<File> {
         self.file.reopen()
+    }
+
+    /// The archive compressed with zstd, or this one when compressing does not make it
+    /// smaller (a project of photos or zips, say).
+    pub fn compressed(&self) -> Result<Archive> {
+        if let Some(done) = self.zstd.get() {
+            return Ok(done.clone());
+        }
+        let mut out = tempfile::NamedTempFile::new().context("creating the archive")?;
+        zstd::stream::copy_encode(self.open()?, BufWriter::new(out.as_file_mut()), 3).context("compressing the archive")?;
+        let packed = Archive::new(out)?;
+        let packed = if packed.len < self.len { packed } else { self.clone() };
+        Ok(self.zstd.get_or_init(|| packed).clone())
     }
 }
 
@@ -121,9 +141,7 @@ pub fn pack(root: &Path, excludes: &[String]) -> Result<Archive> {
         tar.append_data(&mut header, &name, data.as_slice())
             .with_context(|| format!("adding {name}"))?;
     }
-    let file = tar.into_inner()?.into_inner().map_err(|e| e.into_error())?;
-    let len = file.as_file().metadata()?.len();
-    Ok(Archive { file: Arc::new(file), len })
+    Archive::new(tar.into_inner()?.into_inner().map_err(|e| e.into_error())?)
 }
 
 /// Says the project is too big and names its three biggest top-level files or folders.
@@ -326,6 +344,19 @@ mod tests {
         let msg = too_big(files.into_iter(), 7 * gb);
         assert!(msg.starts_with("the project is 7.0 GB and the limit is 20.0 GB."), "{msg}");
         assert!(msg.contains("Biggest: node_modules (5.0 GB), dist (2.0 GB), x (0.0 GB)."), "{msg}");
+    }
+
+    #[test]
+    fn compresses_once_and_only_when_smaller() {
+        let dir = tempfile::tempdir().unwrap();
+        write(dir.path(), "src/main.rs", "fn main() {}\n".repeat(2000).as_bytes());
+        let archive = pack(dir.path(), &[]).unwrap();
+        let small = archive.compressed().unwrap();
+        assert!(small.len * 10 < archive.len, "{} vs {}", small.len, archive.len);
+        let mut back = Vec::new();
+        zstd::stream::copy_decode(small.open().unwrap(), &mut back).unwrap();
+        assert_eq!(back.len() as u64, archive.len);
+        assert_eq!(archive.compressed().unwrap().len, small.len);
     }
 
     #[test]

@@ -204,7 +204,7 @@ async fn serve_job(config: &AgentConfig, conn: Connection) -> Result<()> {
             }
             other => bail!("expected Hello, got {other:?}"),
         }
-        send_msg(&mut send, &AgentMsg::Hello { protocol: PROTOCOL_VERSION }).await?;
+        send_msg(&mut send, &AgentMsg::Hello { protocol: PROTOCOL_VERSION, zstd: true }).await?;
         let first = recv_msg_max::<ClientMsg>(&mut recv, HANDSHAKE_FRAME).await?;
         Ok((send, recv, first))
     };
