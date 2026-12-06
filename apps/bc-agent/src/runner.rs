@@ -135,6 +135,14 @@ async fn prepare(config: &RunnerConfig, archive: Archive) -> Result<tempfile::Te
 
 /// Unpacks a tar archive, refusing any entry that would land outside `root`.
 fn unpack(archive: impl std::io::Read, root: &Path) -> Result<()> {
+    let mut archive = std::io::BufReader::new(archive);
+    // A zstd frame starts with these bytes; a tar starts with a file name.
+    let zstd = std::io::BufRead::fill_buf(&mut archive)?.starts_with(&[0x28, 0xb5, 0x2f, 0xfd]);
+    let archive: Box<dyn std::io::Read> = match zstd {
+        // Capped like a plain upload, so a small compressed one cannot fill the disk.
+        true => Box::new(std::io::Read::take(zstd::stream::Decoder::with_buffer(archive)?, bc_proto::wire::MAX_ARCHIVE_BYTES)),
+        false => Box::new(archive),
+    };
     let mut tar = tar::Archive::new(archive);
     tar.set_preserve_permissions(true);
     for entry in tar.entries()? {
@@ -711,6 +719,16 @@ mod tests {
         let (msgs, _ws, root) = run(request(&["no-such-program-bc"], None), archive(&[])).await;
         assert!(matches!(msgs.last(), Some(AgentMsg::Failed { .. })));
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn unpacks_a_zstd_archive() {
+        let mut plain = Vec::new();
+        archive(&[("src/a.txt", "hello")]).read_to_end(&mut plain).unwrap();
+        let packed = zstd::encode_all(plain.as_slice(), 3).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        unpack(std::io::Cursor::new(packed), dir.path()).unwrap();
+        assert_eq!(std::fs::read_to_string(dir.path().join("src/a.txt")).unwrap(), "hello");
     }
 
     #[test]

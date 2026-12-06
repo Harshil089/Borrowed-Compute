@@ -42,6 +42,7 @@ iroh = "1.4.1"
 iroh-relay = { version = "1.4.1", default-features = false }
 dirs = "6"
 tar = "0.4"
+zstd = "0.13"
 tempfile = "3"
 libc = "0.2"
 ignore = "0.4"

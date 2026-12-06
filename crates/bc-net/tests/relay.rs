@@ -27,7 +27,7 @@ async fn job_messages_flow_through_relay() -> anyhow::Result<()> {
         let (mut send, mut recv) = conn.accept_bi().await?;
         let hello: ClientMsg = recv_msg(&mut recv).await?;
         assert_eq!(hello, ClientMsg::Hello { protocol: PROTOCOL_VERSION });
-        send_msg(&mut send, &AgentMsg::Hello { protocol: PROTOCOL_VERSION }).await?;
+        send_msg(&mut send, &AgentMsg::Hello { protocol: PROTOCOL_VERSION, zstd: true }).await?;
         send_msg(
             &mut send,
             &AgentMsg::Output {
@@ -50,7 +50,7 @@ async fn job_messages_flow_through_relay() -> anyhow::Result<()> {
     send_msg(&mut send, &ClientMsg::Hello { protocol: PROTOCOL_VERSION }).await?;
 
     let hello: AgentMsg = recv_msg(&mut recv).await?;
-    assert_eq!(hello, AgentMsg::Hello { protocol: PROTOCOL_VERSION });
+    assert_eq!(hello, AgentMsg::Hello { protocol: PROTOCOL_VERSION, zstd: true });
     let out: AgentMsg = recv_msg(&mut recv).await?;
     assert!(matches!(out, AgentMsg::Output { seq: 0, .. }));
     let exit: AgentMsg = recv_msg(&mut recv).await?;

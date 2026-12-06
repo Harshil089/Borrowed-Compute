@@ -151,6 +151,10 @@ pub enum ClientMsg {
 pub enum AgentMsg {
     Hello {
         protocol: u32,
+        /// Unpacks a zstd-compressed project archive. Older agents leave it out, and get
+        /// the plain tar.
+        #[serde(default)]
+        zstd: bool,
     },
     Accepted {
         job_id: String,
