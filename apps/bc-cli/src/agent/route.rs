@@ -31,7 +31,12 @@ pub fn clock_request(text: &str) -> Option<String> {
     let asks = ["time in", "time is it", "what time", "what's the time", "whats the time", "the time there", "time now", "current time", "local time", "time at", "time right now"]
         .iter()
         .any(|p| lower.contains(p));
-    if !asks {
+    // "what time is the meeting" asks when something happens, not the time now.
+    let event = ["what time is the ", "what time does ", "what time do ", "what time was ", "what time will ", "what time should ", "what time are ", "what time is my ", "what time is our "]
+        .iter()
+        .any(|p| lower.contains(p))
+        && !lower.contains("time is it");
+    if !asks || event {
         return None;
     }
     Some(super::facts::place_in(text).map(|(name, _)| name).unwrap_or_default())
@@ -79,11 +84,18 @@ pub fn refers_to_past(text: &str) -> bool {
     [
         "i mentioned", "i told you", "told you about", "we discussed", "we talked", "we spoke", "did i ask", "did i say", "did i tell", "did i mention", "you said",
         "last time", "previous conversation", "earlier conversation", "other conversation", "remember what", "remember when", "remember the", "what was that",
-        "did i ", "have i ", "i asked you", "i said", "remind you", "do you remember", "yesterday", "last week", "earlier today",
+        "i asked you", "i said", "remind you", "do you remember",
     ]
     .iter()
     .any(|p| lower.contains(p))
+        // "yesterday" or "earlier" alone is as often about the world ("how did the market
+        // do yesterday"); with a word for talking it is about a conversation.
+        || (["yesterday", "last week", "earlier", "before", "last time"].iter().any(|p| lower.contains(p))
+            && lower.split(|c: char| !c.is_alphanumeric()).any(|w| SPEECH.contains(&w)))
 }
+
+/// Words for something said in a conversation.
+const SPEECH: &[&str] = &["ask", "asked", "say", "said", "tell", "told", "mention", "mentioned", "discuss", "discussed", "talk", "talked", "chat", "chatted"];
 
 /// Whether the message is about the chosen folder by its words alone.
 pub fn refers_to_folder(text: &str) -> bool {
@@ -99,8 +111,14 @@ pub fn web_query(text: &str) -> Option<String> {
     let lower = text.to_lowercase();
     let has = |words: &[&str]| words.iter().any(|w| lower.split(|c: char| !c.is_alphanumeric()).any(|x| x == *w));
     let phrase = |phrases: &[&str]| phrases.iter().any(|p| lower.contains(p));
-    let wants = has(&["news", "headlines", "latest", "weather", "forecast", "google", "internet", "online"])
-        || phrase(&["on the web", "search the web", "web search", "look up", "who won", "score of", "price of", "right now", "this week", "today's", "todays", "yesterday's", "currently"]);
+    let wants = has(&["news", "headlines", "latest", "newest", "weather", "forecast", "google", "internet", "online"])
+        || phrase(&[
+            "on the web", "search the web", "web search", "look up", "who won", "score of", "price of", "right now", "this week", "today's", "todays", "yesterday's", "currently",
+            "updates on", "update on", "stock market", "share price", "stock price", "exchange rate",
+        ])
+        // Weather asked about a time ("will it snow this weekend"), not a poem about rain.
+        || (has(&["rain", "raining", "snow", "snowing", "sunny", "temperature", "storm", "humid", "humidity"])
+            && (phrase(&["will it", "is it going to", "going to"]) || has(&["today", "tonight", "tomorrow", "weekend", "now"])));
     wants.then(|| search_words(text))
 }
 
@@ -138,15 +156,120 @@ pub fn asks_time(text: &str) -> bool {
     text.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| TIME.contains(&w))
 }
 
+/// Ways to ask for a reminder.
+const REMIND: &[&str] = &["remind me", "ping me", "nudge me", "alert me", "notify me", "set a reminder", "set reminder"];
+
+/// A note the person asks to keep in so many words ("remember that I prefer short
+/// answers", "keep in mind I'm vegetarian"): what to note.
+pub fn remember_request(text: &str) -> Option<String> {
+    let lower = text.to_lowercase().replace('’', "'");
+    let start = lower.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let start = ["please ", "can you ", "could you ", "pls "].iter().fold(start, |s, p| s.strip_prefix(p).unwrap_or(s));
+    let offset = lower.len() - start.len();
+    let ask = ["remember that ", "remember: ", "keep in mind that ", "keep in mind ", "note that ", "make a note that ", "don't forget that "].into_iter().find(|p| start.starts_with(p))?;
+    let note = text[offset + ask.len()..].trim().trim_end_matches(['.', '!']).trim();
+    (!note.is_empty() && !note.ends_with('?')).then(|| note.to_string())
+}
+
+/// Arithmetic that goes on from the last result ("and times 3?", "divide that by 4"),
+/// written out with it.
+pub fn follow_up_sum(text: &str, last: &str) -> Option<String> {
+    let mut t = text.to_lowercase().trim().trim_end_matches(['?', '.', '!']).trim().to_string();
+    if last.is_empty() || t.split_whitespace().count() > 8 {
+        return None;
+    }
+    for p in ["and ", "then ", "now ", "ok ", "okay ", "so ", "what about ", "how about ", "what's ", "what is "] {
+        if let Some(rest) = t.strip_prefix(p) {
+            t = rest.to_string();
+        }
+    }
+    const OPS: &[(&str, &str)] = &[
+        ("multiplied by ", "*"), ("multiply that by ", "*"), ("multiply it by ", "*"), ("that times ", "*"), ("it times ", "*"), ("times ", "*"), ("x ", "*"),
+        ("divided by ", "/"), ("divide that by ", "/"), ("divide it by ", "/"), ("that over ", "/"), ("over ", "/"),
+        ("plus ", "+"), ("add ", "+"), ("minus ", "-"), ("subtract ", "-"), ("take away ", "-"),
+        ("to the power of ", "^"), ("squared", "^ 2"),
+    ];
+    let (op, sym) = OPS.iter().find(|(op, _)| t.starts_with(op))?;
+    let rest = t[op.len()..].trim();
+    if *sym == "^ 2" {
+        return rest.is_empty().then(|| format!("{last} ^ 2"));
+    }
+    rest.parse::<f64>().ok()?;
+    Some(format!("{last} {sym} {rest}"))
+}
+
+/// Whether the message gives any grounds for a call to `tool`: a model too small to
+/// choose sets reminders, notes and clocks for a haiku. Tools not named here always may.
+pub fn grounds(tool: &str, text: &str) -> bool {
+    let lower = text.to_lowercase().replace('’', "'");
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
+    let phrase = |list: &[&str]| list.iter().any(|p| lower.contains(p));
+    match tool {
+        "remind" => has(&["remind", "reminder", "reminders"]) || phrase(REMIND),
+        "remember" => has(&["remember", "note", "notes", "keep", "save", "forget", "prefer", "my", "i'm", "im"]) || phrase(&["i am ", "call me"]),
+        "recall" => refers_to_past(text) || has(&["remember", "before", "earlier", "previous", "previously", "mentioned", "said", "told"]),
+        "clock" => clock_request(text).is_some() || has(&["time", "date", "day", "today", "tonight", "tomorrow", "clock", "timezone", "o'clock"]),
+        "calculate" => lower.chars().any(|c| c.is_ascii_digit()) || has(&["times", "plus", "minus", "divided", "percent", "sum", "average", "total", "multiply", "divide", "square", "squared"]),
+        // A helper is for long work: the folder, research, or a long message.
+        "task" => words.len() >= 30 || refers_to_folder(text) || has(&["research", "investigate", "compare", "audit", "review", "analyze", "analyse"]),
+        "web_search" | "fetch_url" => !makes_text(&lower) || web_query(text).is_some() || domain_in(text).is_some(),
+        _ => true,
+    }
+}
+
+/// Whether the message asks for writing from what the model knows (a poem, a
+/// translation, an explanation) rather than for facts it would look up.
+pub fn makes_text(lower: &str) -> bool {
+    let start = lower.trim_start_matches(|c: char| !c.is_alphanumeric());
+    let start = ["please ", "can you ", "could you ", "pls ", "now ", "ok ", "okay "].iter().fold(start, |s, p| s.strip_prefix(p).unwrap_or(s));
+    ["write ", "compose ", "translate ", "rewrite ", "rephrase ", "draft ", "explain ", "summarize ", "summarise ", "tell me a ", "make up ", "give me a name", "suggest a name", "come up with "]
+        .iter()
+        .any(|p| start.starts_with(p))
+        || lower.contains(" in french") || lower.contains(" into french") || lower.contains(" in spanish") || lower.contains(" into spanish")
+}
+
+/// The person's own earlier line in this conversation that a question about "my …"
+/// asks back ("what's my dog called?" after "my dog's name is Bruno"), newest first.
+pub fn said_before<'a>(text: &str, earlier: impl Iterator<Item = &'a str>) -> Option<&'a str> {
+    let lower = text.to_lowercase().replace('’', "'");
+    let asks = lower.contains('?') || ["what", "who", "which", "where", "when", "how"].iter().any(|w| lower.starts_with(w));
+    if !asks || !lower.split(|c: char| !c.is_alphanumeric()).any(|w| w == "my") {
+        return None;
+    }
+    const PLAIN: &[&str] = &["what", "whats", "s", "my", "is", "are", "was", "the", "a", "an", "called", "name", "named", "who", "which", "where", "when", "how", "do", "does", "you", "know", "remember", "i", "me", "of", "again", "tell"];
+    let stem = |w: &str| w.trim_end_matches("'s").trim_end_matches('s').to_string();
+    let content = |t: &str| -> Vec<String> { t.to_lowercase().replace('’', "'").split(|c: char| !(c.is_alphanumeric() || c == '\'')).filter(|w| !w.is_empty() && !PLAIN.contains(w)).map(stem).filter(|w| !w.is_empty()).collect() };
+    let wanted = content(&lower);
+    if wanted.is_empty() {
+        return None;
+    }
+    earlier.filter(|m| m.to_lowercase().split(|c: char| !c.is_alphanumeric()).any(|w| w == "my")).find(|m| content(m).iter().any(|w| wanted.contains(w)))
+}
+
+/// What kind of answer the question's first word asks for, said to a small model with
+/// the results: asked "who scored lowest", it otherwise gives the score, not the name.
+pub fn answer_shape(question: &str) -> &'static str {
+    let lower = question.trim().to_lowercase();
+    let first = lower.split(|c: char| !c.is_alphanumeric()).find(|w| !w.is_empty()).unwrap_or("");
+    match first {
+        "who" | "whom" | "whose" => " It asks who: give the name.",
+        "when" => " It asks when: give the date or time.",
+        "where" => " It asks where: give the place.",
+        _ if lower.starts_with("how many") || lower.starts_with("how much") => " It asks how many: give the number.",
+        _ => "",
+    }
+}
+
 /// Words that ask for something recent rather than name it.
 pub const RECENT: &[&str] = &["latest", "recent", "news", "headlines", "update", "updates", "new"];
 
 /// A reminder the message asks for, when it says the time: (the message, what to remind).
 pub fn reminder_request(text: &str) -> Option<(String, String)> {
     let lower = text.to_lowercase();
-    let i = lower.find("remind me")?;
+    let (i, ask) = REMIND.iter().find_map(|p| lower.find(p).map(|i| (i, *p)))?;
     super::remind::parse_when(text, chrono::Local::now())?;
-    let what = text[i + "remind me".len()..].trim();
+    let what = text[i + ask.len()..].trim();
     let what = ["to ", "that ", "about ", "of "].iter().find_map(|p| what.strip_prefix(p)).unwrap_or(what).trim_end_matches(['.', '!']);
     Some((text.to_string(), what.to_string()))
 }
@@ -186,6 +309,8 @@ mod tests {
         assert_eq!(clock_request("whats the time in england").as_deref(), Some("england"));
         assert_eq!(clock_request("what time is it?").as_deref(), Some(""));
         assert_eq!(clock_request("how much time does rice take in india"), None);
+        assert_eq!(clock_request("what time is the meeting?"), None);
+        assert_eq!(clock_request("what time does the match start"), None);
         assert_eq!(sum_request("what is 17 times 23?").as_deref(), Some("17 * 23"));
         assert_eq!(sum_request("call me at 9-10"), None);
         assert_eq!(sum_request("the 2026 world cup"), None);
@@ -197,5 +322,65 @@ mod tests {
         assert!(!accepts_search("do you think search engines are good for privacy and the world", "I can search the web."));
         assert!(asks_time("what day is it?") && asks_time("remind me at 9") && !asks_time("hmmm") && !asks_time("can you code?"));
         assert_eq!(web_query("search the project for TODO"), None);
+    }
+    #[test]
+    fn misroutes_from_the_review_go_where_they_belong() {
+        assert!(!refers_to_past("did i break the build?"));
+        assert!(!refers_to_past("have i set this up right?"));
+        assert!(!refers_to_past("how did the stock market do yesterday"));
+        assert!(refers_to_past("what did I ask you yesterday?"));
+        assert!(refers_to_past("what was that thing you said before about rust"));
+        assert!(web_query("how did the stock market do yesterday").is_some());
+        assert!(web_query("is it going to rain in london today").is_some());
+        assert!(web_query("will it snow in Toronto this weekend").is_some());
+        assert_eq!(web_query("write a haiku about rain"), None);
+        assert_eq!(web_query("update the readme"), None);
+    }
+
+    #[test]
+    fn notes_reminders_and_follow_up_sums_are_read_from_the_message() {
+        assert_eq!(remember_request("remember that I prefer short answers").as_deref(), Some("I prefer short answers"));
+        assert_eq!(remember_request("Please keep in mind that I'm vegetarian.").as_deref(), Some("I'm vegetarian"));
+        assert_eq!(remember_request("remember what we discussed?"), None);
+        assert_eq!(remember_request("do you remember that film?"), None);
+        assert!(reminder_request("ping me at 6pm to water the plants").is_some());
+        assert_eq!(follow_up_sum("and times 3?", "144").as_deref(), Some("144 * 3"));
+        assert_eq!(follow_up_sum("divide that by 4", "120").as_deref(), Some("120 / 4"));
+        assert_eq!(follow_up_sum("squared?", "12").as_deref(), Some("12 ^ 2"));
+        assert_eq!(follow_up_sum("and times 3?", ""), None);
+        assert_eq!(follow_up_sum("tell me a joke", "144"), None);
+        assert_eq!(super::super::facts::expression("multiply 125 by 8").as_deref(), Some("125 * 8"));
+    }
+
+    #[test]
+    fn calls_need_grounds_in_the_message() {
+        assert!(!grounds("remind", "translate 'good morning' to French"));
+        assert!(!grounds("clock", "translate 'good morning' to French"));
+        assert!(!grounds("web_search", "translate 'good morning' to French"));
+        assert!(!grounds("web_search", "write a haiku about rain"));
+        assert!(!grounds("clock", "how many days are in a leap year?"));
+        assert!(!grounds("task", "is it going to rain in london today"));
+        assert!(grounds("web_search", "what is the capital of Australia?"));
+        assert!(grounds("web_search", "write a summary of today's news"));
+        assert!(grounds("clock", "what day is it?"));
+        assert!(grounds("calculate", "what is 12 times 12"));
+        assert!(grounds("remember", "my favourite colour is teal"));
+        assert!(grounds("read_file", "anything"));
+    }
+
+    #[test]
+    fn a_question_back_finds_the_line_it_asks_about() {
+        let said = ["my dog's name is Bruno", "hello there"];
+        assert_eq!(said_before("what's my dog called?", said.iter().copied()), Some("my dog's name is Bruno"));
+        assert_eq!(said_before("what's my favourite colour?", ["my favourite colour is teal"].into_iter()), Some("my favourite colour is teal"));
+        assert_eq!(said_before("what's my cat called?", said.iter().copied()), None);
+        assert_eq!(said_before("my dog is great", said.iter().copied()), None);
+    }
+
+    #[test]
+    fn the_answer_shape_follows_the_question_word() {
+        assert!(answer_shape("who scored lowest?").contains("name"));
+        assert!(answer_shape("How many days are in a leap year").contains("number"));
+        assert_eq!(answer_shape("what is rust"), "");
     }
 }

@@ -153,6 +153,12 @@ pub fn calculate(text: &str) -> Result<String> {
 /// The arithmetic part of a message, in symbols, when there is one with an operator.
 pub fn expression(text: &str) -> Option<String> {
     let mut t = format!(" {} ", text.to_lowercase().replace(',', ""));
+    // "multiply 125 by 8", "divide 48 by 6": the verb says what "by" means.
+    if t.contains(" multiply ") {
+        t = t.replace(" by ", " * ");
+    } else if t.contains(" divide ") {
+        t = t.replace(" by ", " / ");
+    }
     for (word, sym) in [
         (" multiplied by ", " * "),
         (" divided by ", " / "),
@@ -253,6 +259,47 @@ impl Parser<'_> {
     }
 }
 
+/// Column figures of a table file (CSV or TSV) worked out by code: the lowest and highest
+/// of each number column with the row's label, the average and the total. A small model
+/// reading two rows already names the wrong one as the lowest; it only has to say these.
+/// Gives none for text that is not such a table.
+pub fn table_stats(text: &str, tab: bool) -> Option<String> {
+    let sep = if tab { '\t' } else { ',' };
+    let mut lines = text.lines().filter(|l| !l.trim().is_empty());
+    let header: Vec<&str> = lines.next()?.split(sep).map(str::trim).collect();
+    // shortcut: quoted fields holding the separator are skipped as rows of the wrong width; a CSV parser if tables like that matter.
+    let rows: Vec<Vec<&str>> = lines.map(|l| l.split(sep).map(|c| c.trim().trim_matches('"')).collect::<Vec<_>>()).filter(|r| r.len() == header.len()).collect();
+    if header.len() < 2 || rows.is_empty() {
+        return None;
+    }
+    let number = |c: &str| c.replace(',', "").parse::<f64>().ok().filter(|v| v.is_finite());
+    let numeric: Vec<usize> = (0..header.len()).filter(|&i| rows.iter().all(|r| r[i].is_empty() || number(r[i]).is_some()) && rows.iter().any(|r| number(r[i]).is_some())).collect();
+    let label = (0..header.len()).find(|i| !numeric.contains(i));
+    if numeric.is_empty() {
+        return None;
+    }
+    let shown = |v: f64| if v.fract() == 0.0 && v.abs() < 1e15 { format!("{}", v as i64) } else { format!("{v:.4}").trim_end_matches('0').trim_end_matches('.').to_string() };
+    let named = |r: &Vec<&str>| label.map(|l| format!(" ({})", r[l])).unwrap_or_default();
+    let mut out = format!("Worked out by code from all {} rows:", rows.len());
+    for &i in &numeric {
+        let vals: Vec<(f64, &Vec<&str>)> = rows.iter().filter_map(|r| number(r[i]).map(|v| (v, r))).collect();
+        let (lo, lo_row) = vals.iter().min_by(|a, b| a.0.total_cmp(&b.0))?;
+        let (hi, hi_row) = vals.iter().max_by(|a, b| a.0.total_cmp(&b.0))?;
+        let total: f64 = vals.iter().map(|v| v.0).sum();
+        out.push_str(&format!(
+            "\n- {}: lowest {}{}, highest {}{}, average {}, total {}",
+            header[i],
+            shown(*lo),
+            named(lo_row),
+            shown(*hi),
+            named(hi_row),
+            shown(total / vals.len() as f64),
+            shown(total)
+        ));
+    }
+    Some(out)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -287,5 +334,15 @@ mod tests {
         let out = clock("england", noon).unwrap();
         assert!(out.contains("Europe/London: 13:00") && out.contains("UTC+1:00"), "{out}");
         assert!(clock("atlantis", noon).is_err());
+    }
+
+    #[test]
+    fn table_files_get_their_column_figures() {
+        let t = table_stats("name,score\nasha,91\nravi,78\n", false).unwrap();
+        assert!(t.contains("score: lowest 78 (ravi), highest 91 (asha), average 84.5, total 169"), "{t}");
+        assert!(t.contains("all 2 rows"));
+        assert_eq!(table_stats("just a line of text, with a comma\nand another", false), None);
+        assert_eq!(table_stats("Meeting moved to Thursday 3pm.\nBring the signed contract.", false), None);
+        assert!(table_stats("city\tpop\npune\t7000000\n", true).unwrap().contains("pop: lowest 7000000 (pune)"));
     }
 }

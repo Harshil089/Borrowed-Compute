@@ -1,0 +1,22 @@
+[
+  {"message": "good evening!", "expect_route": "answer"},
+  {"message": "what's a good name for a golden retriever puppy?", "expect_route": "answer"},
+  {"message": "convert 'thank you' into Spanish", "expect_route": "answer", "expect_text": "gracias"},
+  {"message": "summarize the plot of Romeo and Juliet in one line", "expect_route": "answer"},
+  {"message": "write a limerick about a cat", "expect_route": "answer"},
+  {"message": "how much is 48 divided by 6", "expect_tool": "calculate", "expect_text": "8", "max_calls": 1},
+  {"message": "multiply 125 by 8", "expect_tool": "calculate", "expect_text": "1000", "max_calls": 1},
+  {"message": "what's the time in sydney", "expect_tool": "clock", "max_calls": 1},
+  {"message": "any updates on the SpaceX starship launch", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "how did the stock market do yesterday", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "will it snow in Toronto this weekend", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "what's the newest iPhone model", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "did I leave anything out of notes.txt?", "folder": "sample", "expect_tool": "read_file", "max_calls": 4},
+  {"message": "what is the average score in scores.csv", "folder": "sample", "expect_tool": "read_file", "expect_text": "84.5", "max_calls": 4},
+  {"message": "keep in mind that I'm vegetarian", "expect_tool": "remember", "max_calls": 1},
+  {"message": "ping me at 6pm to water the plants", "expect_tool": "remind", "max_calls": 1},
+  {"message": "and divide that by 4", "before": ["what is 100 plus 20"], "expect_text": "30", "max_calls": 1},
+  {"message": "what's my dog called?", "before": ["my dog's name is Bruno"], "expect_text": "bruno", "max_calls": 1},
+  {"message": "what is a closure in javascript", "expect_text": "function", "max_calls": 3},
+  {"message": "what's the time in paris and what's 20% of 150", "expect_tool": "clock", "expect_text": "30", "max_calls": 2}
+]

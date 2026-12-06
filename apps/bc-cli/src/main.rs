@@ -478,6 +478,9 @@ async fn agent(action: AgentAction) -> Result<()> {
                 for m in &o.misses {
                     println!("       {m} ({})", o.kind);
                 }
+                if !o.pass {
+                    println!("       answer: {}", bc_cli::agent::format::clip(&o.answer.replace('\n', " "), 300));
+                }
             }
             let passed = out.iter().filter(|o| o.pass).count();
             println!("\n{passed} of {} passed", out.len());

@@ -1,0 +1,22 @@
+[
+  {"message": "hey, how's it going?", "expect_route": "answer"},
+  {"message": "give me three tips for better sleep", "max_calls": 3},
+  {"message": "rewrite this more politely: send me the file now", "expect_route": "answer"},
+  {"message": "write a sql query that counts rows in a users table", "expect_route": "answer", "expect_text": "count"},
+  {"message": "what does HTTP stand for?", "expect_text": "hypertext", "max_calls": 3},
+  {"message": "what's 7 squared plus 1", "expect_tool": "calculate", "expect_text": "50", "max_calls": 1},
+  {"message": "calculate 18% tip on 2450", "expect_tool": "calculate", "expect_text": "441", "max_calls": 1},
+  {"message": "what time is it in Dubai right now", "expect_tool": "clock", "max_calls": 1},
+  {"message": "who won the champions league final", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "what's the current price of gold", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "is it raining in seattle right now", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "what's new with the linux kernel", "expect_tool": "web_search", "max_calls": 3},
+  {"message": "list the files here", "folder": "sample", "max_calls": 2},
+  {"message": "what time is the meeting?", "folder": "sample", "expect_text": "3", "max_calls": 4},
+  {"message": "what did we talk about last time?", "expect_tool": "recall", "max_calls": 1},
+  {"message": "remind me tomorrow at 8am to call the bank", "expect_tool": "remind", "max_calls": 1},
+  {"message": "please remember that my standup is at 10am", "expect_tool": "remember", "max_calls": 1},
+  {"message": "and plus 10?", "before": ["what is 5 times 9"], "expect_text": "55", "max_calls": 1},
+  {"message": "what city do I live in?", "before": ["I live in my hometown, Pune"], "expect_text": "pune", "max_calls": 1},
+  {"message": "thank you so much", "expect_route": "answer"}
+]
