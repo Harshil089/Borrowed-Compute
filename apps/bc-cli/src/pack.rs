@@ -30,8 +30,8 @@ const SCRIPT_EXTENSIONS: [&str; 3] = ["sh", "bash", "zsh"];
 pub struct Archive {
     file: Arc<tempfile::NamedTempFile>,
     pub len: u64,
-    /// The zstd form, made once and kept for retries.
-    zstd: Arc<OnceLock<Archive>>,
+    /// The zstd form, made once and kept for retries; `None` when this is that form.
+    zstd: Arc<OnceLock<Option<Archive>>>,
 }
 
 impl Archive {
@@ -49,13 +49,16 @@ impl Archive {
     /// smaller (a project of photos or zips, say).
     pub fn compressed(&self) -> Result<Archive> {
         if let Some(done) = self.zstd.get() {
-            return Ok(done.clone());
+            return Ok(done.clone().unwrap_or_else(|| self.clone()));
         }
         let mut out = tempfile::NamedTempFile::new().context("creating the archive")?;
         zstd::stream::copy_encode(self.open()?, BufWriter::new(out.as_file_mut()), 3).context("compressing the archive")?;
         let packed = Archive::new(out)?;
-        let packed = if packed.len < self.len { packed } else { self.clone() };
-        Ok(self.zstd.get_or_init(|| packed).clone())
+        let _ = packed.zstd.set(None);
+        if packed.len >= self.len {
+            return Ok(self.zstd.get_or_init(|| None).clone().unwrap_or_else(|| self.clone()));
+        }
+        Ok(self.zstd.get_or_init(|| Some(packed)).clone().unwrap_or_else(|| self.clone()))
     }
 }
 
@@ -357,6 +360,7 @@ mod tests {
         zstd::stream::copy_decode(small.open().unwrap(), &mut back).unwrap();
         assert_eq!(back.len() as u64, archive.len);
         assert_eq!(archive.compressed().unwrap().len, small.len);
+        assert_eq!(small.compressed().unwrap().len, small.len, "already compressed");
     }
 
     #[test]

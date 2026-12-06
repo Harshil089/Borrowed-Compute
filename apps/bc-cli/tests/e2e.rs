@@ -174,7 +174,8 @@ async fn too_big_project_is_rejected_with_its_reason() {
     s.paired.add(s.client.id()).unwrap();
     let proj = project();
     let spec = JobSpec::from_argv(vec!["true".into()]).unwrap();
-    let mut archive = pack(proj.path(), &spec.files.exclude).unwrap();
+    // The compressed form, as the client sends it to this agent.
+    let mut archive = pack(proj.path(), &spec.files.exclude).unwrap().compressed().unwrap();
     // Declared over the limit: the agent must answer before any upload.
     archive.len = bc_proto::wire::MAX_ARCHIVE_BYTES + 1;
     let outcome = run_remote(&s.client, s.agent.addr(), &spec, archive, &mut Vec::new(), &mut Vec::new(), std::future::pending())
