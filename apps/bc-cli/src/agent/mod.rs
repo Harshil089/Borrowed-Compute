@@ -458,14 +458,14 @@ impl Agent {
             facts.push(format::Call { name: "calculate".into(), arguments: serde_json::json!({ "expression": expression }) });
         }
         let route = if let Some((when, what)) = route::reminder_request(text) {
-            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remind".into(), arguments: serde_json::json!({ "when": when, "text": what }) }], None).await;
+            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remind".into(), arguments: serde_json::json!({ "when": when, "text": what }) }], None, settings).await;
             None
         } else if let Some(note) = route::remember_request(text) {
             // Asked in so many words, like a reminder: kept whatever the model would do.
-            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remember".into(), arguments: serde_json::json!({ "note": note }) }], None).await;
+            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remember".into(), arguments: serde_json::json!({ "note": note }) }], None, settings).await;
             None
         } else if !facts.is_empty() {
-            self.harness_calls(chat, &turns, &mut made, facts, Some(text)).await;
+            self.harness_calls(chat, &turns, &mut made, facts, Some(text), settings).await;
             Some(Route::Fact)
         } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up) {
             Some(Route::Web)
@@ -494,24 +494,24 @@ impl Agent {
                 log.append(&RunEvent::Route { at: memory::now(), route: format!("pick {tool}") });
                 match call::known_args(&tool, &question) {
                     Some(arguments) => {
-                        self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: tool, arguments }], Some(&question)).await;
+                        self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: tool, arguments }], Some(&question), settings).await;
                     }
                     None => prefill = call::prefill(&tool),
                 }
             }
         }
         if route == Some(Route::Past) {
-            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "recall".into(), arguments: serde_json::json!({ "query": text }) }], None).await;
+            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "recall".into(), arguments: serde_json::json!({ "query": text }) }], None, settings).await;
         }
         if route == Some(Route::Files) {
             let reads = self.files_for(text);
             if !reads.is_empty() {
                 // Recited like search results: the question, and the kind of answer it wants.
-                self.harness_calls(chat, &turns, &mut made, reads, Some(text)).await;
+                self.harness_calls(chat, &turns, &mut made, reads, Some(text), settings).await;
             }
         }
         if route == Some(Route::Web) {
-            self.look_up(chat, &turns, &mut made, &question, &stop).await;
+            self.look_up(chat, &turns, &mut made, &question, &stop, settings).await;
         }
         // Answers checked against this turn's results and re-asked (`check`), at most this often.
         let mut checks = 0;
@@ -588,7 +588,7 @@ impl Agent {
                         let web_ok = !matches!(route, Some(Route::Past | Route::Files | Route::Fact)) && route::grounds("web_search", &question);
                         if matches!(problem, check::Problem::Denies | check::Problem::Promise) && has_web && !searched && web_ok {
                             // The lookup it denied or promised: the harness makes it.
-                            self.look_up(chat, &turns, &mut made, &question, &stop).await;
+                            self.look_up(chat, &turns, &mut made, &question, &stop, settings).await;
                         } else {
                             // A promised lookup with nothing left to look up: answer from what is here.
                             let note = if matches!(problem, check::Problem::Promise) && !web_ok {
@@ -713,18 +713,28 @@ impl Agent {
 
     /// Calls the harness makes for the model, written into the conversation as if the model
     /// had made them: the window shows them as calls, and the model reads the results as
-    /// its own. They come from the person's own words, so they are not asked about. Gives
+    /// its own. They come from the person's own words, so only web reads (and plan mode's refusals) go through the mode, as `gate` says. Gives
     /// the results, joined.
     /// With `recite`, the question goes again after the results, so a small model's
     /// attention is on it when it starts to answer (Manus's "recitation").
-    async fn harness_calls(&self, chat: &mut Chat, turns: &Turns<'_>, made: &mut HashSet<String>, calls: Vec<format::Call>, recite: Option<&str>) -> String {
+    async fn harness_calls(&self, chat: &mut Chat, turns: &Turns<'_>, made: &mut HashSet<String>, calls: Vec<format::Call>, recite: Option<&str>, settings: Settings) -> String {
         let tk = turns.tokenizer;
         let raw: String = calls.iter().map(|c| format!("<tool_call>\n{}\n</tool_call>", serde_json::json!({ "name": c.name, "arguments": c.arguments }))).collect::<Vec<_>>().join("\n");
         chat.ids.extend(tk.encode_segment(&format!("{raw}{}", turns.close())));
         chat.conv.messages.push(Message { role: "assistant".into(), content: raw, name: None });
         let views: Vec<CallView> = calls.iter().map(|c| CallView { id: format!("{:016x}", rand::random::<u64>()), name: c.name.clone(), arguments: c.arguments.clone(), error: None }).collect();
         (self.events)(Event::Reply { text: String::new(), thought: String::new(), calls: views.clone() });
+        let allowed = &*chat.allowed;
         let results = futures_util::future::join_all(calls.iter().zip(&views).map(|(c, view)| async move {
+            // The person's words asked for these, so most run unasked; but a web read sends
+            // their words out, and a keyword can misread them: that asks as the model's would.
+            // Plan mode's refusals hold too.
+            let risk = self.tools.risk(&c.name);
+            if risk == Risk::Net || settings.mode.allows(risk) == Some(false) {
+                if let Some(text) = self.gate(&view.id, c, settings, allowed).await {
+                    return text;
+                }
+            }
             let (ok, text) = self.run_call(&chat_id_of(&self.tools), &view.id, c, true, tools::OUTPUT_CHARS, Settings::default()).await;
             (self.events)(Event::Result { id: view.id.clone(), name: c.name.clone(), ok, text: text.clone() });
             text
@@ -774,9 +784,14 @@ impl Agent {
     /// Searches the web for `question` and reads the best pages' passages about it, as
     /// the model's calls: for a message that asks for the web, or an answer that denied or
     /// promised a lookup.
-    async fn look_up(&self, chat: &mut Chat, turns: &Turns<'_>, made: &mut HashSet<String>, question: &str, stop: &AtomicBool) {
+    async fn look_up(&self, chat: &mut Chat, turns: &Turns<'_>, made: &mut HashSet<String>, question: &str, stop: &AtomicBool, settings: Settings) {
         let query = route::search_words(question);
-        let found = self.harness_calls(chat, turns, made, vec![format::Call { name: "web_search".into(), arguments: serde_json::json!({ "query": query }) }], None).await;
+        // Searched already, or the person said no to this search: not again.
+        let search = format::Call { name: "web_search".into(), arguments: serde_json::json!({ "query": query }) };
+        if search_again(made, &call_key(&search)) {
+            return;
+        }
+        let found = self.harness_calls(chat, turns, made, vec![search], None, settings).await;
         // One page when the context is small, so the answer still has room. A site the
         // message names comes first: a search engine knows little about a new one.
         let room = if self.brain.context() < SMALL_CONTEXT { 1 } else { PREFETCH_PAGES };
@@ -790,7 +805,7 @@ impl Agent {
         // Only the passages about the question: a whole page's first lines are menus.
         let pages: Vec<format::Call> = urls.into_iter().map(|url| format::Call { name: "fetch_url".into(), arguments: serde_json::json!({ "url": url, "focus": query }) }).collect();
         if !pages.is_empty() && !stop.load(Ordering::Relaxed) {
-            self.harness_calls(chat, turns, made, pages, Some(question)).await;
+            self.harness_calls(chat, turns, made, pages, Some(question), settings).await;
         }
     }
 
@@ -973,31 +988,36 @@ impl Agent {
                 return text;
             }
         }
-        let risk = self.tools.risk(&call.name);
-        if settings.mode.allows(risk) == Some(false) {
-            let text = "Not run: plan mode changes nothing. Finish the plan instead; the person carries it out by switching modes.".to_string();
-            (self.events)(Event::Result { id: view.id.clone(), name: call.name.clone(), ok: false, text: text.clone() });
+        if let Some(text) = self.gate(&view.id, call, settings, allowed).await {
             return text;
-        }
-        let asked = settings.mode.allows(risk).is_none() && !allowed.lock().unwrap().contains(&call.name);
-        if asked {
-            let approval = Approval { id: view.id.clone(), name: call.name.clone(), arguments: call.arguments.clone(), risk };
-            (self.events)(Event::Approve(approval.clone()));
-            match (self.approve)(approval).await {
-                Decision::Deny => {
-                    let text = "The person did not allow this call.".to_string();
-                    (self.events)(Event::Result { id: view.id.clone(), name: call.name.clone(), ok: false, text: text.clone() });
-                    return text;
-                }
-                Decision::AllowAlways => {
-                    allowed.lock().unwrap().insert(call.name.clone());
-                }
-                Decision::Allow => {}
-            }
         }
         let (ok, text) = self.run_call(&chat_id_of(&self.tools), &view.id, call, false, tools::OUTPUT_CHARS * 2, settings).await;
         (self.events)(Event::Result { id: view.id.clone(), name: call.name.clone(), ok, text: text.clone() });
         text
+    }
+
+    /// What the mode says about `call`: `None` to run it, or the result to give instead
+    /// (plan mode's refusal, or the person's no), already shown.
+    async fn gate(&self, id: &str, call: &format::Call, settings: Settings, allowed: &Mutex<HashSet<String>>) -> Option<String> {
+        let risk = self.tools.risk(&call.name);
+        let refused = if settings.mode.allows(risk) == Some(false) {
+            "Not run: plan mode changes nothing. Finish the plan instead; the person carries it out by switching modes."
+        } else if settings.mode.allows(risk).is_none() && !allowed.lock().unwrap().contains(&call.name) {
+            let approval = Approval { id: id.to_string(), name: call.name.clone(), arguments: call.arguments.clone(), risk };
+            (self.events)(Event::Approve(approval.clone()));
+            match (self.approve)(approval).await {
+                Decision::Deny => "The person did not allow this call.",
+                Decision::AllowAlways => {
+                    allowed.lock().unwrap().insert(call.name.clone());
+                    return None;
+                }
+                Decision::Allow => return None,
+            }
+        } else {
+            return None;
+        };
+        (self.events)(Event::Result { id: id.to_string(), name: call.name.clone(), ok: false, text: refused.into() });
+        Some(refused.into())
     }
 }
 
@@ -1140,6 +1160,20 @@ mod tests {
         r.agent.turn(&mut chat, "make a.txt", Settings { mode: Mode::Auto, ..Default::default() }, Arc::default()).await.unwrap();
         assert!(r.dir.path().join("project/a.txt").exists());
         assert!(!r.seen.lock().unwrap().iter().any(|e| matches!(e, Event::Approve(_))));
+    }
+
+    #[tokio::test]
+    async fn a_harness_web_search_asks_in_ask_mode_and_a_no_stops_it() {
+        // The route reads "weather ... tomorrow" as a web question; in Ask mode the search
+        // waits for the person, as the model's own would, and a no sends nothing out.
+        let r = agent(&["I can't look that up without the web.", "I can't look that up without the web."], Decision::Deny);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "will it rain in Paris tomorrow?", Settings::default(), Arc::default()).await.unwrap();
+        let seen = r.seen.lock().unwrap();
+        let asked: Vec<&str> = seen.iter().filter_map(|e| if let Event::Approve(a) = e { Some(a.name.as_str()) } else { None }).collect();
+        assert_eq!(asked, ["web_search"], "asked once, not again after the answer's check");
+        assert!(seen.iter().any(|e| matches!(e, Event::Result { name, ok: false, text, .. } if name == "web_search" && text.contains("did not allow"))));
+        assert!(!seen.iter().any(|e| matches!(e, Event::Result { name, .. } if name == "fetch_url")));
     }
 
     #[tokio::test]
