@@ -22,7 +22,7 @@ use crate::stage::{Loading, Stage, StageFactory};
 /// How long unused weights stay in memory after the last stage using them ends.
 const GRACE: Duration = Duration::from_secs(120);
 /// Conversations a stage keeps caches for; the least recently used goes first.
-const MAX_STREAMS: usize = 16;
+pub const MAX_STREAMS: usize = 16;
 /// Share of free memory a stage's weights may take.
 const MEMORY_SHARE: f64 = 0.9;
 
@@ -285,6 +285,17 @@ impl Drop for LlmStage {
 }
 
 impl Stage for LlmStage {
+    fn fork(&mut self, from: u64, to: u64, len: usize) -> bool {
+        let Some(Ok(kv)) = self.streams.get(&from).map(|(kv, _)| self.part.fork_kv(kv, len)) else { return false };
+        if !self.streams.contains_key(&to) && self.streams.len() >= MAX_STREAMS {
+            if let Some(oldest) = self.streams.iter().filter(|(k, _)| **k != from).min_by_key(|(_, (_, t))| *t).map(|(k, _)| *k) {
+                self.streams.remove(&oldest);
+            }
+        }
+        self.streams.insert(to, (kv, Instant::now()));
+        true
+    }
+
     fn forward(&mut self, meta: &Meta, input: Activation) -> Result<Activation> {
         if let Some(k) = self.hosted {
             if let Some(h) = hosted().lock().unwrap().get_mut(&k) {

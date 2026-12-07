@@ -35,6 +35,11 @@ const QUEUE: usize = 4;
 /// One device's part of a model. `forward` runs on a blocking thread.
 pub trait Stage: Send {
     fn forward(&mut self, meta: &Meta, input: Activation) -> Result<Activation>;
+    /// Starts stream `to` as a copy of the first `len` tokens stream `from` holds; false
+    /// when this stage cannot (it lacks `from`, or keeps a running state).
+    fn fork(&mut self, _from: u64, _to: u64, _len: usize) -> bool {
+        false
+    }
 }
 
 /// Builds the stage a setup asks for (loading weights can take a while), or says why

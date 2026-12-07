@@ -347,6 +347,15 @@ async fn this_computer_holds_the_first_layers_itself() {
     let llm = Llm::new(&header, vec![alone], None).unwrap();
     assert_eq!(llm.generate(&prompt, 16, Sampling::default(), |_| {}).await.unwrap().0, want);
 
+    // A new conversation that starts like an earlier one (an agent's system prompt) copies
+    // the shared tokens on this computer and writes what it would have anyway.
+    let shared: Vec<u32> = (0..40).map(|i| i % 90 + 1).collect();
+    let (a, b) = ([shared.clone(), vec![7, 8]].concat(), [shared, vec![9]].concat());
+    llm.generate_cached(&mut bc_mesh::llm::Cached::default(), &a, 4, Sampling::default(), |_| {}).await.unwrap();
+    let (got, stats) = llm.generate_cached(&mut bc_mesh::llm::Cached::default(), &b, 8, Sampling::default(), |_| {}).await.unwrap();
+    assert_eq!(stats.cached_tokens, 40, "the shared tokens are copied, not computed");
+    assert_eq!(got, local_text(&file, &b, 8).await);
+
     // The whole model on the other device: it writes several tokens a trip when asked,
     // the same ones a token a trip gives.
     let far = Client::open(&m.coordinator, &url, plan(&[(1, 0..6)]), &addrs, &|_, _, _| {}).await.unwrap();

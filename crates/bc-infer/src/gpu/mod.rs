@@ -41,26 +41,39 @@ const MAX_HEAD: usize = 256;
 const MM_FROM: usize = 2;
 /// Weight rows per `k_matmul_mm` thread group (`BM`).
 const MM_ROWS: u32 = 128;
+/// Weight rows per `k_matmul_mm_small` thread group.
+const MM_ROWS_SMALL: u32 = 32;
 /// Weight rows per `k_matvec` thread group (4 SIMD groups of `VR`).
 const MV_ROWS: u32 = 16;
 /// Input rows per `k_matmul_mm` thread group (`BN`).
 const MM_BATCH: u32 = 16;
 
+/// Context positions a thread group of `k_attention_part` takes (its `ACH`).
+const ATTENTION_CHUNK: usize = 128;
+/// Batches of up to this many rows (decoding, an agent's next step, guesses) take
+/// `k_attention_part`; longer ones (a prompt) `k_attention_rows`.
+const SPLIT_ROWS: usize = 16;
+/// (row, query head) pairs a thread group of `k_attention_part` takes (its `AQ`).
+const ATTENTION_QUERIES: usize = 4;
 /// Rows a thread group of `k_attention_rows` takes (its `AR`).
-const ATTENTION_ROWS: u32 = 4;
+const ATTENTION_ROWS: u32 = 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum K {
     Matmul,
     /// The batched product on Apple's matrix units (Metal only).
     MatmulMm,
+    /// The same on smaller tiles, for batches of at most one tile of rows (Metal only).
+    MatmulMmSmall,
     /// The one-row product, several weight rows a thread (Metal only).
     Matvec,
     RmsNorm,
     Rope,
     Attention,
-    /// Attention on 128 threads a head (Metal only).
-    AttentionW,
+    /// Attention for a few rows, a thread group per chunk of the context (Metal only),
+    /// then the chunks added up.
+    AttentionPart,
+    AttentionMerge,
     /// A prompt's attention, several rows a thread group sharing cache reads (Metal only).
     AttentionRows,
     BiasAdd,
@@ -115,11 +128,13 @@ impl K {
         match self {
             K::Matmul => "k_matmul",
             K::MatmulMm => "k_matmul_mm",
+            K::MatmulMmSmall => "k_matmul_mm_small",
             K::Matvec => "k_matvec",
             K::RmsNorm => "k_rms_norm",
             K::Rope => "k_rope",
             K::Attention => "k_attention",
-            K::AttentionW => "k_attention_w",
+            K::AttentionPart => "k_attention_part",
+            K::AttentionMerge => "k_attention_merge",
             K::AttentionRows => "k_attention_rows",
             K::BiasAdd => "k_bias_add",
             K::SiluMul => "k_silu_mul",
@@ -220,6 +235,9 @@ impl Gpu {
     /// [`Gpu::matmul`] against the first `rows` weight rows only.
     fn matmul_rows<'a>(&self, w: &'a W, x: &'a Buf, out: &'a Buf, n: usize, rows: u32) -> Cmd<'a> {
         let args = vec![Arg::B(&w.buf), Arg::B(x), Arg::B(out), Arg::U(w.ty), Arg::U(rows), Arg::U(w.cols), Arg::U(n as u32), Arg::U(w.row_bytes)];
+        if cfg!(target_os = "macos") && n >= MM_FROM && n <= MM_BATCH as usize {
+            return Cmd { k: K::MatmulMmSmall, grid: (rows.div_ceil(MM_ROWS_SMALL), 1), threads: 128, args };
+        }
         if cfg!(target_os = "macos") && n >= MM_FROM {
             return Cmd { k: K::MatmulMm, grid: (rows.div_ceil(MM_ROWS), (n as u32).div_ceil(MM_BATCH)), threads: 128, args };
         }
@@ -240,8 +258,8 @@ impl Gpu {
         for ty in [F32, F16, BF16, Q4_0, Q4_1, Q5_0, Q5_1, Q8_0, Q3K, Q4K, Q5K, Q6K] {
             let (rows, cols) = (37, 512);
             let t = Arc::new(crate::fixtures::random_tensor(ty, rows, cols, 7));
-            // One row and a batch run different kernels.
-            for n in [1, 3] {
+            // One row, a small batch and a large one run different kernels.
+            for n in [1, 3, 20] {
                 let x: Vec<f32> = (0..n * cols).map(|i| ((i * 31 % 97) as f32 - 48.0) / 50.0).collect();
                 let w = self.weights(&t)?;
                 let (bx, out) = (self.backend.upload(&x)?, self.backend.zeros(n * rows)?);
@@ -585,6 +603,21 @@ impl Layers {
         Cache { gpu: self.gpu, kvd: 0, k: Vec::new(), v: Vec::new(), state: Vec::new(), cap: 0, bytes: 0 }
     }
 
+    /// A new cache with the first `len` tokens of `src` (attention layers only).
+    pub fn fork(&self, cfg: &Config, src: &Cache, len: usize) -> Result<Cache> {
+        let mut c = self.new_cache();
+        self.reserve(cfg, &mut c, len.max(1), 0)?;
+        let n = (len * cfg.n_head_kv * cfg.head_dim) as u32;
+        let mut cmds = Vec::new();
+        for (i, (from, to)) in src.k.iter().zip(&c.k).chain(src.v.iter().zip(&c.v)).enumerate() {
+            if n > 0 && matches!(self.layers[i % self.layers.len()].mix, Mix::Attn { .. }) {
+                cmds.push(Cmd { k: K::Copy16, grid: (n.div_ceil(256), 1), threads: 256, args: vec![Arg::B(from), Arg::B(to), Arg::U(0), Arg::U(n)] });
+            }
+        }
+        self.gpu.run(&cmds)?;
+        Ok(c)
+    }
+
     /// Floats of a DeltaNet layer's state: the convolution window, then the matrices.
     fn state_floats(cfg: &Config) -> (usize, usize) {
         let d = cfg.delta.as_ref().expect("a model with DeltaNet layers");
@@ -693,6 +726,11 @@ impl Layers {
         fn norm<'a>(x: &'a Buf, w: &'a Buf, out: &'a Buf, n: usize, cols: usize, eps: f32) -> Cmd<'a> {
             Cmd { k: K::RmsNorm, grid: (n as u32, 1), threads: 32, args: vec![Arg::B(x), Arg::B(w), Arg::B(out), Arg::U(cols as u32), Arg::F(eps)] }
         }
+        let wide = cfg!(target_os = "macos") && hd.is_multiple_of(4);
+        let split = wide && (tree == 1 || rows <= SPLIT_ROWS);
+        // `k_attention_part`'s sums, reused by every layer.
+        let chunks = (seen + rows).div_ceil(ATTENTION_CHUNK);
+        let bp = b.zeros(if split { rows * nh * chunks * (hd + 4) } else { 1 })?;
         let mut cmds = Vec::new();
         for ((l, (kc, vc)), state) in self.layers.iter().zip(cache.k.iter().zip(&cache.v)).zip(&cache.state) {
             cmds.push(norm(&bx, &l.attn_norm, bn, rows, e, cfg.eps));
@@ -729,20 +767,27 @@ impl Layers {
                     for (src, dst) in [(bk, kc), (bv, vc)] {
                         cmds.push(Cmd { k: K::CopyH, grid: ew(rows * kvd), threads: 256, args: vec![Arg::B(src), Arg::B(dst), u(pos * kvd), u(rows * kvd)] });
                     }
-                    let wide = cfg!(target_os = "macos") && hd.is_multiple_of(4);
                     let scale = Arg::F(1.0 / (hd as f32).sqrt());
-                    if wide && tree == 0 && rows > 1 {
+                    if wide && !split {
                         cmds.push(Cmd {
                             k: K::AttentionRows,
                             grid: (nh as u32, (rows as u32).div_ceil(ATTENTION_ROWS)),
                             threads: 128,
                             args: vec![Arg::B(bq), Arg::B(kc), Arg::B(vc), Arg::B(ba), u(nh), u(nkv), u(hd), u(seen), scale, u(rows)],
                         });
+                    } else if split {
+                        cmds.push(Cmd {
+                            k: K::AttentionPart,
+                            grid: ((nkv * (rows * (nh / nkv)).div_ceil(ATTENTION_QUERIES)) as u32, chunks as u32),
+                            threads: 128,
+                            args: vec![Arg::B(bq), Arg::B(kc), Arg::B(vc), Arg::B(&bp), Arg::B(&bmask), u(tree), u(nh), u(nkv), u(hd), u(seen), scale, u(chunks), u(rows)],
+                        });
+                        cmds.push(Cmd { k: K::AttentionMerge, grid: (nh as u32, rows as u32), threads: 128, args: vec![Arg::B(&bp), Arg::B(ba), u(nh), u(hd), u(chunks)] });
                     } else {
                         cmds.push(Cmd {
-                            k: if wide { K::AttentionW } else { K::Attention },
+                            k: K::Attention,
                             grid: (nh as u32, rows as u32),
-                            threads: if wide { 128 } else { 32 },
+                            threads: 32,
                             args: vec![Arg::B(bq), Arg::B(kc), Arg::B(vc), Arg::B(ba), Arg::B(&bmask), u(tree), u(nh), u(nkv), u(hd), u(seen), scale],
                         });
                     }
