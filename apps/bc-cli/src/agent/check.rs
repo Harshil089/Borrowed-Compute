@@ -24,6 +24,9 @@ pub enum Problem {
     FalseNothing,
     /// Nearly the answer before it, word for word.
     Echo,
+    /// "I don't know who that is" with web tools at hand and no search made, in a mode
+    /// that searches without asking (`Receipts::search_unknown`).
+    Unknown,
 }
 
 /// What the answer is checked against.
@@ -34,6 +37,8 @@ pub struct Receipts<'a> {
     /// This turn's calls, by tool name, with their results.
     pub calls: Vec<(String, String)>,
     pub last_answer: &'a str,
+    /// An answer that says it does not know is a reason to search: auto mode only.
+    pub search_unknown: bool,
 }
 
 impl Receipts<'_> {
@@ -52,6 +57,7 @@ impl Problem {
             Problem::Ungrounded(_) => "numbers in no result",
             Problem::FalseNothing => "says nothing was found",
             Problem::Echo => "repeats the last answer",
+            Problem::Unknown => "does not know",
         }
     }
 
@@ -68,6 +74,7 @@ impl Problem {
             ),
             Problem::FalseNothing => "The search did return results (above). Answer from them, or say what in them does not fit.".into(),
             Problem::Echo => "That repeats your previous answer. Reply to the person's latest message itself.".into(),
+            Problem::Unknown => "Answer from the results above, and say plainly what they do not show.".into(),
         }
     }
 
@@ -88,6 +95,13 @@ const DENIES: &[&str] = &[
     "cannot access external", "can't access external", "unable to access external", "don't have real-time", "do not have real-time", "cannot access real-time",
     "can't access real-time", "cannot access the live", "can't access the live", "cannot access current", "i don't have the ability to search",
 ];
+const UNKNOWN: &[&str] = &[
+    "i don't know", "i do not know", "i'm not sure who", "i'm not sure what", "i am not sure who", "i am not sure what", "i'm not familiar with", "i am not familiar with",
+    "i'm not aware of", "i am not aware of", "i don't have information", "i do not have information", "i don't have any information", "i do not have any information",
+    "i don't have specific information", "i do not have specific information", "i don't have details", "i do not have details", "i couldn't find information",
+    "i could not find information", "no information about", "no information on", "beyond my knowledge", "my knowledge cutoff", "as of my last update",
+    "i can't provide information about", "i cannot provide information about", "i'm unable to provide information", "i am unable to provide information",
+];
 const PROMISES: &[&str] = &[
     "let me search", "let me look", "let me check", "let me find", "let me fetch", "i'll search", "i will search", "i'll look", "i will look", "i'll check", "i will check",
     "i'll find", "i will find", "i need to search", "i would need to search", "i would need to call", "i would need to look", "i'll fetch", "i will fetch",
@@ -107,6 +121,9 @@ pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
     let web = r.tools.iter().any(|t| t == "web_search");
     if web && has(DENIES) {
         return Some(Problem::Denies);
+    }
+    if web && r.search_unknown && !r.called("web_search") && has(UNKNOWN) {
+        return Some(Problem::Unknown);
     }
     if has(PROMISES) {
         return Some(Problem::Promise);
@@ -172,7 +189,7 @@ mod tests {
     use super::*;
 
     fn receipts<'a>(calls: &[(&str, &str)], last: &'a str) -> Receipts<'a> {
-        Receipts { question: "q", tools: vec!["web_search".into(), "fetch_url".into()], calls: calls.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(), last_answer: last }
+        Receipts { question: "q", tools: vec!["web_search".into(), "fetch_url".into()], calls: calls.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(), last_answer: last, search_unknown: false }
     }
 
     #[test]
@@ -181,6 +198,14 @@ mod tests {
         // From real runs on qwen3.5-2b and qwen3-0.6b.
         assert_eq!(check("I cannot determine the current time because I cannot access the web.", &none), Some(Problem::Denies));
         assert_eq!(check("I do not have any information about it because I cannot browse the live web.", &none), Some(Problem::Denies));
+        // Not knowing is a problem only where it may search unasked (auto mode), and only
+        // before any search.
+        let dunno = "I'm not familiar with Deepak Matai.";
+        assert_eq!(check(dunno, &none), None);
+        let auto = Receipts { search_unknown: true, ..receipts(&[], "") };
+        assert_eq!(check(dunno, &auto), Some(Problem::Unknown));
+        let searched = Receipts { search_unknown: true, ..receipts(&[("web_search", "Web: nothing useful")], "") };
+        assert_eq!(check(dunno, &searched), None);
         assert_eq!(check("To give you accurate information, I would need to call a web search.", &none), Some(Problem::Promise));
         assert_eq!(check("Let me search for that.", &none), Some(Problem::Promise));
         assert_eq!(check("I searched and Bitcoin is at $60,200.", &none), Some(Problem::Unbacked("web_search")));

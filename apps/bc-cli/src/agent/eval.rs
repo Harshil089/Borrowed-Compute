@@ -40,6 +40,9 @@ pub struct Case {
     /// Messages sent first in the same conversation, for follow-ups ("yes, do it").
     #[serde(default)]
     pub before: Vec<String>,
+    /// The approval mode for this case (`auto` to test what runs unasked); the run's otherwise.
+    #[serde(default)]
+    pub mode: Option<super::Mode>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -64,6 +67,7 @@ pub struct Outcome {
 pub async fn run(brain: Arc<dyn Brain>, cases: &[Case], base: &Path, scratch: &Path, settings: Settings) -> Result<Vec<Outcome>> {
     let mut out = Vec::new();
     for (i, case) in cases.iter().enumerate() {
+        let settings = Settings { mode: case.mode.unwrap_or(settings.mode), ..settings };
         let home = scratch.join(format!("case-{i}"));
         let memory = Memory::at(&home);
         let folder = case.folder.as_ref().map(|f| base.join(f));
