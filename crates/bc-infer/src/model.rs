@@ -500,6 +500,22 @@ impl Part {
         }
     }
 
+    /// A new cache holding the first `len` tokens of `kv`: another conversation that starts
+    /// with the same text (an agent's system prompt) skips computing them again. Not for a
+    /// running state, which holds all of its tokens or none.
+    pub fn fork_kv(&self, kv: &Kv, len: usize) -> Result<Kv> {
+        if len > kv.len || kv.state.iter().any(|s| !s.is_empty()) {
+            bail!("cannot copy {len} of {} cached tokens of this model", kv.len);
+        }
+        let kvd = self.cfg.kv_dim();
+        let first = |c: &Vec<f32>| if c.is_empty() { Vec::new() } else { c[..len * kvd].to_vec() };
+        let gpu = match (&self.gpu, &kv.gpu) {
+            (Some(g), Some(c)) => Some(g.fork(&self.cfg, c, len)?),
+            _ => None,
+        };
+        Ok(Kv { k: kv.k.iter().map(first).collect(), v: kv.v.iter().map(first).collect(), state: kv.state.clone(), gpu, len })
+    }
+
     /// A DeltaNet layer's state before any token: zeros.
     fn fresh_state(&self, b: &Block) -> Vec<f32> {
         match (&b.mix, &self.cfg.delta) {
@@ -1089,6 +1105,23 @@ pub(crate) mod tests {
             assert_eq!(run(&[&a, &b], &mut ks, &[5, 9, 13, 2, 7, 1, 40], 0), all);
             // Going back cuts the GPU cache too.
             assert_eq!(run(&[&gpu], &mut steps, &[40], 6), one);
+        }
+    }
+
+    #[test]
+    fn a_copied_cache_goes_on_as_the_original_would() {
+        let file = tiny_model(2, true);
+        for part in [load_all(&file, 0..2, true, true), load_all(&file, 0..2, true, true).without_gpu()] {
+            let mut first = [part.new_kv()];
+            run(&[&part], &mut first, &[5, 9, 13, 2, 7, 1], 0);
+            // Another conversation shares the first four tokens, then differs.
+            let mut copy = [part.fork_kv(&first[0], 4).unwrap()];
+            let mut fresh = [part.new_kv()];
+            assert_eq!(run(&[&part], &mut copy, &[40, 3], 4), run(&[&part], &mut fresh, &[5, 9, 13, 2, 40, 3], 0)[4 * part.cfg.vocab..]);
+            // The original is untouched.
+            let mut again = [part.new_kv()];
+            run(&[&part], &mut again, &[5, 9, 13, 2, 7, 1], 0);
+            assert_eq!(run(&[&part], &mut first, &[8], 6), run(&[&part], &mut again, &[8], 6));
         }
     }
 

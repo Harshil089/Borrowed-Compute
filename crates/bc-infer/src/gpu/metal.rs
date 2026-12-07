@@ -197,6 +197,9 @@ kernel void NAME(device const uchar* w [[buffer(0)]], device const float* x [[bu
     }                                                                                                                \
 }
 MM_KERNEL(k_matmul_mm, 128u, 16u)
+// A batch of a few rows (guesses, an agent's next step) makes one column of tiles: with
+// 128 weight rows a tile, a 1,024-row matrix kept 8 thread groups busy.
+MM_KERNEL(k_matmul_mm_small, 32u, 16u)
 kernel void k_rms_norm(device const float* x [[buffer(0)]], device const float* w [[buffer(1)]], device float* out [[buffer(2)]],
     constant uint& cols [[buffer(3)]], constant float& eps [[buffer(4)]], G) { rms_norm(x, w, out, cols, eps, g.x, lane); }
 kernel void k_rope(device float* x [[buffer(0)]], device const float* f [[buffer(1)]], device const uint* positions [[buffer(2)]],
@@ -208,92 +211,185 @@ kernel void k_attention(device const float* q [[buffer(0)]], device const ushort
     threadgroup float sh[TILE];
     attention(q, kc, vc, out, sh, masks, tree, nh, nkv, hd, pos, scale, g.x, g.y, lane);
 }
-// The same attention on 128 threads a head: a GPU thread is slow in a row, and at a few
-// hundred tokens of context 32 threads a head took a sixth of a token's time. Threads
-// share the positions when scoring (four values a load) and take one dimension each when
-// summing values; the four SIMD groups' maxima and sums meet in threadgroup memory. The
-// head dimension must be a multiple of 4.
-kernel void k_attention_w(device const float* q [[buffer(0)]], device const half* kc [[buffer(1)]], device const half* vc [[buffer(2)]],
-    device float* out [[buffer(3)]], device const uint* masks [[buffer(4)]], constant uint& tree [[buffer(5)]], constant uint& nh [[buffer(6)]],
+// Attention for a few rows (decoding, an agent's next step, a tree of guesses) in two
+// steps, so the whole GPU works however long the context: with one thread group a head,
+// a 16-head model kept 16 groups busy and walked thousands of cached positions in a row
+// (at 2,500 tokens of context, attention took three quarters of a token's time). Step
+// one: a thread group per (set of AQ queries, chunk of ACH positions), where a query is a
+// (row, query head) pair and every query of a set reads the same key/value head, scores
+// its chunk and sums the values, with each query's maximum and softmax total. Each key
+// and value before `pos` is read once for the whole set; the batch's own positions are
+// read per query, as each row (a tree's node) sees its own. Step two adds the chunks up.
+// Threads share the positions when scoring (four values a load) and take one dimension
+// each when summing values; the four SIMD groups' maxima and sums meet in threadgroup
+// memory. The head dimension must be a multiple of 4.
+#define ACH 128u
+#define AQ 4u
+kernel void k_attention_part(device const float* q [[buffer(0)]], device const half* kc [[buffer(1)]], device const half* vc [[buffer(2)]],
+    device float* part [[buffer(3)]], device const uint* masks [[buffer(4)]], constant uint& tree [[buffer(5)]], constant uint& nh [[buffer(6)]],
     constant uint& nkv [[buffer(7)]], constant uint& hd [[buffer(8)]], constant uint& pos [[buffer(9)]], constant float& scale [[buffer(10)]],
-    uint3 g [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]], uint sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float sh[TILE];
-    threadgroup float red[8];
-    uint h = g.x, r = g.y, kvd = nkv * hd, kvh = h / (nh / nkv);
-    uint lo = tree != 0u ? masks[2u * r] : 0u, hi = tree != 0u ? masks[2u * r + 1u] : 0u;
-    uint upto = tree != 0u ? pos + popcount(lo) + popcount(hi) : pos + r + 1u;
-#define SLOT(k) ((tree == 0u || (k) < pos) ? (k) : pos + nth_bit(lo, hi, (k) - pos))
-    device const packed_float4* qh = (device const packed_float4*)(q + ((ulong)r * nh + h) * hd);
-    float acc0 = 0.0f, acc1 = 0.0f, m = -INFINITY, l = 0.0f;
-    for (uint start = 0; start < upto; start += TILE) {
-        uint end = min(start + TILE, upto);
-        float tmax = -INFINITY;
-        for (uint p = start + t; p < end; p += 128u) {
-            device const packed_half4* kt = (device const packed_half4*)(kc + (ulong)SLOT(p) * kvd + kvh * hd);
-            float4 s4 = float4(0.0f);
-            for (uint d = 0; d < hd / 4u; d++) s4 += float4(qh[d]) * float4(kt[d]);
-            float s = ((s4.x + s4.y) + (s4.z + s4.w)) * scale;
-            sh[p - start] = s;
-            tmax = max(tmax, s);
-        }
-        tmax = simd_max(tmax);
-        if (lane == 0u) red[sg] = tmax;
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-        float mn = max(m, max(max(red[0], red[1]), max(red[2], red[3])));
-        float corr = mn == -INFINITY ? 1.0f : precise::exp(m - mn);
-        float part = 0.0f;
-        for (uint p = start + t; p < end; p += 128u) {
-            float e = precise::exp(sh[p - start] - mn);
-            sh[p - start] = e;
-            part += e;
-        }
-        part = simd_sum(part);
-        if (lane == 0u) red[4u + sg] = part;
-        threadgroup_barrier(mem_flags::mem_threadgroup);
-        l = l * corr + ((red[4] + red[5]) + (red[6] + red[7]));
-        acc0 *= corr;
-        acc1 *= corr;
-        if (t < hd) {
-            for (uint p = start; p < end; p++) {
-                device const half* vt = vc + (ulong)SLOT(p) * kvd + kvh * hd;
-                acc0 += sh[p - start] * float(vt[t]);
-                if (t + 128u < hd) acc1 += sh[p - start] * float(vt[t + 128u]);
+    constant uint& chunks [[buffer(11)]], constant uint& rows [[buffer(12)]], uint3 g [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]],
+    uint lane [[thread_index_in_simdgroup]], uint sg [[simdgroup_index_in_threadgroup]]) {
+    threadgroup float sh[AQ][ACH];
+    threadgroup float red[AQ][8];
+    // The queries, read once: every thread uses all of them at every position.
+    threadgroup float4 qs[AQ][MAX_HEAD / 4u];
+    threadgroup float4 sums[128];
+    // Queries j0..j0+nq of key/value head kvh: query j is row j / per, head kvh * per + j % per.
+    uint per = nh / nkv, all = rows * per, sets = (all + AQ - 1u) / AQ;
+    uint kvh = g.x / sets, j0 = (g.x % sets) * AQ, nq = min(AQ, all - j0);
+    uint c = g.y, kvd = nkv * hd, start = c * ACH;
+    uint lo[AQ], hi[AQ], upto[AQ];
+    device float* outp[AQ];
+    uint end = start;
+    for (uint i = 0; i < AQ; i++) {
+        uint j = j0 + min(i, nq - 1u), r = j / per, h = kvh * per + j % per;
+        lo[i] = tree != 0u ? masks[2u * r] : 0u;
+        hi[i] = tree != 0u ? masks[2u * r + 1u] : 0u;
+        upto[i] = tree != 0u ? pos + popcount(lo[i]) + popcount(hi[i]) : pos + r + 1u;
+        device const packed_float4* qh = (device const packed_float4*)(q + ((ulong)r * nh + h) * hd);
+        for (uint d = t; d < hd / 4u; d += 128u) qs[i][d] = float4(qh[d]);
+        // Per (row, head, chunk): hd sums of values, the maximum, the softmax total.
+        outp[i] = part + (((ulong)r * nh + h) * chunks + c) * (hd + 4u);
+        end = max(end, min(start + ACH, upto[i]));
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+#define SLOT(i, k) ((tree == 0u || (k) < pos) ? (k) : pos + nth_bit(lo[i], hi[i], (k) - pos))
+    float tmax[AQ];
+    for (uint i = 0; i < AQ; i++) tmax[i] = -INFINITY;
+    for (uint p = start + t; p < end; p += 128u) {
+        float4 s4[AQ];
+        for (uint i = 0; i < AQ; i++) s4[i] = float4(0.0f);
+        if (p < pos) {
+            device const packed_half4* kt = (device const packed_half4*)(kc + (ulong)p * kvd + kvh * hd);
+            for (uint d = 0; d < hd / 4u; d++) {
+                float4 k4 = float4(kt[d]);
+                for (uint i = 0; i < nq; i++) s4[i] += qs[i][d] * k4;
+            }
+        } else {
+            for (uint i = 0; i < nq; i++) {
+                if (p >= upto[i]) continue;
+                device const packed_half4* kt = (device const packed_half4*)(kc + (ulong)SLOT(i, p) * kvd + kvh * hd);
+                for (uint d = 0; d < hd / 4u; d++) s4[i] += qs[i][d] * float4(kt[d]);
             }
         }
-        m = mn;
+        for (uint i = 0; i < nq; i++) {
+            float s = p < upto[i] ? ((s4[i].x + s4[i].y) + (s4[i].z + s4[i].w)) * scale : -INFINITY;
+            sh[i][p - start] = s;
+            tmax[i] = max(tmax[i], s);
+        }
+    }
+    for (uint i = 0; i < nq; i++) {
+        float m = simd_max(tmax[i]);
+        if (lane == 0u) red[i][sg] = m;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    float m[AQ], sum[AQ];
+    for (uint i = 0; i < nq; i++) {
+        m[i] = max(max(red[i][0], red[i][1]), max(red[i][2], red[i][3]));
+        sum[i] = 0.0f;
+    }
+    for (uint p = start + t; p < end; p += 128u) {
+        for (uint i = 0; i < nq; i++) {
+            float s = sh[i][p - start];
+            float e = s == -INFINITY ? 0.0f : precise::exp(s - m[i]);
+            sh[i][p - start] = e;
+            sum[i] += e;
+        }
+    }
+    for (uint i = 0; i < nq; i++) {
+        float s = simd_sum(sum[i]);
+        if (lane == 0u) red[i][4u + sg] = s;
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    if (t < nq) {
+        outp[t][hd] = m[t];
+        outp[t][hd + 1u] = (red[t][4] + red[t][5]) + (red[t][6] + red[t][7]);
+    }
+    // Values: a thread takes four dimensions and every `slices`-th position, then the
+    // slices are added in order.
+    uint d4n = hd / 4u, slices = 128u / d4n, d4 = t % d4n, sl = t / d4n;
+    float4 acc[AQ];
+    for (uint i = 0; i < AQ; i++) acc[i] = float4(0.0f);
+    if (sl < slices) {
+        uint shared_end = min(end, max(start, pos));
+        device const packed_half4* vh = (device const packed_half4*)(vc + kvh * hd) + d4;
+        for (uint p = start + sl; p < shared_end; p += slices) {
+            float4 v = float4(vh[(ulong)p * (kvd / 4u)]);
+            for (uint i = 0; i < nq; i++) acc[i] += sh[i][p - start] * v;
+        }
+        uint from = start + sl;
+        if (shared_end > from) from += (shared_end - from + slices - 1u) / slices * slices;
+        for (uint p = from; p < end; p += slices) {
+            for (uint i = 0; i < nq; i++) {
+                if (p < upto[i]) acc[i] += sh[i][p - start] * float4(vh[(ulong)SLOT(i, p) * (kvd / 4u)]);
+            }
+        }
+    }
+    threadgroup_barrier(mem_flags::mem_threadgroup);
+    for (uint i = 0; i < nq; i++) {
+        sums[t] = acc[i];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (t < d4n) {
+            float4 v = sums[t];
+            for (uint k = 1; k < slices; k++) v += sums[k * d4n + t];
+            ((device float4*)outp[i])[t] = v;
+        }
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
 #undef SLOT
+}
+// Step two: one thread group per (head, row) weighs each chunk by how its maximum
+// compares with the largest, and divides by the total.
+kernel void k_attention_merge(device const float* part [[buffer(0)]], device float* out [[buffer(1)]], constant uint& nh [[buffer(2)]],
+    constant uint& hd [[buffer(3)]], constant uint& chunks [[buffer(4)]], uint3 g [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]]) {
+    uint h = g.x, r = g.y;
+    device const float* p0 = part + ((ulong)r * nh + h) * chunks * (hd + 4u);
+    float m = -INFINITY;
+    for (uint c = 0; c < chunks; c++) m = max(m, p0[c * (hd + 4u) + hd]);
+    float l = 0.0f, acc0 = 0.0f, acc1 = 0.0f;
+    for (uint c = 0; c < chunks; c++) {
+        device const float* pc = p0 + c * (hd + 4u);
+        if (pc[hd] == -INFINITY) continue;
+        float w = precise::exp(pc[hd] - m);
+        l += pc[hd + 1u] * w;
+        if (t < hd) acc0 += pc[t] * w;
+        if (t + 128u < hd) acc1 += pc[t + 128u] * w;
+    }
     device float* o = out + ((ulong)r * nh + h) * hd;
     if (t < hd) o[t] = acc0 / l;
     if (t + 128u < hd) o[t + 128u] = acc1 / l;
 }
 // Attention for a prompt: AR new rows of one head per thread group, so each key and
-// value read from the cache serves all of them, where k_attention_w reads the whole
-// cache again for every row (at 8k tokens of context, a 256-token chunk read the cache
-// 4,096 times a layer). The same tiles and online softmax as k_attention_w; a row's
+// value read from the cache serves all of them, where a thread group a row reads the
+// whole cache again for every row (at 8k tokens of context, a 256-token chunk read the
+// cache 4,096 times a layer). Tiles of TILE positions with an online softmax; a row's
 // positions past its own (causal) end score nothing. Not for trees.
-#define AR 4u
+#define AR 8u
+#define ATILE 512u
 kernel void k_attention_rows(device const float* q [[buffer(0)]], device const half* kc [[buffer(1)]], device const half* vc [[buffer(2)]],
     device float* out [[buffer(3)]], constant uint& nh [[buffer(4)]], constant uint& nkv [[buffer(5)]], constant uint& hd [[buffer(6)]],
     constant uint& pos [[buffer(7)]], constant float& scale [[buffer(8)]], constant uint& rows [[buffer(9)]],
     uint3 g [[threadgroup_position_in_grid]], uint t [[thread_index_in_threadgroup]], uint lane [[thread_index_in_simdgroup]], uint sg [[simdgroup_index_in_threadgroup]]) {
-    threadgroup float sh[AR][TILE];
+    threadgroup float sh[AR][ATILE];
     threadgroup float red[AR][8];
     uint h = g.x, r0 = g.y * AR, kvd = nkv * hd, kvh = h / (nh / nkv);
     uint nr = min(AR, rows - r0);
     uint upto_all = pos + r0 + nr;
     device const packed_float4* qh[AR];
-    float m[AR], l[AR], acc0[AR], acc1[AR];
+    float m[AR], l[AR];
+    float4 acc[AR];
+    // Values: a thread takes four dimensions and every `slices`-th position.
+    uint d4n = hd / 4u, slices = 128u / d4n, d4 = t % d4n, sl = t / d4n;
+    threadgroup float4 sums[128];
     for (uint i = 0; i < AR; i++) {
         qh[i] = (device const packed_float4*)(q + ((ulong)min(r0 + i, rows - 1u) * nh + h) * hd);
         m[i] = -INFINITY;
         l[i] = 0.0f;
-        acc0[i] = 0.0f;
-        acc1[i] = 0.0f;
+        acc[i] = float4(0.0f);
     }
-    for (uint start = 0; start < upto_all; start += TILE) {
-        uint end = min(start + TILE, upto_all);
+    for (uint start = 0; start < upto_all; start += ATILE) {
+        uint end = min(start + ATILE, upto_all);
         float tmax[AR];
         for (uint i = 0; i < AR; i++) tmax[i] = -INFINITY;
         for (uint p = start + t; p < end; p += 128u) {
@@ -337,28 +433,27 @@ kernel void k_attention_rows(device const float* q [[buffer(0)]], device const h
         threadgroup_barrier(mem_flags::mem_threadgroup);
         for (uint i = 0; i < AR; i++) {
             l[i] = l[i] * corr[i] + ((red[i][4] + red[i][5]) + (red[i][6] + red[i][7]));
-            acc0[i] *= corr[i];
-            acc1[i] *= corr[i];
+            acc[i] *= corr[i];
         }
-        if (t < hd) {
-            for (uint p = start; p < end; p++) {
-                device const half* vt = vc + (ulong)p * kvd + kvh * hd;
-                float v0 = float(vt[t]);
-                float v1 = t + 128u < hd ? float(vt[t + 128u]) : 0.0f;
-                for (uint i = 0; i < AR; i++) {
-                    float e = sh[i][p - start];
-                    acc0[i] += e * v0;
-                    acc1[i] += e * v1;
-                }
+        if (sl < slices) {
+            device const packed_half4* vh = (device const packed_half4*)(vc + kvh * hd) + d4;
+            for (uint p = start + sl; p < end; p += slices) {
+                float4 v = float4(vh[(ulong)p * (kvd / 4u)]);
+                for (uint i = 0; i < AR; i++) acc[i] += sh[i][p - start] * v;
             }
         }
         for (uint i = 0; i < AR; i++) m[i] = mn[i];
         threadgroup_barrier(mem_flags::mem_threadgroup);
     }
     for (uint i = 0; i < nr; i++) {
-        device float* o = out + ((ulong)(r0 + i) * nh + h) * hd;
-        if (t < hd) o[t] = acc0[i] / l[i];
-        if (t + 128u < hd) o[t + 128u] = acc1[i] / l[i];
+        sums[t] = acc[i];
+        threadgroup_barrier(mem_flags::mem_threadgroup);
+        if (t < d4n) {
+            float4 v = sums[t];
+            for (uint k = 1; k < slices; k++) v += sums[k * d4n + t];
+            ((device float4*)(out + ((ulong)(r0 + i) * nh + h) * hd))[t] = v / l[i];
+        }
+        threadgroup_barrier(mem_flags::mem_threadgroup);
     }
 }
 kernel void k_bias_add(device float* x [[buffer(0)]], device const float* b [[buffer(1)]], constant uint& n [[buffer(2)]],
@@ -411,7 +506,7 @@ impl Backend {
         let src = format!("{PRELUDE}{}{ENTRIES}", include_str!("kernels.h"));
         let lib = device.new_library_with_source(&src, &opts).map_err(|e| anyhow!("compiling the Metal kernels: {e}"))?;
         let mut kernels = HashMap::new();
-        for k in K::ALL.into_iter().chain([K::MatmulMm, K::Matvec, K::AttentionW, K::AttentionRows]) {
+        for k in K::ALL.into_iter().chain([K::MatmulMm, K::Matvec, K::MatmulMmSmall, K::AttentionPart, K::AttentionMerge, K::AttentionRows]) {
             let f = lib.get_function(k.name(), None).map_err(|e| anyhow!("{}: {e}", k.name()))?;
             let p = device.new_compute_pipeline_state_with_function(&f).map_err(|e| anyhow!("{}: {e}", k.name()))?;
             kernels.insert(k, p);

@@ -266,6 +266,18 @@ impl Client {
         Ok(rx)
     }
 
+    /// Starts stream `to` as a copy of `from`'s first `len` tokens, when this computer
+    /// holds the whole model (a stage elsewhere may be an older version without forks).
+    /// `idle` is checked once no batch can run: `from` must not be changing.
+    async fn fork(&self, from: u64, to: u64, len: usize, idle: impl FnOnce() -> bool) -> bool {
+        let Some(stage) = self.local.clone().filter(|_| self.plan.stages.len() == 1) else { return false };
+        let _in_order = self.input.lock().await;
+        if !idle() {
+            return false;
+        }
+        tokio::task::spawn_blocking(move || stage.lock().unwrap().fork(from, to, len)).await.unwrap_or(false)
+    }
+
     pub async fn call(&self, meta: Meta, act: Activation) -> Result<Vec<u32>> {
         self.in_flight.fetch_add(1, Ordering::Relaxed);
         let result = async { self.submit(meta, act).await?.await.context("the pipeline went away")? }.await;
@@ -384,8 +396,14 @@ fn reusable(held: &[u32], prompt: &[u32], recurrent: bool) -> usize {
     }
 }
 
+/// Shared text from this many tokens on is copied from another stream, not computed.
+const MIN_SHARED: usize = 32;
+
 pub struct Llm {
     pub tokenizer: Tokenizer,
+    /// Idle streams and the tokens each holds, newest last, so a new conversation can
+    /// start from one that begins the same way (the agent's system prompt and tools).
+    recent: StdMutex<VecDeque<(u64, Vec<u32>)>>,
     pub cfg: Config,
     replicas: StdMutex<Vec<Arc<Client>>>,
     /// Shared by every request: each keeps its own cache, so drafts run side by side.
@@ -403,7 +421,7 @@ impl Llm {
                 bail!("the draft model's vocabulary differs from the model's");
             }
         }
-        Ok(Llm { tokenizer, cfg: Config::from_header(header)?, replicas: StdMutex::new(replicas), draft: draft.map(|d| Arc::new(d.part)), drafters: StdMutex::default() })
+        Ok(Llm { tokenizer, recent: StdMutex::default(), cfg: Config::from_header(header)?, replicas: StdMutex::new(replicas), draft: draft.map(|d| Arc::new(d.part)), drafters: StdMutex::default() })
     }
 
     /// Devices that draft for tree speculation alongside this computer.
@@ -562,7 +580,19 @@ impl Llm {
 
     /// [`generate`](Self::generate) on a conversation's own stream: the part of `prompt`
     /// the stages already hold from earlier requests (see [`Cached`]) is not sent again.
-    pub async fn generate_cached(&self, cache: &mut Cached, prompt: &[u32], max_tokens: usize, sampling: Sampling, mut on_text: impl FnMut(&str)) -> Result<(Vec<u32>, Stats)> {
+    pub async fn generate_cached(&self, cache: &mut Cached, prompt: &[u32], max_tokens: usize, sampling: Sampling, on_text: impl FnMut(&str)) -> Result<(Vec<u32>, Stats)> {
+        let done = self.generate_stream(cache, prompt, max_tokens, sampling, on_text).await;
+        if cache.stream != 0 && !cache.ids.is_empty() {
+            let mut recent = self.recent.lock().unwrap();
+            recent.push_back((cache.stream, cache.ids.clone()));
+            if recent.len() > crate::engine::MAX_STREAMS {
+                recent.pop_front();
+            }
+        }
+        done
+    }
+
+    async fn generate_stream(&self, cache: &mut Cached, prompt: &[u32], max_tokens: usize, sampling: Sampling, mut on_text: impl FnMut(&str)) -> Result<(Vec<u32>, Stats)> {
         if prompt.is_empty() {
             bail!("the prompt is empty");
         }
@@ -582,7 +612,19 @@ impl Llm {
             cache.stream = rand::random::<u64>() | 1;
         }
         let stream = cache.stream;
-        let skip = reusable(&cache.ids, prompt, self.cfg.recurrent());
+        // Busy now: no other conversation copies this stream while it changes.
+        self.recent.lock().unwrap().retain(|(s, _)| *s != stream);
+        let mut skip = reusable(&cache.ids, prompt, self.cfg.recurrent());
+        if !self.cfg.recurrent() {
+            let donor = self.recent.lock().unwrap().iter().map(|(s, ids)| (*s, ids.iter().zip(prompt).take_while(|(a, b)| a == b).count().min(prompt.len() - 1))).max_by_key(|d| d.1);
+            if let Some((from, shared)) = donor {
+                // A request on `from` leaves `recent` before it sends anything.
+                let idle = || self.recent.lock().unwrap().iter().any(|(s, _)| *s == from);
+                if shared >= MIN_SHARED && shared > skip && client.fork(from, stream, shared, idle).await {
+                    skip = shared;
+                }
+            }
+        }
         // Until this request ends well, the stages' state is unknown: start over next time.
         cache.ids.clear();
         cache.client = Some(client.clone());
