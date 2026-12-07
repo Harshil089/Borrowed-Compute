@@ -446,6 +446,7 @@ impl Agent {
         let follow_up = has_web && !last_ask.is_empty() && route::accepts_search(text, &last_answer);
         // The question the harness's results answer: the earlier one when this message only
         // says yes to looking it up.
+        let remember_ask = last_ask.clone();
         let question = if follow_up { last_ask } else { text.to_string() };
         // The last exact result, for arithmetic that goes on from it ("and times 3?").
         let last_sum = chat.conv.messages.iter().rev().find(|m| m.role == "tool" && m.name.as_deref() == Some("calculate")).and_then(|m| m.content.rsplit_once(" = ").map(|(_, v)| v.trim().to_string())).unwrap_or_default();
@@ -460,14 +461,14 @@ impl Agent {
         let route = if let Some((when, what)) = route::reminder_request(text) {
             self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remind".into(), arguments: serde_json::json!({ "when": when, "text": what }) }], None, settings).await;
             None
-        } else if let Some(note) = route::remember_request(text) {
+        } else if let Some(note) = route::remember_request(text, &remember_ask, &last_answer) {
             // Asked in so many words, like a reminder: kept whatever the model would do.
             self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remember".into(), arguments: serde_json::json!({ "note": note }) }], None, settings).await;
             None
         } else if !facts.is_empty() {
             self.harness_calls(chat, &turns, &mut made, facts, Some(text), settings).await;
             Some(Route::Fact)
-        } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up) {
+        } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up || (settings.mode == Mode::Auto && route::asks_who(text))) {
             Some(Route::Web)
         } else if route::refers_to_past(text) {
             Some(Route::Past)
@@ -572,6 +573,7 @@ impl Agent {
                     tools: self.tools.specs().into_iter().map(|t| t.name).collect(),
                     calls: log.this_turn(),
                     last_answer: &last_answer,
+                    search_unknown: settings.mode == Mode::Auto,
                 };
                 // Asked back what they said, the right answer says what the last reply said.
                 if let Some(problem) = check::check(&reply.text, &receipts).filter(|p| !(asked_back.is_some() && *p == check::Problem::Echo)) {
@@ -586,7 +588,14 @@ impl Agent {
                         // Only a lookup the message could want: "let me check" over past
                         // conversations or the folder is not a reason to search the web.
                         let web_ok = !matches!(route, Some(Route::Past | Route::Files | Route::Fact)) && route::grounds("web_search", &question);
-                        if matches!(problem, check::Problem::Denies | check::Problem::Promise) && has_web && !searched && web_ok {
+                        // Not knowing, in auto mode, is reason enough to look (`check` gives
+                        // `Unknown` only then); the message's own words need not say "search".
+                        let looks = match problem {
+                            check::Problem::Denies | check::Problem::Promise => web_ok,
+                            check::Problem::Unknown => !matches!(route, Some(Route::Past | Route::Files | Route::Fact)),
+                            _ => false,
+                        };
+                        if looks && has_web && !searched {
                             // The lookup it denied or promised: the harness makes it.
                             self.look_up(chat, &turns, &mut made, &question, &stop, settings).await;
                         } else {
@@ -1337,6 +1346,16 @@ mod tests {
         assert!(helper.contains("count the files") && !helper.contains("how many files") && !helper.contains("\"name\":\"task\""), "{helper}");
         // The helper's conversation is not kept.
         assert_eq!(r.agent.memory.list().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_bare_remember_this_keeps_the_last_exchange() {
+        let r = agent(&["Deepak J Matai is the CEO of Bajaj Finserv Health.", "Saved."], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "tell me about deepak matai", Settings { mode: Mode::Edits, ..Default::default() }, Arc::default()).await.unwrap();
+        r.agent.turn(&mut chat, "remember this", Settings { mode: Mode::Edits, ..Default::default() }, Arc::default()).await.unwrap();
+        let notes = r.agent.memory.notes();
+        assert!(notes.contains("deepak matai: Deepak J Matai is the CEO of Bajaj Finserv Health."), "{notes}");
     }
 
     #[tokio::test]

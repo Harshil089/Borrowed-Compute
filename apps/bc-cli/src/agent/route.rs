@@ -161,10 +161,39 @@ const REMIND: &[&str] = &["remind me", "ping me", "nudge me", "alert me", "notif
 
 /// A note the person asks to keep in so many words ("remember that I prefer short
 /// answers", "keep in mind I'm vegetarian"): what to note.
-pub fn remember_request(text: &str) -> Option<String> {
+/// "who is Deepak Matai": a question about someone by name. A small model makes up an
+/// answer about a person it does not know rather than say so, so in auto mode it is looked up.
+pub fn asks_who(text: &str) -> bool {
+    let lower = text.to_lowercase().replace('’', "'");
+    let t = lower.trim().trim_end_matches(['?', '.', '!']).trim();
+    let Some(rest) = ["who is ", "who's ", "who was ", "who are ", "tell me about ", "what do you know about "].iter().find_map(|p| t.strip_prefix(p)) else { return false };
+    let words: Vec<&str> = rest.split_whitespace().collect();
+    const NOT_A_NAME: &[&str] = &["he", "she", "it", "this", "that", "they", "you", "i", "we", "me", "him", "her", "them", "your", "my", "there", "the", "a", "an"];
+    !words.is_empty() && words.len() <= 5 && !NOT_A_NAME.contains(&words[0])
+}
+
+/// A bare "remember this" keeps the last exchange: `last_ask` and `last_answer`.
+pub fn remember_request(text: &str, last_ask: &str, last_answer: &str) -> Option<String> {
     let lower = text.to_lowercase().replace('’', "'");
     let start = lower.trim_start_matches(|c: char| !c.is_alphanumeric());
-    let start = ["please ", "can you ", "could you ", "pls "].iter().fold(start, |s, p| s.strip_prefix(p).unwrap_or(s));
+    let start = ["please ", "can you ", "could you ", "pls ", "ok ", "okay ", "now "].iter().fold(start, |s, p| s.strip_prefix(p).unwrap_or(s));
+    const BARE: &[&str] = &[
+        "remember this", "remember that", "remember it", "remember this for me", "remember that for me", "remember this for later", "remember that for later",
+        "save this", "save that", "save this to memory", "save that to memory", "add this to memory", "add that to memory", "add this to your memory",
+        "note this", "note that down", "note this down", "make a note of this", "make a note of that", "keep this in mind", "keep that in mind",
+        "memorize this", "memorise this", "memorize that", "memorise that", "don't forget this", "don't forget that",
+    ];
+    let bare = start.trim_end_matches(|c: char| !c.is_alphanumeric());
+    if BARE.contains(&bare) {
+        let answer = last_answer.replace("**", "");
+        let answer = answer.trim();
+        if answer.is_empty() {
+            return None;
+        }
+        let ask = last_ask.trim();
+        let ask = if ask.is_empty() { String::new() } else { format!("{}: ", ask.trim_end_matches(['?', '.', '!'])) };
+        return Some(format!("{ask}{}", super::format::clip(answer, 600)));
+    }
     let offset = lower.len() - start.len();
     let ask = ["remember that ", "remember: ", "keep in mind that ", "keep in mind ", "note that ", "make a note that ", "don't forget that "].into_iter().find(|p| start.starts_with(p))?;
     let note = text[offset + ask.len()..].trim().trim_end_matches(['.', '!']).trim();
@@ -339,10 +368,23 @@ mod tests {
 
     #[test]
     fn notes_reminders_and_follow_up_sums_are_read_from_the_message() {
-        assert_eq!(remember_request("remember that I prefer short answers").as_deref(), Some("I prefer short answers"));
-        assert_eq!(remember_request("Please keep in mind that I'm vegetarian.").as_deref(), Some("I'm vegetarian"));
-        assert_eq!(remember_request("remember what we discussed?"), None);
-        assert_eq!(remember_request("do you remember that film?"), None);
+        assert!(asks_who("who is deepak matai"));
+        assert!(asks_who("Who's Satya Nadella?"));
+        assert!(asks_who("tell me about Ada Lovelace"));
+        assert!(!asks_who("who is she"));
+        assert!(!asks_who("who is the best at chess in the whole world right now honestly"));
+        assert!(!asks_who("what is a closure"));
+        let r = |t: &str| remember_request(t, "", "");
+        assert_eq!(r("remember that I prefer short answers").as_deref(), Some("I prefer short answers"));
+        assert_eq!(r("Please keep in mind that I'm vegetarian.").as_deref(), Some("I'm vegetarian"));
+        assert_eq!(r("remember what we discussed?"), None);
+        assert_eq!(r("do you remember that film?"), None);
+        // A bare "remember this" keeps the last exchange, and needs one.
+        assert_eq!(r("remember this"), None);
+        let kept = remember_request("Remember this!", "who is deepak matai", "**Deepak J Matai** is the CEO of Bajaj Finserv Health.");
+        assert_eq!(kept.as_deref(), Some("who is deepak matai: Deepak J Matai is the CEO of Bajaj Finserv Health."));
+        assert!(remember_request("please save this", "q", "a").is_some());
+        assert_eq!(remember_request("remember this film?", "q", "a"), None);
         assert!(reminder_request("ping me at 6pm to water the plants").is_some());
         assert_eq!(follow_up_sum("and times 3?", "144").as_deref(), Some("144 * 3"));
         assert_eq!(follow_up_sum("divide that by 4", "120").as_deref(), Some("120 / 4"));
