@@ -109,7 +109,7 @@ async function measure() {
     renderPlan(r.pipelines, r.unused);
     if (!r.model) return;
     const size = `${r.model} (${fmt(r.gb, 1)} GB)`;
-    $("mesh-model-hint").textContent = `This link runs ${size}.`;
+    $("mesh-model-hint").textContent = `This runs ${size}.`;
     const silent = r.devices.filter((d) => d.error).map((d) => d.name);
     const away = silent.length ? ` ${silent.join(", ")} did not answer and cannot be counted.` : "";
     if (!r.pipelines.length && r.devices.some((d) => d.engine)) message(`${size} does not fit in the free memory of the devices that answered, this computer included.${away} Pick a smaller model or free memory on them.`, "warn");
@@ -122,7 +122,7 @@ async function measure() {
 
 async function start() {
   if (!link()) {
-    message("Paste a model's link from Hugging Face first.", "warn");
+    message(account ? "Pick a model first." : "Paste a model's link from Hugging Face first.", "warn");
     $("mesh-model").focus();
     return;
   }
@@ -167,12 +167,154 @@ setInterval(async () => {
   renderRunning(await invoke("mesh_status").catch(() => ({ running: false })));
 }, 3000);
 
-// The last link is kept, so opening the app again does not mean finding it again.
-const hint = $("mesh-model-hint").textContent;
-try { $("mesh-model").value = localStorage.getItem("mesh-link") || ""; } catch {}
-$("mesh-model").addEventListener("input", () => {
-  $("mesh-model-hint").textContent = hint;
-  try { localStorage.setItem("mesh-link", link()); } catch {}
+// Picking a model: a pasted link always works; with a Hugging Face account connected,
+// typing searches its models.
+const box = $("mesh-model");
+const pasteHint = $("mesh-model-hint").textContent;
+const SEARCH_HINT = "Type to search, or paste a link. Only models that can run here are listed; the 4-bit file is used.";
+let account = null;
+let connecting = false;
+let found = [];
+let active = -1;
+// The newest search; answers to older ones are dropped.
+let asked = 0;
+let timer = 0;
+
+const isLink = (t) => /^(https?:\/\/|huggingface\.co\/|hf\.co\/)/i.test(t);
+const count = (n) => (n >= 1e6 ? `${fmt(n / 1e6, 1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(n));
+
+function closeModels() {
+  clearTimeout(timer);
+  asked++;
+  active = -1;
+  $("mesh-models-box").classList.add("hidden");
+  box.setAttribute("aria-expanded", "false");
+  box.removeAttribute("aria-activedescendant");
+}
+
+function showModels(note) {
+  $("mesh-models").innerHTML = found.map((m, i) => {
+    const [owner, name] = m.id.split("/");
+    const size = m.gb >= 0.1 ? `about ${fmt(m.gb, 1)} GB` : "";
+    return `<li id="mesh-model-${i}" role="option" data-pick="${i}" aria-selected="${i === active}" title="${esc(m.id)}"><span class="name">${esc(name)} <span class="owner">${esc(owner)}</span></span><span class="hint">${size}</span><span class="hint">${count(m.downloads)} downloads</span></li>`;
+  }).join("");
+  $("mesh-models-note").textContent = note || "";
+  $("mesh-models-box").classList.remove("hidden");
+  box.setAttribute("aria-expanded", "true");
+}
+
+function mark(i) {
+  active = i;
+  document.querySelectorAll("#mesh-models li").forEach((li, n) => li.setAttribute("aria-selected", String(n === i)));
+  const li = $(`mesh-model-${i}`);
+  if (li) {
+    box.setAttribute("aria-activedescendant", li.id);
+    li.scrollIntoView({ block: "nearest" });
+  }
+}
+
+async function searchModels(query = link()) {
+  const mine = ++asked;
+  if (!found.length) showModels("Searching Hugging Face…");
+  try {
+    const models = await invoke("hf_search", { query });
+    if (mine !== asked) return;
+    found = models;
+    active = -1;
+    box.removeAttribute("aria-activedescendant");
+    showModels(models.length ? "" : `No model that can run here matches “${query}”.`);
+  } catch (e) {
+    if (mine !== asked) return;
+    found = [];
+    showModels(String(e));
+  }
+}
+
+// Lists models for what is in the box: the most downloaded when it is empty.
+function offer(wait) {
+  clearTimeout(timer);
+  if (box.disabled || isLink(link()) || (!account && !link())) return closeModels();
+  if (!account) {
+    found = [];
+    return showModels("Connect Hugging Face to search its models, or paste a link.");
+  }
+  timer = setTimeout(() => searchModels(), wait);
+}
+
+function keep() {
+  $("mesh-model-hint").textContent = account ? SEARCH_HINT : pasteHint;
+  try { localStorage.setItem("mesh-link", isLink(link()) ? link() : ""); } catch {}
+}
+
+function pick(i) {
+  box.value = `https://huggingface.co/${found[i].id}`;
+  keep();
+  closeModels();
+  message("");
+}
+
+function renderAccount() {
+  $("hf-state").classList.toggle("hidden", !account && !connecting);
+  $("hf-state").textContent = connecting ? "Waiting for your browser…" : account ? `Connected as ${account}` : "";
+  $("hf-connect").textContent = connecting ? "Cancel" : account ? "Disconnect" : "Connect Hugging Face";
+  box.placeholder = account ? "Search models, such as qwen3 8b" : "Paste a model's link";
+  $("mesh-model-hint").textContent = account ? SEARCH_HINT : pasteHint;
+}
+
+box.addEventListener("input", () => { keep(); offer(250); });
+box.addEventListener("focus", () => offer(0));
+box.addEventListener("click", () => { if (box.getAttribute("aria-expanded") === "false") offer(0); });
+box.addEventListener("blur", closeModels);
+box.addEventListener("keydown", (e) => {
+  const open = box.getAttribute("aria-expanded") === "true";
+  if (e.key === "Escape" && open) {
+    e.stopPropagation();
+    closeModels();
+  } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && open && found.length) {
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    mark(active < 0 ? (step > 0 ? 0 : found.length - 1) : (active + step + found.length) % found.length);
+  } else if (e.key === "ArrowDown" && !open) {
+    offer(0);
+  } else if (e.key === "Enter" && open && active >= 0) {
+    e.preventDefault();
+    pick(active);
+  }
 });
+// Before the box loses focus, which closes the list.
+$("mesh-models-box").addEventListener("mousedown", (e) => e.preventDefault());
+$("mesh-models").addEventListener("click", (e) => {
+  const li = e.target.closest("[data-pick]");
+  if (li) pick(Number(li.dataset.pick));
+});
+$("hf-connect").addEventListener("click", async () => {
+  message("");
+  if (account || connecting) {
+    await invoke("hf_disconnect").catch((e) => message(String(e)));
+    account = null;
+    return renderAccount();
+  }
+  connecting = true;
+  renderAccount();
+  try {
+    account = await invoke("hf_connect");
+  } catch (e) {
+    message(String(e));
+  } finally {
+    connecting = false;
+    renderAccount();
+  }
+  // Signed in: the most downloaded models load at once, whatever link is still in the box.
+  if (account) {
+    box.focus();
+    box.select();
+    closeModels();
+    searchModels("");
+  }
+});
+
+// The last link is kept, so opening the app again does not mean finding it again.
+try { box.value = localStorage.getItem("mesh-link") || ""; } catch {}
+invoke("hf_account").then((name) => { account = name; renderAccount(); }).catch(() => {});
 invoke("mesh_status").then(renderRunning).catch(() => {});
 })();

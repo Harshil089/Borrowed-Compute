@@ -324,8 +324,15 @@
             <p class="muted">Run one model across your paired devices, wherever they are. Each device downloads only its own layers, keeps them in memory while the model runs, and drops them when you stop.</p>
             <div class="mesh-form">
               <div class="field mesh-link">
-                <label class="label" for="mesh-model">Model link from Hugging Face</label>
-                <input id="mesh-model" type="text" inputmode="url" placeholder="https://huggingface.co/unsloth/Qwen3-8B-GGUF" aria-describedby="mesh-model-hint" autocomplete="off" spellcheck="false">
+                <div class="mesh-model-head">
+                  <label class="label" for="mesh-model">Model from Hugging Face</label>
+                  <span id="hf-state" class="hint hidden"></span>
+                  <button id="hf-connect">Connect Hugging Face</button>
+                </div>
+                <div class="combo">
+                  <input id="mesh-model" type="text" placeholder="Paste a model's link" role="combobox" aria-expanded="false" aria-controls="mesh-models" aria-autocomplete="list" aria-describedby="mesh-model-hint" autocomplete="off" spellcheck="false">
+                  <div id="mesh-models-box" class="combo-box hidden"><ul id="mesh-models" role="listbox" aria-label="Models on Hugging Face"></ul><p id="mesh-models-note" class="hint" role="status"></p></div>
+                </div>
                 <p id="mesh-model-hint" class="hint">Paste a GGUF model's page, or one .gguf file of it. From a page, the 4-bit Q4_K_M file is used when there is one.</p>
               </div>
               <div class="field"><span class="label">Plan for</span>

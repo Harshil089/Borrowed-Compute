@@ -33,6 +33,15 @@
       ]
     },
     {
+      "source": "/.well-known/oauth-cimd",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
+    },
+    {
       "source": "/api/(.*)",
       "headers": [
         {

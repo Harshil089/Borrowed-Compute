@@ -8,6 +8,7 @@ use bc_cli::mesh::{mesh_targets, plan_with, probe_all, probe_pairs, this_compute
 use bc_mesh::plan::Goal;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
+use tauri_plugin_opener::OpenerExt;
 use tokio::sync::Mutex;
 
 use crate::{err_chain, AppState, CmdResult};
@@ -17,6 +18,8 @@ pub struct MeshState {
     running: Mutex<Option<Running>>,
     /// Stops a start still in progress; Stop must not wait for it to finish.
     starting: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
+    /// Ends the wait for a Hugging Face sign-in in the browser.
+    connecting: std::sync::Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
 }
 
 impl MeshState {
@@ -252,6 +255,39 @@ pub async fn mesh_start(app: AppHandle, state: State<'_, AppState>, mesh: State<
 }
 
 /// Stops serving. The devices drop their layers once the grace period passes.
+/// The connected Hugging Face account's name.
+#[tauri::command]
+pub fn hf_account(state: State<'_, AppState>) -> Option<String> {
+    bc_cli::hf_login::account(&state.home)
+}
+
+/// Connects a Hugging Face account in the browser; `hf_disconnect` also ends the wait.
+#[tauri::command]
+pub async fn hf_connect(app: AppHandle, state: State<'_, AppState>, mesh: State<'_, MeshState>) -> CmdResult<Option<String>> {
+    let (cancel, cancelled) = tokio::sync::oneshot::channel();
+    // A second try takes over from one still waiting for its browser page.
+    *mesh.connecting.lock().unwrap() = Some(cancel);
+    let open = |page: &str| {
+        let _ = app.opener().open_url(page, None::<&str>);
+    };
+    tokio::select! {
+        name = bc_cli::hf_login::connect(&state.home, open) => name.map(Some).map_err(err_chain),
+        _ = cancelled => Ok(None),
+    }
+}
+
+#[tauri::command]
+pub fn hf_disconnect(state: State<'_, AppState>, mesh: State<'_, MeshState>) -> CmdResult<()> {
+    mesh.connecting.lock().unwrap().take();
+    bc_cli::hf_login::disconnect(&state.home).map_err(err_chain)
+}
+
+/// Models on Hugging Face that match what was typed, runnable ones only.
+#[tauri::command]
+pub async fn hf_search(query: String) -> CmdResult<Vec<bc_cli::hf::Found>> {
+    bc_cli::hf::search(&query).await.map_err(err_chain)
+}
+
 #[tauri::command]
 pub async fn mesh_stop(mesh: State<'_, MeshState>) -> CmdResult<()> {
     if let Some(cancel) = mesh.starting.lock().unwrap().take() {

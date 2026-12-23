@@ -33,6 +33,7 @@ globset.workspace = true
 clap.workspace = true
 tempfile.workspace = true
 reqwest.workspace = true
+sha2.workspace = true
 
 [dev-dependencies]
 bc-agent = { path = "../bc-agent" }

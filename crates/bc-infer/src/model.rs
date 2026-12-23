@@ -94,10 +94,13 @@ impl Delta {
     }
 }
 
+/// The architectures the engine runs, as GGUF files name them.
+pub const ARCHITECTURES: [&str; 6] = ["llama", "qwen2", "qwen3", "mistral", "qwen35", "qwen35moe"];
+
 impl Config {
     pub fn from_header(h: &Header) -> Result<Self> {
         let arch = h.arch().to_string();
-        if !matches!(arch.as_str(), "llama" | "qwen2" | "qwen3" | "mistral" | "qwen35" | "qwen35moe") {
+        if !ARCHITECTURES.contains(&arch.as_str()) {
             bail!("the {arch} architecture is not supported yet (llama, qwen2, qwen3, qwen35 and qwen35moe are)");
         }
         let qwen35 = matches!(arch.as_str(), "qwen35" | "qwen35moe");

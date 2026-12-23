@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use anyhow::{bail, Context, Result};
 use reqwest::Url;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Quantizations the engine reads, in the order a page link picks them: 4 bits first, the
 /// usual balance of size and quality.
@@ -137,6 +137,82 @@ pub async fn file_url(link: &str) -> Result<String> {
     Ok(download_url(&repo, &revision, &encode(file)))
 }
 
+/// Models asked for in one search, and how many of them are shown. Many popular ones have
+/// an architecture the engine does not run, so far more are asked for than shown.
+const ASKED: usize = 100;
+const SHOWN: usize = 20;
+/// Bytes a weight takes in the 4-bit file a page link picks, its few larger layers included.
+const BYTES_PER_WEIGHT: f64 = 0.61;
+
+/// A model found by [`search`].
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Found {
+    /// `owner/name`, the end of its page's address.
+    pub id: String,
+    /// Its weights in billions; 0 when Hugging Face does not say.
+    pub billions: f64,
+    /// About how large its 4-bit file is.
+    pub gb: f64,
+    pub downloads: u64,
+}
+
+#[derive(Deserialize)]
+struct Listed {
+    id: String,
+    #[serde(default)]
+    downloads: u64,
+    /// `false`, or how access is given.
+    #[serde(default)]
+    gated: serde_json::Value,
+    pipeline_tag: Option<String>,
+    gguf: Option<Header>,
+}
+
+#[derive(Deserialize)]
+struct Header {
+    #[serde(default)]
+    total: u64,
+    #[serde(default)]
+    architecture: String,
+}
+
+/// The models of a search that can run here: an architecture the engine reads, open to
+/// anyone (lenders download without an account), and made for text.
+fn runnable(listed: Vec<Listed>) -> Vec<Found> {
+    let chats = |m: &Listed| {
+        let name = m.id.to_ascii_lowercase();
+        !name.contains("embed") && !name.contains("rerank") && !matches!(m.pipeline_tag.as_deref(), Some("feature-extraction" | "sentence-similarity" | "text-ranking"))
+    };
+    listed
+        .into_iter()
+        .filter(|m| matches!(m.gated, serde_json::Value::Bool(false) | serde_json::Value::Null) && chats(m))
+        .filter_map(|m| {
+            let header = m.gguf.filter(|h| bc_infer::model::ARCHITECTURES.contains(&h.architecture.as_str()))?;
+            Some(Found { id: m.id, billions: header.total as f64 / 1e9, gb: header.total as f64 * BYTES_PER_WEIGHT / (1u64 << 30) as f64, downloads: m.downloads })
+        })
+        .take(SHOWN)
+        .collect()
+}
+
+/// Models on Hugging Face whose name matches `query`, most downloaded first; with nothing
+/// typed, the most downloaded of all.
+pub async fn search(query: &str) -> Result<Vec<Found>> {
+    let mut url = Url::parse("https://huggingface.co/api/models")?;
+    url.query_pairs_mut()
+        .append_pair("search", query.trim())
+        .append_pair("filter", "gguf")
+        .append_pair("sort", "downloads")
+        .append_pair("direction", "-1")
+        .append_pair("limit", &ASKED.to_string())
+        .extend_pairs(["downloads", "gated", "pipeline_tag", "gguf"].map(|f| ("expand[]", f)));
+    let http = reqwest::Client::builder().user_agent("borrowed-compute").timeout(Duration::from_secs(15)).build()?;
+    let resp = http.get(url).send().await.context("searching Hugging Face")?;
+    if resp.status().as_u16() == 429 {
+        bail!("Hugging Face asks to wait a few minutes before searching again; a pasted link still works");
+    }
+    Ok(runnable(resp.error_for_status().context("searching Hugging Face")?.json().await.context("reading Hugging Face's list of models")?))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,5 +267,36 @@ mod tests {
         assert_eq!(pick(&models(&list(&["m-IQ2_M.gguf", "m-Q4_0_4_4.gguf"]))), None);
         assert_eq!(pick(&models(&list(&["m.gguf", "mmproj-m.gguf"]))), Some("m.gguf"));
         assert!(models(&list(&["model.safetensors"])).is_empty());
+    }
+
+    #[test]
+    fn a_search_lists_only_what_can_run() {
+        let listed: Vec<Listed> = serde_json::from_value(serde_json::json!([
+            { "id": "unsloth/Qwen4-35B-GGUF", "downloads": 9, "gated": false, "gguf": { "total": 56376690560u64, "architecture": "qwen4exp" } },
+            { "id": "Qwen/Qwen3-8B-GGUF", "downloads": 8, "gated": false, "gguf": { "total": 8190735360u64, "architecture": "qwen3", "chat_template": "x" } },
+            { "id": "Qwen/Qwen3-Embedding-8B-GGUF", "downloads": 7, "gated": false, "gguf": { "total": 1, "architecture": "qwen3" } },
+            { "id": "meta/Llama-GGUF", "downloads": 6, "gated": "manual", "gguf": { "total": 1, "architecture": "llama" } },
+            { "id": "someone/no-header", "downloads": 5, "gated": false },
+        ]))
+        .unwrap();
+        let found = runnable(listed);
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!((found[0].id.as_str(), found[0].downloads), ("Qwen/Qwen3-8B-GGUF", 8));
+        // Its Q4_K_M file is 4.68 GB.
+        assert!((found[0].gb - 4.68).abs() < 0.1, "{}", found[0].gb);
+    }
+
+    /// Asks Hugging Face itself: `cargo test -p bc-cli --lib hugging_face_answers -- --ignored`.
+    #[tokio::test]
+    #[ignore]
+    async fn hugging_face_answers_a_search() {
+        for q in ["qwen3 8b", ""] {
+            let found = search(q).await.unwrap();
+            println!("{q:?}: {found:#?}");
+            assert!(!found.is_empty());
+        }
+        assert!(search("zzzz no such model zzzz").await.unwrap().is_empty());
+        // What the list gives is a link the engine's own path understands.
+        assert!(file_url("https://huggingface.co/Qwen/Qwen3-8B-GGUF").await.unwrap().ends_with("Q4_K_M.gguf"));
     }
 }
