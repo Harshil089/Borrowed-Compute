@@ -8,15 +8,15 @@ fn main() {
     let path = dir.path().join("session");
     std::fs::write(&path, b"bcs_migrate_me").unwrap();
 
-    let read = bc_secrets::read(&path);
+    let read = bc_secrets::read(&path).unwrap();
     println!("read back: {:?}", read.as_deref().map(String::from_utf8_lossy));
     println!("file after migration exists: {}", path.exists());
-    println!("read again (keychain only): {:?}", bc_secrets::read(&path).as_deref().map(String::from_utf8_lossy));
+    println!("read again (keychain only): {:?}", bc_secrets::read(&path).unwrap().as_deref().map(String::from_utf8_lossy));
 
     bc_secrets::write(&path, b"bcs_updated").unwrap();
     println!("after write, file exists: {}", path.exists());
-    println!("updated: {:?}", bc_secrets::read(&path).as_deref().map(String::from_utf8_lossy));
+    println!("updated: {:?}", bc_secrets::read(&path).unwrap().as_deref().map(String::from_utf8_lossy));
 
     bc_secrets::delete(&path);
-    println!("after delete: {:?}", bc_secrets::read(&path));
+    println!("after delete: {:?}", bc_secrets::read(&path).unwrap());
 }
