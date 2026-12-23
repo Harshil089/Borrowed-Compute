@@ -479,7 +479,7 @@ impl Agent {
         // says yes to looking it up.
         let remember_ask = last_ask.clone();
         let searched = before.iter().take_while(|m| m.role != "user").any(|m| m.name.as_deref() == Some("web_search"));
-        let again = if has_web && !follow_up { route::search_again(text, &last_ask, searched) } else { None };
+        let again = if has_web && !follow_up { route::search_again(text, &before.iter().filter(|m| m.role == "user").map(|m| m.content.as_str()).collect::<Vec<_>>(), searched) } else { None };
         let search_asked = again.is_some();
         let question = if follow_up { last_ask } else { again.unwrap_or_else(|| text.to_string()) };
         // The last exact result, for arithmetic that goes on from it ("and times 3?").

@@ -164,15 +164,15 @@ pub fn web_query(text: &str) -> Option<String> {
 
 /// What to search for when a message sends an earlier question back to the web: "no,
 /// search it around Delft", "i meant arvin tolbeck". `searched` is whether the web was
-/// searched for the question before, `last_ask`. The names of that question come along
-/// when the message points back at them.
-pub fn search_again(text: &str, last_ask: &str, searched: bool) -> Option<String> {
+/// searched for the question before; `asks` are the person's earlier messages, newest first.
+/// The names of the last one that had any come along when the message points back at them.
+pub fn search_again(text: &str, asks: &[&str], searched: bool) -> Option<String> {
     let lower = text.to_lowercase().replace('’', "'");
     let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
     // A correction names the thing outright.
     if let Some(at) = ["i meant ", "i mean "].iter().find_map(|p| lower.find(p).map(|i| i + p.len())).filter(|_| searched) {
         let meant = lower[at..].trim();
-        return (!meant.is_empty()).then(|| if asks_who(last_ask) { format!("who is {meant}") } else { meant.to_string() });
+        return (!meant.is_empty()).then(|| if asks.iter().any(|a| asks_who(a)) { format!("who is {meant}") } else { meant.to_string() });
     }
     // "Search" as an order, near the start; the folder has its own search.
     let order = words.iter().take(4).any(|w| *w == "search") && !refers_to_folder(text) && !words.contains(&"code") && !makes_text(&lower);
@@ -181,8 +181,14 @@ pub fn search_again(text: &str, last_ask: &str, searched: bool) -> Option<String
     }
     let back = ["it", "him", "her", "them", "that", "this", "name", "mentioned", "again"].iter().any(|w| words.contains(w));
     let own: Vec<&str> = text.split_whitespace().filter(|w| !["no", "no,", "naa", "nah"].contains(&w.to_lowercase().trim_matches('.'))).collect();
-    let about = names(last_ask);
-    Some(if back && !about.is_empty() { format!("{} {}", about.join(" "), own.join(" ")) } else { own.join(" ") })
+    let own = own.join(" ");
+    // Who it was about first: a later message may name only a place.
+    let about = asks.iter().find(|a| asks_who(a)).or(asks.iter().find(|a| !names(a).is_empty())).filter(|_| back);
+    Some(match about {
+        Some(a) if asks_who(a) => format!("{}? {own}", a.trim().trim_end_matches(['?', '.', '!'])),
+        Some(a) => format!("{} {own}", names(a).join(" ")),
+        None => own,
+    })
 }
 
 /// The question's own words, less the asking: what goes to the search.
@@ -366,13 +372,15 @@ mod tests {
 
     #[test]
     fn a_correction_searches_for_what_was_meant() {
-        let ask = "who is Joren Vastrik";
-        assert_eq!(search_again("i meant arvin tolbeck", ask, true).as_deref(), Some("who is arvin tolbeck"));
-        assert_eq!(search_again("i meant arvin tolbeck", ask, false), None);
-        assert_eq!(search_again("no no. search it revolving around Delft University", ask, true).as_deref(), Some("joren vastrik search it revolving around Delft University"));
-        assert_eq!(search_again("search for good pizza in Pune", ask, false).as_deref(), Some("search for good pizza in Pune"));
-        assert!(search_again("search the project for TODO", ask, true).is_none() && search_again("write a search function in python", ask, true).is_none());
-        assert!(search_again("what is a binary search tree", ask, true).is_none());
+        let ask = ["search something related to delft for him", "who is Joren Vastrik"];
+        assert_eq!(search_again("i meant arvin tolbeck", &ask, true).as_deref(), Some("who is arvin tolbeck"));
+        assert_eq!(search_again("i meant arvin tolbeck", &ask, false), None);
+        let again = search_again("no no. search it revolving around Delft University", &ask, true).unwrap();
+        assert_eq!(again, "who is Joren Vastrik? search it revolving around Delft University");
+        assert_eq!(names(&again), ["delft", "joren", "university", "vastrik"]);
+        assert_eq!(search_again("search for good pizza in Pune", &ask, false).as_deref(), Some("search for good pizza in Pune"));
+        assert!(search_again("search the project for TODO", &ask, true).is_none() && search_again("write a search function in python", &ask, true).is_none());
+        assert!(search_again("what is a binary search tree", &ask, true).is_none());
     }
 
     #[test]
