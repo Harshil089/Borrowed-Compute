@@ -1,0 +1,195 @@
+//! Hugging Face links as a person copies them from the browser: a model's page, a folder
+//! of it, or one file. Each becomes the address of a GGUF file the engine can read.
+
+use std::time::Duration;
+
+use anyhow::{bail, Context, Result};
+use reqwest::Url;
+use serde::Deserialize;
+
+/// Quantizations the engine reads, in the order a page link picks them: 4 bits first, the
+/// usual balance of size and quality.
+const PREFERRED: [&str; 12] = ["Q4_K_M", "Q4_K_S", "Q5_K_M", "Q5_K_S", "Q4_0", "Q3_K_M", "Q3_K_L", "Q3_K_S", "Q6_K", "Q8_0", "BF16", "F16"];
+
+#[derive(Debug, PartialEq)]
+enum Link {
+    /// Not on Hugging Face: used as it is.
+    Other,
+    /// A file's download address.
+    File(String),
+    /// A page or folder, to look for a file in. Parts stay percent-encoded.
+    Folder { repo: String, revision: String, path: String },
+}
+
+#[derive(Deserialize)]
+struct Entry {
+    path: String,
+}
+
+fn download_url(repo: &str, revision: &str, path: &str) -> String {
+    format!("https://huggingface.co/{repo}/resolve/{revision}/{}", first_part(path))
+}
+
+/// Where a split model's part number sits, and the number: `x-00002-of-00003.gguf` is part 2.
+fn part_number(path: &str) -> Option<(usize, u32)> {
+    let (head, _) = path.strip_suffix(".gguf")?.rsplit_once("-of-")?;
+    let (base, digits) = head.rsplit_once('-')?;
+    let number = digits.parse().ok()?;
+    (digits.len() == 5).then_some((base.len() + 1, number))
+}
+
+/// The engine finds a split model's other files from its first one, so a link to any part
+/// means the first.
+fn first_part(path: &str) -> String {
+    match part_number(path) {
+        Some((at, _)) => format!("{}00001{}", &path[..at], &path[at + 5..]),
+        None => path.to_string(),
+    }
+}
+
+fn parse(link: &str) -> Result<Link> {
+    let url = Url::parse(link).with_context(|| format!("{link:?} is not a web address"))?;
+    if !matches!(url.host_str(), Some("huggingface.co" | "www.huggingface.co" | "hf.co")) {
+        return Ok(Link::Other);
+    }
+    let parts: Vec<&str> = url.path_segments().into_iter().flatten().filter(|s| !s.is_empty()).collect();
+    let (repo, rest) = match parts[..] {
+        [owner, name, ref rest @ ..] if !matches!(owner, "datasets" | "spaces" | "collections" | "docs" | "blog" | "papers") => (format!("{owner}/{name}"), rest),
+        _ => bail!("{link} is not a model's page; open the model on Hugging Face and copy that address"),
+    };
+    Ok(match rest {
+        ["blob" | "resolve" | "raw", revision, path @ ..] if !path.is_empty() => {
+            let path = path.join("/");
+            if !path.to_ascii_lowercase().ends_with(".gguf") {
+                bail!("{path} is not a .gguf file, the format the engine reads; paste the link of the model's page or of a .gguf file");
+            }
+            Link::File(download_url(&repo, revision, &path))
+        }
+        ["tree", revision, path @ ..] => Link::Folder { repo, revision: revision.to_string(), path: path.join("/") },
+        // A file opened on the model's page keeps its name in the query.
+        _ => match url.query_pairs().find(|(k, v)| k == "show_file_info" && v.to_ascii_lowercase().ends_with(".gguf")) {
+            Some((_, file)) => Link::File(download_url(&repo, "main", &encode(&file))),
+            None => Link::Folder { repo, revision: "main".into(), path: String::new() },
+        },
+    })
+}
+
+/// A file's path as it goes in an address.
+fn encode(path: &str) -> String {
+    let mut url = Url::parse("https://huggingface.co").expect("a fixed address");
+    url.path_segments_mut().expect("https has a path").extend(path.split('/'));
+    url.path().trim_start_matches('/').to_string()
+}
+
+/// Whether a file name names the quantization, as a whole word: `Q4_0` is not in
+/// `Q4_0_4_4` or `IQ4_0`.
+fn names(file: &str, quant: &str) -> bool {
+    file.match_indices(quant).any(|(at, _)| {
+        !file[..at].ends_with(|c: char| c.is_ascii_alphanumeric()) && !file[at + quant.len()..].starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_')
+    })
+}
+
+/// The file to run from a page's list. `None` when none can be told to be readable.
+fn pick<'a>(files: &[&'a str]) -> Option<&'a str> {
+    let base = |f: &str| f.rsplit('/').next().unwrap_or(f).to_ascii_uppercase();
+    PREFERRED
+        .iter()
+        // Of several, the plainest name: publishers add words for their variants.
+        .find_map(|q| files.iter().copied().filter(|f| names(&base(f), q)).min_by_key(|f| f.len()))
+        .or(match files {
+            [only] => Some(*only),
+            _ => None,
+        })
+}
+
+/// Files that hold a model: not the vision and calibration files published beside it, and
+/// of a split one the first part only.
+fn models(entries: &[Entry]) -> Vec<&str> {
+    entries
+        .iter()
+        .map(|e| e.path.as_str())
+        .filter(|p| {
+            let name = p.rsplit('/').next().unwrap_or(p).to_ascii_lowercase();
+            name.ends_with(".gguf") && !name.contains("mmproj") && !name.contains("imatrix") && part_number(p).is_none_or(|(_, n)| n == 1)
+        })
+        .collect()
+}
+
+/// The GGUF file a link means. A link to anywhere else comes back unchanged.
+pub async fn file_url(link: &str) -> Result<String> {
+    let (repo, revision, path) = match parse(link)? {
+        Link::Other => return Ok(link.to_string()),
+        Link::File(url) => return Ok(url),
+        Link::Folder { repo, revision, path } => (repo, revision, path),
+    };
+    let list = format!("https://huggingface.co/api/models/{repo}/tree/{revision}/{path}?recursive=true");
+    let http = reqwest::Client::builder().user_agent("borrowed-compute").timeout(Duration::from_secs(20)).build()?;
+    let resp = http.get(&list).send().await.context("asking Hugging Face for the model's files")?;
+    if matches!(resp.status().as_u16(), 401 | 403 | 404) {
+        bail!("Hugging Face shows no open model at {link}: check the link, or the model is private");
+    }
+    let entries: Vec<Entry> = resp.error_for_status()?.json().await.context("reading Hugging Face's list of files")?;
+    let files = models(&entries);
+    if files.is_empty() {
+        bail!("{repo} has no .gguf files, the format the engine reads. Its GGUF versions are listed under Quantizations on its Hugging Face page; paste the link of one of those");
+    }
+    let file = pick(&files).with_context(|| format!("{repo} has {} .gguf files and none in a usual format; open one under Files and paste its link", files.len()))?;
+    Ok(download_url(&repo, &revision, &encode(file)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn file(link: &str) -> String {
+        match parse(link).unwrap() {
+            Link::File(url) => url,
+            other => panic!("{link}: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_link_to_a_file_becomes_its_download_address() {
+        let want = "https://huggingface.co/o/m-GGUF/resolve/main/m-Q8_0.gguf";
+        for link in [
+            "https://huggingface.co/o/m-GGUF/blob/main/m-Q8_0.gguf",
+            "https://huggingface.co/o/m-GGUF/resolve/main/m-Q8_0.gguf?download=true",
+            "https://hf.co/o/m-GGUF/blob/main/m-Q8_0.gguf#x",
+            "https://huggingface.co/o/m-GGUF?show_file_info=m-Q8_0.gguf",
+        ] {
+            assert_eq!(file(link), want);
+        }
+        // Any part of a split model means the first, and other revisions are kept.
+        assert_eq!(file("https://huggingface.co/o/m/blob/v2/Q4/m-00003-of-00007.gguf"), "https://huggingface.co/o/m/resolve/v2/Q4/m-00001-of-00007.gguf");
+        assert_eq!(file("https://huggingface.co/o/m?show_file_info=Q4%2Fm-00001-of-00002.gguf"), "https://huggingface.co/o/m/resolve/main/Q4/m-00001-of-00002.gguf");
+    }
+
+    #[test]
+    fn pages_and_folders_are_searched_and_other_links_left_alone() {
+        let folder = |path: &str| Link::Folder { repo: "o/m".into(), revision: "main".into(), path: path.into() };
+        assert_eq!(parse("https://huggingface.co/o/m/").unwrap(), folder(""));
+        assert_eq!(parse("https://huggingface.co/o/m/tree/main").unwrap(), folder(""));
+        assert_eq!(parse("https://huggingface.co/o/m/tree/main/Q4").unwrap(), folder("Q4"));
+        assert_eq!(parse("https://example.com/o/m.gguf").unwrap(), Link::Other);
+        // A look-alike host is not Hugging Face.
+        assert_eq!(parse("https://huggingface.co.example.com/o/m").unwrap(), Link::Other);
+        assert!(parse("https://huggingface.co/o/m/blob/main/model.safetensors").is_err());
+        assert!(parse("https://huggingface.co/datasets/o/m").is_err());
+        assert!(parse("https://huggingface.co/o").is_err());
+    }
+
+    #[test]
+    fn a_page_gives_its_plain_four_bit_file() {
+        let list = |paths: &[&str]| paths.iter().map(|p| Entry { path: p.to_string() }).collect::<Vec<_>>();
+        let page = list(&["README.md", "m-BF16.gguf", "m-IQ4_XS.gguf", "m-Q4_0.gguf", "m-UD-Q4_K_M.gguf", "m-Q4_K_M.gguf", "m-Q8_0.gguf", "mmproj-F16.gguf"]);
+        assert_eq!(pick(&models(&page)), Some("m-Q4_K_M.gguf"));
+        let lower = list(&["m-fp16.gguf", "m-q4_k_m.gguf"]);
+        assert_eq!(pick(&models(&lower)), Some("m-q4_k_m.gguf"));
+        let split = list(&["Q4_K_M/m-Q4_K_M-00002-of-00002.gguf", "Q4_K_M/m-Q4_K_M-00001-of-00002.gguf"]);
+        assert_eq!(pick(&models(&split)), Some("Q4_K_M/m-Q4_K_M-00001-of-00002.gguf"));
+        // Formats the engine cannot read are never guessed at, but a lone file is taken.
+        assert_eq!(pick(&models(&list(&["m-IQ2_M.gguf", "m-Q4_0_4_4.gguf"]))), None);
+        assert_eq!(pick(&models(&list(&["m.gguf", "mmproj-m.gguf"]))), Some("m.gguf"));
+        assert!(models(&list(&["model.safetensors"])).is_empty());
+    }
+}

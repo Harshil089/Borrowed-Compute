@@ -194,16 +194,36 @@ struct SessionState {
     plan: Plan,
 }
 
-/// A catalog name, or a model's address.
-pub fn resolve_model(name: &str) -> Result<(String, String, Option<String>)> {
+/// A model by its link (a Hugging Face page, folder or file, or any .gguf address) or its
+/// catalog name: its name, the address of its file, and the draft that suits it.
+pub async fn resolve_model(name: &str) -> Result<(String, String, Option<String>)> {
+    let name = name.trim();
     if let Some(m) = find_model(name) {
         let url = m.url.with_context(|| format!("{name} has no published address"))?;
         return Ok((m.name, url, m.draft));
     }
-    if name.starts_with("https://") || name.starts_with("http://") {
-        return Ok((name.rsplit('/').next().unwrap_or(name).to_string(), name.to_string(), None));
+    let bare = name.starts_with("huggingface.co/") || name.starts_with("hf.co/");
+    if bare || name.starts_with("https://") || name.starts_with("http://") {
+        let link = if bare { format!("https://{name}") } else { name.to_string() };
+        let url = crate::hf::file_url(&link).await?;
+        // A link to a file the catalog knows brings its draft model along.
+        if let Some(m) = plan::catalog().into_iter().find(|m| m.url.as_deref() == Some(&url)) {
+            return Ok((m.name, url, m.draft));
+        }
+        let path = url.split(['?', '#']).next().unwrap_or(&url);
+        return Ok((path.rsplit('/').next().unwrap_or(path).to_string(), url, None));
     }
-    bail!("unknown model {name:?}: give a name from `bc mesh plan` or an https address of a .gguf file")
+    bail!("unknown model {name:?}: paste a Hugging Face link or the https address of a .gguf file, or give a name from `bc mesh plan`")
+}
+
+/// What the planner needs of a model: from the catalog by name, else from its file's
+/// header, without downloading the weights.
+pub async fn model_for(model: &str) -> Result<Model> {
+    if let Some(m) = find_model(model) {
+        return Ok(m);
+    }
+    let (name, url, _) = resolve_model(model).await?;
+    bc_mesh::llm::model_spec(&name, &Source::parse_remote(&url)?.header().await?)
 }
 
 /// Context kept for a conversation even when the measured room is smaller: free memory
@@ -270,7 +290,8 @@ impl Session {
     /// starts the pipelines. `draft` is a model on this computer for speculative decoding;
     /// devices named in `include` get layers even when not needed.
     pub async fn start(endpoint: Endpoint, targets: Vec<(String, EndpointAddr)>, model: &str, goal: Goal, draft: Option<&str>, include: Vec<String>, status: impl Fn(&str) + Send + Sync) -> Result<Self> {
-        let (name, url, suggested) = resolve_model(model)?;
+        status("Finding the model's file…");
+        let (name, url, suggested) = resolve_model(model).await?;
         status(&format!("Reading {name}…"));
         let header = Source::parse_remote(&url)?.header().await?;
         let spec = bc_mesh::llm::model_spec(&name, &header)?;
@@ -281,11 +302,12 @@ impl Session {
         let draft = match draft.or(suggested.as_deref()) {
             Some(d) if d != "none" => {
                 status(&format!("Downloading the draft model {d} to this computer's memory…"));
-                let src = match resolve_model(d) {
+                let src = match resolve_model(d).await {
                     Ok((_, u, _)) => {
                         draft_url = Some(u.clone());
                         Source::parse_remote(&u)?
                     }
+                    Err(e) if d.contains("://") => return Err(e),
                     Err(_) => Source::parse_local(d)?,
                 };
                 Some(Local::load_with(&src, |done, total| status(&format!("Downloading the draft model {d} to this computer's memory: {} of {}", gb(done), gb(total)))).await?)

@@ -146,6 +146,9 @@ impl Source {
                 if status.as_u16() == 416 {
                     return Ok(Vec::new());
                 }
+                if matches!(status.as_u16(), 401 | 403) {
+                    bail!("{url} answered {status}: the model is private, or its publisher asks people to accept its terms first; use an open copy of it");
+                }
                 if status.as_u16() != 206 {
                     bail!("{url} answered {status} to a range request; it must serve byte ranges");
                 }

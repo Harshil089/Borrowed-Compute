@@ -1135,7 +1135,6 @@ fn main() {
             join_mac,
             leave_mac,
             nearby_devices,
-            mesh::mesh_models,
             mesh::mesh_probe,
             mesh::mesh_status,
             mesh::mesh_start,

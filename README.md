@@ -98,7 +98,8 @@ computers at once, with no cloud. Each computer holds only its share of the mode
 
 - **Your models, your hardware.** Llama 3, Qwen2.5, Qwen3, Qwen3.5 and Qwen3.6 in GGUF,
   mixtures of experts such as Qwen3.6-35B-A3B included, from Qwen2.5 0.5B up to Hermes 3
-  405B split across files, run by Borrowed Compute's own engine. Any https `.gguf` works too.
+  405B split across files, run by Borrowed Compute's own engine. Paste the link of a model's
+  Hugging Face page or of one `.gguf` file; any other https `.gguf` address works too.
 - **This computer counts.** The computer you ask from holds the first layers itself, so a
   model that fits here never touches the network, and two laptops with a few GB free each
   run a model neither could hold alone.

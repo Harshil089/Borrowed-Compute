@@ -13,7 +13,6 @@ const PORT = 8484;
 
 let goal = "latency";
 let running = null;
-let models = [];
 // Devices the owner wants used even when the plan would be faster without them.
 let include = [];
 try { include = JSON.parse(localStorage.getItem("mesh-include")) || []; } catch {}
@@ -99,16 +98,21 @@ function renderRunning(s) {
   renderPlan(s.pipelines, [], s.drafters || []);
 }
 
+const link = () => $("mesh-model").value.trim();
+
 async function measure() {
   message("");
   busy("Measuring your devices at once…");
   try {
-    const r = await invoke("mesh_probe", { model: $("mesh-model").value, throughput: goal === "throughput", include });
+    const r = await invoke("mesh_probe", { model: link(), throughput: goal === "throughput", include });
     renderDevices(r.devices);
     renderPlan(r.pipelines, r.unused);
+    if (!r.model) return;
+    const size = `${r.model} (${fmt(r.gb, 1)} GB)`;
+    $("mesh-model-hint").textContent = `This link runs ${size}.`;
     const silent = r.devices.filter((d) => d.error).map((d) => d.name);
     const away = silent.length ? ` ${silent.join(", ")} did not answer and cannot be counted.` : "";
-    if (!r.pipelines.length && r.devices.some((d) => d.engine)) message(`${$("mesh-model").value} does not fit in the free memory of the devices that answered, this computer included.${away} Pick a smaller model or free memory on them.`, "warn");
+    if (!r.pipelines.length && r.devices.some((d) => d.engine)) message(`${size} does not fit in the free memory of the devices that answered, this computer included.${away} Pick a smaller model or free memory on them.`, "warn");
   } catch (e) {
     message(String(e));
   } finally {
@@ -117,15 +121,15 @@ async function measure() {
 }
 
 async function start() {
-  const m = models.find((x) => x.name === $("mesh-model").value);
-  if (m && !m.runnable) {
-    message(`${m.name} has no published address. You can still plan it.`, "warn");
+  if (!link()) {
+    message("Paste a model's link from Hugging Face first.", "warn");
+    $("mesh-model").focus();
     return;
   }
   message("");
   busy("Starting…");
   try {
-    renderRunning(await invoke("mesh_start", { model: $("mesh-model").value, throughput: goal === "throughput", include, port: PORT }));
+    renderRunning(await invoke("mesh_start", { model: link(), throughput: goal === "throughput", include, port: PORT }));
   } catch (e) {
     message(String(e));
   } finally {
@@ -163,10 +167,12 @@ setInterval(async () => {
   renderRunning(await invoke("mesh_status").catch(() => ({ running: false })));
 }, 3000);
 
-invoke("mesh_models").then((list) => {
-  models = list;
-  $("mesh-model").innerHTML = list.map((m) => `<option value="${esc(m.name)}">${esc(m.name)} · ${fmt(m.gb, 1)} GB${m.runnable ? "" : " (plan only)"}</option>`).join("");
-  $("mesh-model").value = list.find((m) => m.name === "qwen3.5-9b") ? "qwen3.5-9b" : list[0]?.name;
-}).catch(() => {});
+// The last link is kept, so opening the app again does not mean finding it again.
+const hint = $("mesh-model-hint").textContent;
+try { $("mesh-model").value = localStorage.getItem("mesh-link") || ""; } catch {}
+$("mesh-model").addEventListener("input", () => {
+  $("mesh-model-hint").textContent = hint;
+  try { localStorage.setItem("mesh-link", link()); } catch {}
+});
 invoke("mesh_status").then(renderRunning).catch(() => {});
 })();

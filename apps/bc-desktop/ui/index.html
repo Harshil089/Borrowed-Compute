@@ -323,7 +323,11 @@
           <div class="card mesh-start">
             <p class="muted">Run one model across your paired devices, wherever they are. Each device downloads only its own layers, keeps them in memory while the model runs, and drops them when you stop.</p>
             <div class="mesh-form">
-              <label class="field"><span class="label">Model</span><select id="mesh-model" aria-label="Model"></select></label>
+              <div class="field mesh-link">
+                <label class="label" for="mesh-model">Model link from Hugging Face</label>
+                <input id="mesh-model" type="text" inputmode="url" placeholder="https://huggingface.co/unsloth/Qwen3-8B-GGUF" aria-describedby="mesh-model-hint" autocomplete="off" spellcheck="false">
+                <p id="mesh-model-hint" class="hint">Paste a GGUF model's page, or one .gguf file of it. From a page, the 4-bit Q4_K_M file is used when there is one.</p>
+              </div>
               <div class="field"><span class="label">Plan for</span>
                 <div class="segmented" role="group" aria-label="Plan for"><button data-goal="latency" aria-pressed="true">One conversation</button><button data-goal="throughput" aria-pressed="false">Many requests</button></div>
               </div>
@@ -356,7 +360,7 @@
 
       <div class="page hidden" data-page="agent">
         <div id="agent-reminders"></div>
-        <div id="agent-nomodel" class="banner warn hidden">No model is running. <button id="agent-to-mesh" class="link">Start one on the Mesh page</button> (qwen3-8b with its draft is the fastest for tool use), or set a model server under Memory.</div>
+        <div id="agent-nomodel" class="banner warn hidden">No model is running. <button id="agent-to-mesh" class="link">Start one on the Mesh page</button> (huggingface.co/unsloth/Qwen3-8B-GGUF is the fastest for tool use), or set a model server under Memory.</div>
         <div class="agent">
           <aside class="agent-side card">
             <button id="agent-new"><svg class="icon"><use href="#i-plus"/></svg>New conversation</button>
