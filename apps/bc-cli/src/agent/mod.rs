@@ -18,6 +18,7 @@ pub mod log;
 pub mod loops;
 pub mod mcp;
 pub mod memory;
+pub mod people;
 pub mod pick;
 pub mod remind;
 pub mod route;
@@ -160,6 +161,10 @@ const FILES_READ: usize = 4;
 /// their snippets.
 const PREFETCH_PAGES: usize = 2;
 const SMALL_CONTEXT: usize = 8192;
+/// For each of several people with one name: how much of an opened page is read, and the
+/// longest description.
+const PERSON_PAGE_CHARS: usize = 1500;
+const PERSON_TOKENS: usize = 300;
 
 fn call_key(c: &format::Call) -> String {
     if c.name == "web_search" {
@@ -578,6 +583,19 @@ impl Agent {
                 self.note(chat, &turns, WORDS_ONLY.into());
             }
             steps += 1;
+            if let Some((answer, stats)) = self.apart(&question, &log, &stop).await? {
+                total.prompt_tokens += stats.prompt_tokens;
+                total.generated += stats.generated;
+                decode_ms += stats.total_ms;
+                log.append(&RunEvent::Model { at: memory::now(), text: answer.clone(), prompt_tokens: stats.prompt_tokens, cached_tokens: 0, generated: stats.generated });
+                chat.ids.extend(tk.encode_segment(&format!("{answer}{}", turns.close())));
+                chat.conv.messages.push(Message { role: "assistant".into(), content: answer.clone(), name: None });
+                chat.conv.updated = memory::now();
+                let _ = self.memory.save(&chat.conv);
+                (self.events)(Event::Reply { text: answer, thought: String::new(), calls: Vec::new() });
+                reason = "answered".into();
+                break;
+            }
             let length = chat.ids.len();
             self.fit(chat, &turns).await?;
             if chat.ids.len() != length {
@@ -589,7 +607,7 @@ impl Agent {
             if !lead.is_empty() {
                 chat.ids.extend(tk.encode_segment(&lead));
             }
-            let (out, stats, cut) = self.write(brain.as_ref(), &mut chat.cache, &chat.ids, max, !words_only, &stop).await?;
+            let (out, stats, cut) = self.write(brain.as_ref(), &mut chat.cache, &chat.ids, max, !words_only, true, &stop).await?;
             total.prompt_tokens += stats.prompt_tokens;
             total.cached_tokens += stats.cached_tokens;
             total.generated += stats.generated;
@@ -807,17 +825,75 @@ impl Agent {
         Ok(reason)
     }
 
-    /// One answer, shown as it is written. An answer that goes round in circles is stopped,
+    /// The answer to "who is X" when this turn's search found several people called X
+    /// (`people`): each described from the pages about them alone, so their facts cannot
+    /// mix, and put together by code. `None` when the results are about one person.
+    async fn apart(&self, question: &str, log: &log::RunLog, stop: &Arc<AtomicBool>) -> Result<Option<(String, Stats)>> {
+        let name = route::asked_for(question);
+        if name.len() < 2 {
+            return Ok(None);
+        }
+        let done = log.finished();
+        let mut hits: Vec<people::Hit> = Vec::new();
+        for hit in done.iter().filter(|c| c.0 == "web_search").flat_map(|c| people::hits(&c.2)) {
+            if !hits.iter().any(|h| h.url == hit.url) {
+                hits.push(hit);
+            }
+        }
+        let Some(split) = people::split(&name, &hits, !route::asks_a_person(question)) else { return Ok(None) };
+        let shown = people::shown(&name);
+        let tk = self.brain.tokenizer();
+        let turns = Turns { tokenizer: tk, think: false };
+        let mut total = Stats::default();
+        let mut told = Vec::new();
+        for person in split.people.iter().take(if split.main { 1 } else { split.people.len() }) {
+            // The passages first: an opened page starts with menus and names its neighbors.
+            let mut evidence: String = person.iter().map(|&i| format!("{}\n{}\n", hits[i].title, hits[i].text)).collect();
+            for (_, _, page) in done.iter().filter(|c| c.0 == "fetch_url" && person.iter().any(|&i| c.1["url"] == hits[i].url.as_str())) {
+                evidence.push_str(&format::clip(page, PERSON_PAGE_CHARS));
+                evidence.push('\n');
+            }
+            let long = if split.main { "a short paragraph" } else { "one or two sentences" };
+            let mut ids = tk.encode(&turns.open("You say who a person is from web pages about them. Use only facts the pages give about that person: what they do, where, and what they are known for. Leave out everyone else the pages name. Do not mention the pages."));
+            ids.extend(tk.encode_segment(&turns.user(&format!("{evidence}\nIn {long}, who is this {shown}?"))));
+            let max = PERSON_TOKENS.min(self.brain.context().saturating_sub(ids.len()));
+            let receipts = check::Receipts { question, tools: Vec::new(), calls: vec![("fetch_url".into(), evidence.clone())], last_answer: "", search_unknown: false };
+            let mut text = String::new();
+            for _ in 0..2 {
+                if stop.load(Ordering::Relaxed) || max == 0 {
+                    return Ok(None);
+                }
+                let (out, stats, cut) = self.write(self.brain.as_ref(), &mut Cached::default(), &ids, max, false, false, stop).await?;
+                total.prompt_tokens += stats.prompt_tokens;
+                total.generated += stats.generated;
+                total.total_ms += (stats.total_ms - stats.first_token_ms).max(0.0);
+                let draft = parse(&cut.unwrap_or_else(|| tk.decode(&out))).text.split_whitespace().collect::<Vec<_>>().join(" ");
+                if check::check(&draft, &receipts).is_none() {
+                    text = draft;
+                    break;
+                }
+            }
+            // Made up twice: what the search itself says about them.
+            let first = &hits[person[0]];
+            told.push(if text.is_empty() { format::clip(&format!("{}. {}", first.title, first.text.replace('\n', " ").trim()), 200) } else { text });
+        }
+        Ok(Some((people::answer(&shown, &split, &hits, &told), total)))
+    }
+
+    /// One answer, shown as it is written when `show` is on. An answer that goes round in circles is stopped,
     /// and comes back cut to its first time round; empty when that is an unfinished call or
     /// thought.
-    async fn write(&self, brain: &dyn Brain, cache: &mut Cached, ids: &[u32], max: usize, calls: bool, stop: &Arc<AtomicBool>) -> Result<(Vec<u32>, Stats, Option<String>)> {
+    #[allow(clippy::too_many_arguments)]
+    async fn write(&self, brain: &dyn Brain, cache: &mut Cached, ids: &[u32], max: usize, calls: bool, show: bool, stop: &Arc<AtomicBool>) -> Result<(Vec<u32>, Stats, Option<String>)> {
         let halt = Arc::new(AtomicBool::new(false));
         cache.stop_with(halt.clone());
         let mut guard = loops::Guard::default();
         let mut circles = false;
         let mut on_text = |t: &str| {
             if !circles {
-                (self.events)(Event::Text { text: t.to_string() });
+                if show {
+                    (self.events)(Event::Text { text: t.to_string() });
+                }
                 circles = guard.push(t);
             }
             if circles || stop.load(Ordering::Relaxed) {
@@ -921,7 +997,7 @@ impl Agent {
         }
         (self.events)(Event::Retry { reason: "asking the fallback model".into() });
         let max = (fb.context() - ids.len()).min(STEP_TOKENS);
-        let Ok((out, _, cut)) = self.write(fb.as_ref(), &mut Cached::default(), &ids, max, false, stop).await else {
+        let Ok((out, _, cut)) = self.write(fb.as_ref(), &mut Cached::default(), &ids, max, false, true, stop).await else {
             chat.conv.messages.push(draft);
             return None;
         };
@@ -952,6 +1028,11 @@ impl Agent {
         let room = if self.brain.context() < SMALL_CONTEXT { 1 } else { PREFETCH_PAGES };
         let host = |u: &str| reqwest::Url::parse(u).ok().and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_string()));
         let mut urls: Vec<String> = site.clone().into_iter().collect();
+        // Several people with this name: a page of each, whatever site they share.
+        let hits = people::hits(&found);
+        if let Some(split) = people::split(&route::asked_for(question), &hits, !route::asks_a_person(question)).filter(|_| urls.is_empty()) {
+            urls = people::to_open(&split, &hits, if split.main { room } else { room + 1 });
+        }
         for url in pages_to_open(&found, room) {
             if urls.len() < room && !urls.iter().any(|u| host(u) == host(&url)) {
                 urls.push(url);
@@ -1673,6 +1754,24 @@ mod tests {
         assert_eq!(check::check(bio, &other), Some(check::Problem::Unfound("arvin tolbeck".into())));
         assert_eq!(check::check("The search did not find Arvin Tolbeck.", &other), None);
         assert_eq!(check::check(bio, &r("Web:\n- Arvin Tolbeck, astronaut")), None);
+    }
+
+    #[tokio::test]
+    async fn people_with_one_name_are_described_apart() {
+        let found = "Web:\n- Asha Rao\n  https://linkedin.com/in/asha-rao-1\n  Location: London, Ontario Company Name: Cosmos Advertising Title: Copywriter\n- Asha Rao\n  https://linkedin.com/in/asha-rao-2\n  Company Name: Northwind Health Title: Cybersecurity Intern Locality: Pune";
+        let r = agent(&["A copywriter in London, Ontario.", "She has 42,000 followers.", "She has 42,000 followers."], Decision::Allow);
+        let log = r.agent.memory.run_log("p");
+        log.append(&RunEvent::Turn { at: 1, text: "who is asha rao".into() });
+        log.append(&RunEvent::Started { at: 1, call: "0".into(), name: "web_search".into(), arguments: serde_json::json!({}), by_harness: true });
+        log.append(&RunEvent::Finished { at: 1, call: "0".into(), ok: true, text: found.into() });
+        let (text, _) = r.agent.apart("who is asha rao", &log, &Arc::default()).await.unwrap().unwrap();
+        assert!(text.contains("1. A copywriter in London, Ontario. (https://linkedin.com/in/asha-rao-1)"), "{text}");
+        // Made up twice: the search's own words stand in.
+        assert!(text.contains("2. Asha Rao. Company Name: Northwind Health") && !text.contains("42,000"), "{text}");
+        // Nobody's description was written with the other in sight.
+        let [one, two] = [0, 1].map(|i| r.brain.tk.decode(&r.brain.fed.lock().unwrap()[i]));
+        assert!(one.contains("Cosmos") && !one.contains("Northwind") && two.contains("Northwind") && !two.contains("Cosmos"));
+        assert!(r.agent.apart("what is a mesh network", &log, &Arc::default()).await.unwrap().is_none());
     }
 
     #[test]

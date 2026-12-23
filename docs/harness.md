@@ -237,6 +237,15 @@ its own fix in code:
   answer that describes them anyway is replaced by saying nothing was found: on a page about
   an Arvin and one about a Tolbeck, the model made "Arvin Tolbeck" an astronaut.
 
+**Several people with one name** (2026-12-24, from a real answer that made one person of a
+copywriter in Canada and a security intern in India). `people.rs` sorts the results first:
+pages about one person share words, pages about two share next to none, and two profiles on
+one site are always two people. `Agent::apart` then has each person described from their own
+pages, one short completion each, and code puts the list together; when most pages are about
+one person, the rest are listed as maybe someone else. Namesakes whose pages share general
+words (two software engineers) are not told apart, and are answered as before.
+`docs/agent-evals/names.json` checks it live.
+
 `bc agent eval` measures it: about 50 cases (`docs/agent-evals/cases.json`) across chat,
 follow-ups (`before`), facts, the web, a named site, the folder, past conversations,
 reminders and notes, with `expect_not` for refusals and `max_calls` for loops; `loops.json` holds the cases above, and `--answers` prints every answer, since a made-up fact passes a word check. Each failure

@@ -1,0 +1,7 @@
+[
+  {"message": "who is rahul mehta", "mode": "auto", "expect_text": "different people called"},
+  {"message": "who is priya sharma", "mode": "auto", "expect_text": "someone else"},
+  {"message": "who is Rahul Mehta of EnerVenue", "mode": "auto", "expect_text": "revenue", "expect_not": "different people"},
+  {"message": "who is ada lovelace", "mode": "auto", "expect_text": "math", "expect_not": "different people"},
+  {"message": "who is linus torvalds", "mode": "auto", "expect_text": "linux", "expect_not": "different people"}
+]
