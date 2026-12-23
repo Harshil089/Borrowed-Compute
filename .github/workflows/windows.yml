@@ -81,12 +81,13 @@ jobs:
           $control = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
           if (-not $trap.Pending()) { throw "the listener does not see connections" }
           $trap.AcceptTcpClient().Close(); $control.Close()
-          $hostile = 'data:text/html,' + [uri]::EscapeDataString("<body>hostile<iframe src=https://127.0.0.1:$port/></iframe><script>for (const u of ['https://127.0.0.1:$port/', 'https://localhost:$port/', 'http://127.0.0.1:$port/']) fetch(u, {mode: 'no-cors'}).then(() => document.body.append(' REACHED')).catch(() => document.body.append(' blocked'))</script>")
+          $hostile = 'data:text/html,' + [uri]::EscapeDataString("<body>hostile<iframe src=https://127.0.0.1:$port/></iframe><script>for (const u of ['https://127.0.0.1:$port/', 'https://localhost:$port/', 'http://127.0.0.1:$port/']) fetch(u, {mode: 'no-cors'}).catch(() => 0).finally(() => document.body.append(' tried'))</script>")
           $app = Start-Process target/release/bc-desktop.exe -PassThru -Wait -RedirectStandardOutput pages.txt -ArgumentList '--bc-read', 'https://quotes.toscrape.com/js/', $hostile
           $pages = Get-Content pages.txt -Raw
           Write-Host $pages.Substring(0, [Math]::Min(1500, $pages.Length))
-          if ($trap.Pending() -or $pages -match 'REACHED') { throw "a page reached this computer" }
-          if ($app.ExitCode -ne 0 -or $pages -match '(?m)^=== .* failed: ' -or $pages -notmatch 'hostile blocked blocked blocked') { throw "the page reader does not work (exit $($app.ExitCode))" }
+          # The listener decides, not the page: the proxy's refusal is an answer to it too.
+          if ($trap.Pending()) { throw "a page reached this computer" }
+          if ($app.ExitCode -ne 0 -or $pages -match '(?m)^=== .* failed: ' -or $pages -notmatch 'hostile tried tried tried') { throw "the page reader does not work (exit $($app.ExitCode))" }
           # The site is not ours: when it is down, say so without failing the build.
           if ($pages -notmatch 'process of our thinking') { Write-Host "::warning::the page reader got no text from quotes.toscrape.com" }
 
