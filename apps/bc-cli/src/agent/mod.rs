@@ -148,7 +148,7 @@ fn not_found(question: &str, results: &str) -> String {
     if missing.is_empty() {
         return String::new();
     }
-    format!("\n(The search did not find {}: no result mentions it. Anything about it from memory, or about someone else, would be wrong here.)", missing.join(" or "))
+    format!("\n(The search did not find {}: no result mentions it.)", missing.join(" or "))
 }
 
 type Recite<'a> = &'a (dyn Fn(&str) -> String + Sync);
