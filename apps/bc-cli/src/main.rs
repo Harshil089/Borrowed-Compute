@@ -143,6 +143,9 @@ enum AgentAction {
         /// Run the decision step too, to measure what it adds.
         #[arg(long)]
         decision: bool,
+        /// Print every answer, not only the failed ones: made-up facts pass word checks.
+        #[arg(long)]
+        answers: bool,
     },
 }
 
@@ -448,7 +451,7 @@ async fn agent(action: AgentAction) -> Result<()> {
             }
             println!("{}", bc_cli::agent::log::describe(&events).trim_start());
         }
-        AgentAction::Eval { cases, url, model, mesh, context, decision } => {
+        AgentAction::Eval { cases, url, model, mesh, context, decision, answers } => {
             use bc_cli::agent::http::{HttpBrain, ModelServer};
             use bc_cli::agent::Brain;
             let list: Vec<bc_cli::agent::eval::Case> = serde_json::from_slice(&std::fs::read(&cases).with_context(|| format!("cannot read {}", cases.display()))?)?;
@@ -476,11 +479,11 @@ async fn agent(action: AgentAction) -> Result<()> {
             eprintln!("({:.0} s)", started.elapsed().as_secs_f64());
             for o in &out {
                 let checks = if o.checks.is_empty() { String::new() } else { format!("; checks: {}", o.checks.join(", ")) };
-                println!("{} {}  [{}{}{checks}]", if o.pass { "pass" } else { "FAIL" }, o.message, o.route, if o.tools.is_empty() { String::new() } else { format!("; {}", o.tools.join(", ")) });
+                println!("{} {}  [{}{}{checks}; {} tokens, {} copies]", if o.pass { "pass" } else { "FAIL" }, o.message, o.route, if o.tools.is_empty() { String::new() } else { format!("; {}", o.tools.join(", ")) }, o.written, o.copies);
                 for m in &o.misses {
                     println!("       {m} ({})", o.kind);
                 }
-                if !o.pass {
+                if !o.pass || answers {
                     println!("       answer: {}", bc_cli::agent::format::clip(&o.answer.replace('\n', " "), 300));
                 }
             }
@@ -497,6 +500,7 @@ async fn agent(action: AgentAction) -> Result<()> {
                 println!("failures: {}", kinds.iter().map(|(k, n)| format!("{n} {k}")).collect::<Vec<_>>().join(", "));
             }
             let fixed = out.iter().filter(|o| o.pass && !o.checks.is_empty()).count();
+            println!("written: {} tokens, {} texts copied word for word", out.iter().map(|o| o.written).sum::<usize>(), out.iter().map(|o| o.copies).sum::<usize>());
             println!("answers a check sent back and that then passed: {fixed}");
         }
     }

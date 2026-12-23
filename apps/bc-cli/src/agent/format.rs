@@ -118,7 +118,7 @@ impl Turns<'_> {
     /// The start of an answer. Without thinking, a model that has `<think>` gets an empty
     /// one, which is how Qwen3 and Qwen3.5 are told to answer straight away: far fewer
     /// tokens a step.
-    fn answer(&self) -> String {
+    pub fn answer(&self) -> String {
         let head = match self.template() {
             Template::ChatMl => "<|im_start|>assistant\n",
             Template::Llama3 => "<|start_header_id|>assistant<|end_header_id|>\n\n",

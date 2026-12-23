@@ -373,6 +373,11 @@ impl Cached {
         self.stop = Some(flag);
     }
 
+    /// Whether that flag is set.
+    pub fn stopped(&self) -> bool {
+        self.stop.as_ref().is_some_and(|s| s.load(Ordering::Relaxed))
+    }
+
     /// Tokens the stages hold for this conversation.
     pub fn held(&self) -> &[u32] {
         &self.ids

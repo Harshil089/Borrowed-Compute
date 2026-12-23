@@ -69,7 +69,11 @@ impl HttpBrain {
     }
 
     /// Sends `prompt`, streams the text to `on_text`, and gives it with the usage.
-    async fn send(&self, prompt: &str, max_tokens: usize, stream: bool, on_text: &mut (dyn FnMut(&str) + Send)) -> Result<(String, Value)> {
+    async fn send(&self, prompt: &str, max_tokens: usize, stream: bool, calls: bool, stopped: &(dyn Fn() -> bool + Send + Sync), on_text: &mut (dyn FnMut(&str) + Send)) -> Result<(String, Value)> {
+        let mut stops = self.stops();
+        if !calls {
+            stops.push("<tool_call>");
+        }
         let body = json!({
             "model": self.server.model,
             "prompt": prompt,
@@ -77,7 +81,7 @@ impl HttpBrain {
             "temperature": 0.7,
             "top_p": 0.8,
             "stream": stream,
-            "stop": self.stops(),
+            "stop": stops,
             // llama.cpp's server keeps the prompt's cache only when asked.
             "cache_prompt": true,
         });
@@ -107,6 +111,10 @@ impl HttpBrain {
                 if let Some(t) = v["choices"][0]["text"].as_str() {
                     on_text(t);
                     text.push_str(t);
+                    // Dropping the response ends the request, and the server's work with it.
+                    if stopped() {
+                        return Ok((text, usage));
+                    }
                 }
                 if !v["usage"].is_null() {
                     usage = v["usage"].clone();
@@ -126,11 +134,11 @@ impl super::Brain for HttpBrain {
         (if self.server.context == 0 { 8192 } else { self.server.context }) * BYTES_PER_TOKEN
     }
 
-    fn complete<'a>(&'a self, _: &'a mut Cached, ids: &'a [u32], max: usize, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
+    fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
         Box::pin(async move {
             let started = Instant::now();
             let prompt = self.tk.decode(ids);
-            let (text, usage) = self.send(&prompt, (max / BYTES_PER_TOKEN).max(16), true, on_text).await?;
+            let (text, usage) = self.send(&prompt, (max / BYTES_PER_TOKEN).max(16), true, calls, &|| cache.stopped(), on_text).await?;
             let count = |k: &str| usage[k].as_u64().map(|n| n as usize);
             let out = self.tk.encode_segment(&text);
             let ms = started.elapsed().as_secs_f64() * 1000.0;
@@ -149,7 +157,7 @@ impl super::Brain for HttpBrain {
     /// first digit it writes is read instead, and anything else counts as no choice.
     fn choose<'a>(&'a self, _: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>> {
         Box::pin(async move {
-            let (text, _) = self.send(&self.tk.decode(ids), 3, false, &mut |_| {}).await?;
+            let (text, _) = self.send(&self.tk.decode(ids), 3, false, true, &|| false, &mut |_| {}).await?;
             let digit = text.trim().chars().next().filter(char::is_ascii_digit).context("no number in the answer")?;
             let id = self.tk.token_id(&digit.to_string()).context("no such token")?;
             if !(range[0]..range[1]).contains(&id) {
@@ -204,7 +212,7 @@ mod tests {
         let tk = brain.tokenizer();
         let ids = tk.encode("<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n");
         let mut shown = String::new();
-        let (out, stats) = brain.complete(&mut Cached::default(), &ids, 600, &mut |t| shown.push_str(t)).await.unwrap();
+        let (out, stats) = brain.complete(&mut Cached::default(), &ids, 600, true, &mut |t| shown.push_str(t)).await.unwrap();
         assert_eq!((tk.decode(&out).as_str(), shown.as_str()), ("Hello!", "Hello!"));
         assert_eq!((stats.prompt_tokens, stats.cached_tokens, stats.generated), (12, 10, 3));
         let req = req.await.unwrap();

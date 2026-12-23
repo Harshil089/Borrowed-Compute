@@ -60,6 +60,11 @@ pub struct Outcome {
     /// did not fit their tool), loop (stopped for repeating or limits), refusal (said it
     /// cannot), ungrounded (kept numbers no result has), wrong tool, wrong answer, error.
     pub kind: String,
+    /// Tokens the model wrote in this turn, all its tries together.
+    pub written: usize,
+    /// Texts the model wrote in this turn that it had already written word for word in
+    /// the conversation.
+    pub copies: usize,
 }
 
 /// Runs every case in turn; `base` is where case folders are found, `scratch` where
@@ -99,8 +104,16 @@ pub async fn run(brain: Arc<dyn Brain>, cases: &[Case], base: &Path, scratch: &P
         called.lock().unwrap().clear();
         let ended = agent.turn(&mut chat, &case.message, settings, Arc::default()).await;
         // This turn's part of the run log.
-        let events = memory.run_log(&chat.conv.id).read();
-        let events = &events[events.iter().rposition(|e| matches!(e, RunEvent::Turn { .. })).unwrap_or(0)..];
+        let all = memory.run_log(&chat.conv.id).read();
+        let (past, events) = all.split_at(all.iter().rposition(|e| matches!(e, RunEvent::Turn { .. })).unwrap_or(0));
+        let wrote = |events: &[RunEvent]| -> Vec<(String, usize)> { events.iter().filter_map(|e| if let RunEvent::Model { text, generated, .. } = e { Some((text.trim().to_string(), *generated)) } else { None }).collect() };
+        let (mut known, now) = (wrote(past), wrote(events));
+        let written = now.iter().map(|t| t.1).sum();
+        let mut copies = 0;
+        for t in now {
+            copies += usize::from(known.iter().any(|k| k.0 == t.0));
+            known.push(t);
+        }
         let route = events.iter().find_map(|e| if let RunEvent::Route { route, .. } = e { Some(route.clone()) } else { None }).unwrap_or_default();
         let checks: Vec<String> = events.iter().filter_map(|e| if let RunEvent::Check { problem, .. } = e { Some(problem.clone()) } else { None }).collect();
         let kept_problem = events.iter().rev().find_map(|e| if let RunEvent::Check { problem, again: false, .. } = e { Some(problem.clone()) } else { None });
@@ -148,11 +161,22 @@ pub async fn run(brain: Arc<dyn Brain>, cases: &[Case], base: &Path, scratch: &P
                 misses.push(format!("{} calls, at most {n} wanted", tools.len()));
             }
         }
+        // Never right, whatever the case asks for: a turn that ends in circles.
+        if matches!(ended_for.as_str(), "repeating" | "budget" | "step limit") {
+            misses.push(format!("ended: {ended_for}"));
+        }
+        if super::loops::circles(&answer) {
+            misses.push("the answer goes round in circles".into());
+        }
+        let earlier: Vec<String> = chat.conv.messages[..chat.conv.messages.iter().rposition(|m| m.role == "user").unwrap_or(0)].iter().filter(|m| m.role == "assistant").map(|m| super::format::parse(&m.content).text).collect();
+        if earlier.iter().any(|e| super::check::echoes(&answer, e)) {
+            misses.push("the answer repeats an earlier one".into());
+        }
         let kind = if misses.is_empty() {
             String::new()
         } else if misses.iter().any(|m| m.starts_with("failed")) {
             "error".into()
-        } else if matches!(ended_for.as_str(), "repeating" | "budget" | "step limit") {
+        } else if matches!(ended_for.as_str(), "repeating" | "budget" | "step limit") || misses.iter().any(|m| m.contains("circles") || m.contains("repeats an earlier")) {
             "loop".into()
         } else if kept_problem.as_deref() == Some("denies its tools") || case.expect_not.as_ref().is_some_and(|_| misses.iter().any(|m| m.starts_with("the answer says"))) {
             "refusal".into()
@@ -166,7 +190,7 @@ pub async fn run(brain: Arc<dyn Brain>, cases: &[Case], base: &Path, scratch: &P
             "wrong answer".into()
         };
         let _ = std::fs::remove_dir_all(&home);
-        out.push(Outcome { message: case.message.clone(), pass: misses.is_empty(), route, tools, answer, misses, checks, kind });
+        out.push(Outcome { message: case.message.clone(), pass: misses.is_empty(), route, tools, answer, misses, checks, kind, written, copies });
     }
     Ok(out)
 }

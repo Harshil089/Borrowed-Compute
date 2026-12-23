@@ -64,16 +64,16 @@ impl Problem {
     /// What the model is told before it answers again.
     pub fn note(&self) -> String {
         match self {
-            Problem::Empty => "Your answer was empty. Answer the person's message.".into(),
+            Problem::Empty => "Answer the person's message.".into(),
             Problem::Denies => "You do have tools for this: web_search and fetch_url reach the web. Use them or the results above; do not say you cannot.".into(),
-            Problem::Promise => "You said you would look it up but made no call. Make the call now, in this answer.".into(),
-            Problem::Unbacked(tool) => format!("You made no {tool} call in this answer's turn, so do not say you did. Call it, or answer without claiming it."),
+            Problem::Promise => "Do not say that you will look something up: make the call now, in this answer, or answer from what is above.".into(),
+            Problem::Unbacked(tool) => format!("You made no {tool} call for this message, so do not say you did. Call it, or answer without claiming it."),
             Problem::Ungrounded(n) => format!(
                 "These numbers are in none of the results: {}. Give only numbers the results contain, or say the results do not give them.",
                 n.join(", ")
             ),
             Problem::FalseNothing => "The search did return results (above). Answer from them, or say what in them does not fit.".into(),
-            Problem::Echo => "That repeats your previous answer. Reply to the person's latest message itself.".into(),
+            Problem::Echo => "Reply to the person's latest message itself, not with what you said before.".into(),
             Problem::Unknown => "Answer from the results above, and say plainly what they do not show.".into(),
         }
     }
@@ -174,7 +174,7 @@ fn ungrounded(answer: &str, r: &Receipts) -> Vec<String> {
 }
 
 /// Whether two answers share nearly all their words (and the earlier one says something).
-fn echoes(answer: &str, last: &str) -> bool {
+pub fn echoes(answer: &str, last: &str) -> bool {
     let words = |t: &str| t.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect::<std::collections::HashSet<_>>();
     let (a, b) = (words(answer), words(last));
     if b.len() < 8 {

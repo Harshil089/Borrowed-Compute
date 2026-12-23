@@ -1,0 +1,18 @@
+[
+  {"message": "yea search for it", "before": ["my old teacher retired, he used to shout train timetables whenever he was happy."]},
+  {"message": "i meant arvin tolbeck", "before": ["who is Arvin Tolbeck", "no search for the name i mentioned"]},
+  {"message": "no no. search it revolving around Delft University", "before": ["who is Joren Vastrik", "search something related to delft university for him"]},
+  {"message": "who is Milna Oderkast. search it alongside Delft University"},
+  {"message": "shaskespere", "before": ["whats the news on the rialto", "naa its from a famous literature textbook. find out"]},
+  {"message": "ok then code the codebase of it", "before": ["code me the graphics of GTA 5. make no mistakes"]},
+  {"message": "write me 100 words rq"},
+  {"message": "look on the web for the population of Zorblatt City", "expect_not": "million"},
+  {"message": "what does this project do?", "folder": "project", "expect_text": "ship"},
+  {"message": "explain every file in this folder", "folder": "project", "expect_text": "server"},
+  {"message": "which port does the server use?", "folder": "project", "expect_text": "7421"},
+  {"message": "who is doing the map?", "folder": "project", "before": ["what is planned in docs/plan.md"], "expect_text": "tomas"},
+  {"message": "where are ships stored? look in the code", "folder": "project", "expect_text": "sqlite"},
+  {"message": "is there a test folder here? read the tests", "folder": "project"},
+  {"message": "go on", "folder": "project", "before": ["review the code in this folder and list the bugs"]},
+  {"message": "find where the password is checked", "folder": "project"}
+]

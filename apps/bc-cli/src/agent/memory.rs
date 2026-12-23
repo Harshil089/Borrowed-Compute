@@ -300,6 +300,11 @@ pub(super) fn words(text: &str) -> Vec<String> {
     text.split(|c: char| !c.is_alphanumeric()).filter(|w| w.chars().count() >= 2).map(str::to_lowercase).filter(|w| !STOPWORDS.contains(&w.as_str())).collect()
 }
 
+/// A word without its commonest endings, so "ships" and "stored" find "ship" and "store".
+pub(super) fn stem(word: &str) -> &str {
+    ["ing", "ed", "s"].iter().find_map(|e| word.strip_suffix(e).filter(|r| r.len() >= 3)).unwrap_or(word)
+}
+
 /// The `k` best documents for `query` by BM25 (k1 = 1.2, b = 0.75), best first; only
 /// documents sharing a word with the query.
 pub(super) fn bm25(query: &[String], docs: &[Vec<String>], k: usize) -> Vec<usize> {
