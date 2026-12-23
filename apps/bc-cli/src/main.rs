@@ -152,7 +152,7 @@ enum MeshAction {
     Probe,
     /// Show where each part of a model would run on your paired devices, and how fast.
     Plan {
-        /// A model name; run without one to list them.
+        /// A Hugging Face link, or a model name; run without one to list the names.
         model: Option<String>,
         /// Serve many requests at once instead of one conversation as fast as possible.
         #[arg(long)]
@@ -163,7 +163,8 @@ enum MeshAction {
     },
     /// Run a model across your paired devices and answer one prompt.
     Run {
-        /// A model name from `bc mesh plan`, or the https address of a .gguf file.
+        /// A Hugging Face link (a model's page or a .gguf file), any other https address
+        /// of a .gguf file, or a model name from `bc mesh plan`.
         model: String,
         prompt: String,
         #[arg(long, default_value_t = 256)]
@@ -180,6 +181,7 @@ enum MeshAction {
     /// Run a model across your paired devices behind an OpenAI-compatible endpoint on
     /// this computer, until Ctrl+C.
     Serve {
+        /// A Hugging Face link, a .gguf address or a model name, as for `bc mesh run`.
         model: String,
         #[arg(long, default_value_t = 8484)]
         port: u16,
@@ -515,7 +517,7 @@ async fn mesh(cloud: &CloudClient, key_path: &std::path::Path, action: MeshActio
             return Ok(());
         }
         MeshAction::Plan { model: Some(name), .. } => {
-            Some(bc_cli::mesh::find_model(name).with_context(|| format!("unknown model {name:?}; run `bc mesh plan` for the list"))?)
+            Some(bc_cli::mesh::model_for(name).await?)
         }
         MeshAction::Probe => None,
         MeshAction::Run { .. } | MeshAction::Serve { .. } => unreachable!(),

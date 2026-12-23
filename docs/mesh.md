@@ -206,9 +206,9 @@ Decoding is bandwidth-bound, and a GPU reads memory several times faster than a 
 | `bc mesh run <model> "<prompt>" [--draft <model>|none]` | Answers one prompt |
 | `bc mesh serve <model> [--port 8484] [--throughput]` | Serves the model until Ctrl+C |
 
-`<model>` is a catalog name (Qwen2.5 0.5B to 72B, Llama 3.1 8B, 3.2 1B, 3.3 70B, Hermes 3 405B) or a GGUF https address. Split GGUF files (`…-00001-of-00007.gguf`) are read as one model: the header merges every file's tensors, and each device fetches its layers from whichever files hold them.
+`<model>` is a Hugging Face link, any other GGUF https address, or a catalog name (Qwen2.5 0.5B to 72B, Llama 3.1 8B, 3.2 1B, 3.3 70B, Hermes 3 405B). A link may be a model's page, a folder of it or one file (`bc_cli::hf`): from a page or folder, the 4-bit Q4_K_M file is taken, else the next format the engine reads. A link to a file the catalog knows uses the catalog's draft model. Split GGUF files (`…-00001-of-00007.gguf`) are read as one model: the header merges every file's tensors, and each device fetches its layers from whichever files hold them.
 
-The desktop app has a **Mesh** page under Use. It picks the model and the goal, measures the devices, shows where each part runs (with the measured time per stage), starts and stops serving, shows the endpoint address, and has a box to try the model.
+The desktop app has a **Mesh** page under Use. It takes the model as a pasted Hugging Face link, picks the goal, measures the devices, shows where each part runs (with the measured time per stage), starts and stops serving, shows the endpoint address, and has a box to try the model.
 
 **Tests:**
 

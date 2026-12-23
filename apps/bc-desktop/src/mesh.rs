@@ -33,27 +33,6 @@ struct Running {
 }
 
 #[derive(Serialize)]
-pub struct ModelRow {
-    name: String,
-    gb: f64,
-    layers: u32,
-    runnable: bool,
-}
-
-#[tauri::command]
-pub fn mesh_models() -> Vec<ModelRow> {
-    bc_mesh::plan::catalog()
-        .into_iter()
-        .map(|m| ModelRow {
-            gb: (m.layer_bytes * m.layers as u64 + m.extra_bytes) as f64 / (1u64 << 30) as f64,
-            layers: m.layers,
-            runnable: m.url.is_some(),
-            name: m.name,
-        })
-        .collect()
-}
-
-#[derive(Serialize)]
 pub struct DeviceRow {
     name: String,
     error: Option<String>,
@@ -89,6 +68,9 @@ pub struct PipelineRow {
 
 #[derive(Serialize)]
 pub struct Probe {
+    /// The model's file the link led to, and its size; empty and 0 with no link.
+    model: String,
+    gb: f64,
     devices: Vec<DeviceRow>,
     pipelines: Vec<PipelineRow>,
     unused: Vec<String>,
@@ -140,18 +122,22 @@ async fn endpoint(state: &AppState) -> CmdResult<iroh::Endpoint> {
     bc_net::bind(key, bc_cli::flows::mac_net(&state.cloud(), false).await).await.map_err(err_chain)
 }
 
-/// Measures every paired device at once and, for `model`, plans it over them.
+/// Measures every paired device at once and, with a link in `model`, plans it over them.
 #[tauri::command]
 pub async fn mesh_probe(state: State<'_, AppState>, model: Option<String>, throughput: bool, include: Vec<String>) -> CmdResult<Probe> {
+    let spec = match model.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(m) => Some(bc_cli::mesh::model_for(m).await.map_err(err_chain)?),
+    };
     let targets = targets(&state).await?;
     let ep = endpoint(&state).await?;
     let (mut devices, me) = tokio::join!(probe_all(&ep, targets), this_computer(&ep));
     devices.push(me);
-    let mut out = Probe { devices: rows(&devices, &state.home), pipelines: Vec::new(), unused: Vec::new() };
+    let mut out = Probe { model: String::new(), gb: 0.0, devices: rows(&devices, &state.home), pipelines: Vec::new(), unused: Vec::new() };
     let usable: Vec<MeshDevice> = devices.into_iter().filter(|d| d.report.as_ref().is_ok_and(|r| r.device.engine)).collect();
     let pairs = probe_pairs(&ep, &usable).await;
     bc_net::release(ep).await;
-    if let Some(m) = model.as_deref().and_then(bc_cli::mesh::find_model) {
+    if let Some(m) = spec {
         let goal = if throughput { Goal::Throughput } else { Goal::Latency };
         let (plan, names) = plan_with(&m, &usable, &pairs, goal, 1.0, &include);
         out.pipelines = plan
@@ -164,6 +150,8 @@ pub async fn mesh_probe(state: State<'_, AppState>, model: Option<String>, throu
                 tokens_per_s: p.tokens_per_s,
             })
             .collect();
+        out.gb = (m.layer_bytes * m.layers as u64 + m.extra_bytes) as f64 / (1u64 << 30) as f64;
+        out.model = m.name;
         out.unused = plan.unused.iter().map(|&i| names[i].name.clone()).collect();
     }
     Ok(out)
