@@ -24,10 +24,13 @@ const READ_LINES: usize = 200;
 const LIST_ENTRIES: usize = 200;
 const SEARCH_HITS: usize = 50;
 const NEWS_RESULTS: usize = 5;
-const WEB_RESULTS: usize = 5;
-const FETCH_BYTES: usize = 1 << 20;
+const FILE_BYTES: u64 = 1 << 20;
+/// Most of a page read: some put their text after a megabyte of styles and data.
+const PAGE_BYTES: usize = 4 << 20;
+/// A page with less text than this is most likely an empty shell that its scripts fill.
+const THIN_PAGE: usize = 500;
 /// A focused page read: this many passages of about this many characters.
-const PASSAGES: usize = 6;
+const PASSAGES: usize = 8;
 const PASSAGE_CHARS: usize = 500;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize)]
@@ -57,6 +60,10 @@ pub struct RunRequest {
 /// computer in its job sandbox, or on a paired device as a job.
 pub type Runner = Arc<dyn Fn(RunRequest) -> BoxFuture<'static, Result<(i32, String)>> + Send + Sync>;
 
+/// Opens a page in a browser engine and gives its text once its scripts have run. The app
+/// provides it, and keeps the page away from this computer and the home network.
+pub type Renderer = Arc<dyn Fn(reqwest::Url) -> BoxFuture<'static, Result<String>> + Send + Sync>;
+
 /// The tools one conversation has.
 #[derive(Clone)]
 pub struct Tools {
@@ -66,6 +73,8 @@ pub struct Tools {
     /// The conversation using them, left out of `recall`.
     pub conversation: String,
     pub runner: Option<Runner>,
+    /// For pages that are empty, or refused, without a browser.
+    pub renderer: Option<Renderer>,
     /// Devices `run` can use, the default first.
     pub devices: Vec<String>,
     /// The person's MCP servers, whose tools are named `<server>__<tool>`.
@@ -89,7 +98,7 @@ impl Tools {
             Some(r) => Some(r.canonicalize().with_context(|| format!("the folder {} is not there", r.display()))?),
             None => None,
         };
-        Ok(Tools { root, memory, conversation, runner, devices, mcp: Vec::new(), subagents: true })
+        Ok(Tools { root, memory, conversation, runner, renderer: None, devices, mcp: Vec::new(), subagents: true })
     }
 
     /// The tools this conversation offers the model.
@@ -245,7 +254,7 @@ impl Tools {
                 Ok(format!("Exit code {code}.\n{out}"))
             }
             "fetch_url" => {
-                let page = fetch(&need("url")?).await?;
+                let page = fetch(&need("url")?, self.renderer.as_ref()).await?;
                 Ok(match s("focus").filter(|f| !f.trim().is_empty()) {
                     Some(f) => passages(&page, &f),
                     None => page,
@@ -363,7 +372,7 @@ impl Tools {
         }
         let mut hits = Vec::new();
         for entry in ignore::WalkBuilder::new(&start).build().flatten() {
-            if !entry.file_type().is_some_and(|t| t.is_file()) || entry.metadata().map_or(true, |m| m.len() > FETCH_BYTES as u64) {
+            if !entry.file_type().is_some_and(|t| t.is_file()) || entry.metadata().map_or(true, |m| m.len() > FILE_BYTES) {
                 continue;
             }
             let Ok(bytes) = std::fs::read(entry.path()) else { continue };
@@ -407,13 +416,11 @@ fn numbered(text: &str, name: &str, offset: usize, limit: usize) -> String {
     out
 }
 
-/// The passages of a page that match `focus` best (BM25 over blocks of lines), in page
-/// order. A small model given a whole page answers from its first lines, which on most
-/// sites are menus and lists; given these, it answers from what the question is about.
-fn passages(page: &str, focus: &str) -> String {
+/// `text` in blocks of whole lines, of about [`PASSAGE_CHARS`] characters.
+fn blocks(text: &str) -> Vec<String> {
     let mut blocks: Vec<String> = Vec::new();
     let mut block = String::new();
-    for line in page.lines().map(str::trim).filter(|l| !l.is_empty()) {
+    for line in text.lines().map(str::trim).filter(|l| !l.is_empty()) {
         if !block.is_empty() && block.len() + line.len() > PASSAGE_CHARS {
             blocks.push(std::mem::take(&mut block));
         }
@@ -423,6 +430,21 @@ fn passages(page: &str, focus: &str) -> String {
     if !block.is_empty() {
         blocks.push(block);
     }
+    blocks
+}
+
+/// The part of `text` that matches `focus` best: a search result's snippet.
+pub(super) fn best_passage(text: &str, focus: &str) -> String {
+    let mut blocks = blocks(text);
+    let docs: Vec<Vec<String>> = blocks.iter().map(|b| super::memory::words(b)).collect();
+    let best = super::memory::bm25(&super::memory::words(focus), &docs, 1).first().copied().unwrap_or(0);
+    if blocks.is_empty() { String::new() } else { super::format::clip(blocks.swap_remove(best).trim(), PASSAGE_CHARS) }
+}
+
+/// The passages of a page that match `focus` best (BM25 over its blocks), in page order. A small model given a whole page answers from its first lines, which on most
+/// sites are menus and lists; given these, it answers from what the question is about.
+fn passages(page: &str, focus: &str) -> String {
+    let blocks = blocks(page);
     if blocks.len() <= PASSAGES {
         return page.to_string();
     }
@@ -436,17 +458,41 @@ fn passages(page: &str, focus: &str) -> String {
     format!("{title}\n[The {} passages of this page about \"{}\", in page order]\n\n{}", best.len(), focus.trim(), best.iter().map(|&i| blocks[i].trim()).collect::<Vec<_>>().join("\n…\n"))
 }
 
-/// A web page as text: https only, at most 1 MB read.
-async fn fetch(url: &str) -> Result<String> {
+/// A web page as text: https and the public internet only. A page that needs its scripts,
+/// or answers only browsers, is opened in the app's browser engine when there is one.
+async fn fetch(url: &str, renderer: Option<&Renderer>) -> Result<String> {
     let parsed = reqwest::Url::parse(url.trim()).context("not a web address")?;
-    download(parsed).await
+    check_url(&parsed)?;
+    let plain = download(parsed.clone()).await;
+    match renderer {
+        Some(render) if wants_browser(&plain) => fuller(plain, render(parsed).await),
+        _ => plain,
+    }
+}
+
+/// Whether a browser may get more of a page than `plain` has: it is nearly empty, or the
+/// site answered with an error. A site that cannot be reached is no different in one.
+fn wants_browser(plain: &Result<String>) -> bool {
+    match plain {
+        Ok(text) => text.len() < THIN_PAGE,
+        Err(e) => !e.downcast_ref::<reqwest::Error>().is_some_and(reqwest::Error::is_connect),
+    }
+}
+
+/// The browser's text if it says more. Little text after an error is a bot check or an
+/// error page: the error itself says more.
+fn fuller(plain: Result<String>, rendered: Result<String>) -> Result<String> {
+    match rendered {
+        Ok(text) if text.len() > plain.as_ref().map_or(THIN_PAGE, String::len) => Ok(text),
+        _ => plain,
+    }
 }
 
 /// Whether an address is on the public internet. Everything else (this computer, the home
 /// network, link-local, carrier NAT, multicast, reserved and documentation ranges, and
 /// IPv6 forms that carry such an IPv4 address) is refused: a page could otherwise tell
 /// the model to probe the router or a device on the person's network.
-fn is_public(ip: std::net::IpAddr) -> bool {
+pub(super) fn is_public(ip: std::net::IpAddr) -> bool {
     use std::net::{IpAddr, Ipv4Addr};
     let v4 = |a: Ipv4Addr| {
         let [x, y, z, _] = a.octets();
@@ -484,16 +530,18 @@ fn is_public(ip: std::net::IpAddr) -> bool {
 }
 
 /// An address the agent may read: https, and a host that is not a literal address off the
-/// public internet. Names are checked when they resolve ([`PublicOnly`]), so a name
+/// public internet, `localhost` or a `.local` name. Names are checked when they resolve ([`PublicOnly`]), so a name
 /// pointing home is refused too, at connection time, with no gap to swap the answer.
-fn check_url(url: &reqwest::Url) -> Result<()> {
+pub fn check_url(url: &reqwest::Url) -> Result<()> {
     if url.scheme() != "https" {
         bail!("only https addresses");
     }
     // The URL parser already turns forms like 2130706433 or 0x7f.1 into 127.0.0.1.
     let host = url.host_str().context("the address has no host")?;
     let literal = host.trim_start_matches('[').trim_end_matches(']').parse::<std::net::IpAddr>().ok();
-    if literal.is_some_and(|ip| !is_public(ip)) {
+    let name = host.trim_end_matches('.');
+    let local = ["localhost", "local"].iter().any(|n| name == *n || name.strip_suffix(n).is_some_and(|rest| rest.ends_with('.')));
+    if local || literal.is_some_and(|ip| !is_public(ip)) {
         bail!("{} is not on the public internet; the agent reads only public pages", url.host_str().unwrap_or_default());
     }
     Ok(())
@@ -518,29 +566,24 @@ impl reqwest::dns::Resolve for PublicOnly {
     }
 }
 
-/// Bing's RSS results, news and web at once: no account or key, and plain XML. Web
-/// results alone answer "today's news" with encyclopedia pages, and a model then searches
-/// again and again. DuckDuckGo's keyless page puts automated clients behind a bot check,
-/// which the agent must not try to pass.
+/// The web's results for `query`, from the search services of [`super::web`], else Bing's
+/// news feed. Bing's web feed is not used: it answers programs with unrelated pages.
 async fn web_search(query: &str) -> Result<String> {
-    let rss = |path: &str| {
-        let mut url = reqwest::Url::parse("https://www.bing.com/").expect("a fixed address").join(path).expect("a fixed path");
-        url.query_pairs_mut().append_pair("q", query.trim()).append_pair("format", "rss");
-        download(url)
-    };
-    let (news, web) = tokio::join!(rss("news/search"), rss("search"));
-    if let (Err(e), Err(_)) = (&news, &web) {
-        bail!("the search did not answer: {e:#}");
-    }
-    let news = news.map(|x| search_results(&x, query, NEWS_RESULTS, true)).unwrap_or_default();
-    let web = web.map(|x| search_results(&x, query, WEB_RESULTS, false)).unwrap_or_default();
-    let mut out = Vec::new();
-    for (head, items) in [("News", news), ("Web", web)] {
-        if !items.is_empty() {
-            out.push(format!("{head}:\n{}", items.join("\n")));
+    let query = query.trim();
+    let hosted = super::web::search(query).await;
+    if let Ok(found) = &hosted {
+        if !found.is_empty() {
+            return Ok(format!("Web:\n{}", found.join("\n")));
         }
     }
-    Ok(if out.is_empty() { format!("No results mention \"{}\". Say the search found nothing on it; do not guess.", query.trim()) } else { out.join("\n\n") })
+    let mut url = reqwest::Url::parse("https://www.bing.com/news/search").expect("a fixed address");
+    url.query_pairs_mut().append_pair("q", query).append_pair("format", "rss");
+    let news = download(url).await.map(|x| search_results(&x, query, NEWS_RESULTS, true));
+    match (hosted, news) {
+        (_, Ok(news)) if !news.is_empty() => Ok(format!("News:\n{}", news.join("\n"))),
+        (Err(e), _) => bail!("the search did not answer: {e:#}"),
+        _ => Ok(format!("No results mention \"{query}\". Say the search found nothing on it; do not guess.")),
+    }
 }
 
 /// The items of an RSS search page that mention the query: title (with its date, for
@@ -583,7 +626,7 @@ fn search_results(xml: &str, query: &str, max: usize, dated: bool) -> Vec<String
         .collect()
 }
 
-/// A page's text, HTML reduced to its words, at most [`FETCH_BYTES`] of it.
+/// A page's text, HTML reduced to its words, at most [`PAGE_BYTES`] of it.
 async fn download(parsed: reqwest::Url) -> Result<String> {
     check_url(&parsed)?;
     let client = reqwest::Client::builder()
@@ -606,13 +649,13 @@ async fn download(parsed: reqwest::Url) -> Result<String> {
     let mut body = Vec::new();
     while let Some(chunk) = resp.chunk().await? {
         body.extend_from_slice(&chunk);
-        if body.len() >= FETCH_BYTES {
-            body.truncate(FETCH_BYTES);
+        if body.len() >= PAGE_BYTES {
+            body.truncate(PAGE_BYTES);
             break;
         }
     }
     let text = String::from_utf8_lossy(&body);
-    let text = if html { html_text(main_part(&text)) } else { text.into_owned() };
+    let text = if html { page_text(&text) } else { text.into_owned() };
     if !status.is_success() {
         bail!("the page answered {status}: {}", super::format::clip(&text, 300));
     }
@@ -658,6 +701,13 @@ fn main_part(html: &str) -> &str {
         }
     }
     html
+}
+
+/// A page's text: its main part, unless that is only a card in a bigger page (a related
+/// story, a review marked up as an article).
+fn page_text(html: &str) -> String {
+    let (main, whole) = (html_text(main_part(html)), html_text(html));
+    if main.len() * 4 < whole.len() { whole } else { main }
 }
 
 /// The readable text of a page: no scripts, styles or tags, whitespace collapsed.
@@ -754,10 +804,10 @@ mod tests {
         let t = Tools::new(Some(dir.path()), Memory::at(dir.path()), "c".into(), Some(runner), vec!["This computer".into(), "mini".into()]).unwrap();
         assert_eq!(t.call("run", &json!({"command": "cargo test --lib", "device": "mini"})).await.unwrap(), "Exit code 3.\n[\"cargo\", \"test\", \"--lib\"] on Some(\"mini\")");
         assert!(t.call("run", &json!({"command": "ls", "device": "elsewhere"})).await.is_err());
-        assert!(fetch("http://example.com").await.unwrap_err().to_string().contains("only https"));
+        assert!(fetch("http://example.com", None).await.unwrap_err().to_string().contains("only https"));
         // Nothing on this computer or the home network, by address or by name.
-        for url in ["https://127.0.0.1/", "https://192.168.1.1/admin", "https://10.0.0.8/", "https://[::1]/", "https://[::ffff:192.168.0.1]/", "https://2130706433/", "https://169.254.169.254/latest/meta-data", "https://localhost:8080/"] {
-            let e = format!("{:#}", fetch(url).await.unwrap_err());
+        for url in ["https://127.0.0.1/", "https://192.168.1.1/admin", "https://10.0.0.8/", "https://[::1]/", "https://[::ffff:192.168.0.1]/", "https://2130706433/", "https://169.254.169.254/latest/meta-data", "https://localhost:8080/", "https://a.localhost./", "https://printer.local/"] {
+            let e = format!("{:#}", fetch(url, None).await.unwrap_err());
             assert!(e.contains("not on the public internet"), "{url}: {e}");
         }
         assert_eq!(t.risk("run"), Risk::Run);
@@ -811,8 +861,33 @@ mod tests {
         assert!(search_results(xml, "colima", 5, false).is_empty());
     }
 
+    #[tokio::test]
+    async fn a_page_off_the_public_internet_is_never_opened_in_the_browser() {
+        let opened = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let o = opened.clone();
+        let r: Renderer = Arc::new(move |_| {
+            o.store(true, std::sync::atomic::Ordering::SeqCst);
+            Box::pin(async { Ok("x".repeat(1000)) })
+        });
+        for url in ["http://example.com", "https://127.0.0.1/", "https://192.168.1.1/admin", "file:///etc/passwd"] {
+            assert!(fetch(url, Some(&r)).await.is_err());
+        }
+        assert!(!opened.load(std::sync::atomic::Ordering::SeqCst));
+        // An empty shell or a refusal is opened in the browser, whose text is used if it says more.
+        let refused = || Err(anyhow::anyhow!("the page answered 403 Forbidden"));
+        assert!(wants_browser(&Ok("Loading…".into())) && wants_browser(&refused()) && !wants_browser(&Ok("x".repeat(THIN_PAGE))));
+        assert_eq!(fuller(refused(), Ok("x".repeat(1000))).unwrap().len(), 1000);
+        assert!(fuller(refused(), Ok("Checking your browser".into())).unwrap_err().to_string().contains("403"));
+        assert_eq!(fuller(Ok("Loading…".into()), Ok("The page".repeat(3))).unwrap(), "The page".repeat(3));
+        assert_eq!(fuller(Ok("Short page".into()), Err(anyhow::anyhow!("no window"))).unwrap(), "Short page");
+    }
+
     #[test]
     fn pages_become_text() {
+        // A small article in a bigger page is not the page.
+        let page = format!("<article><p>Related</p></article><div>{}</div>", "The page itself. ".repeat(20));
+        assert!(page_text(&page).contains("The page itself."));
+        assert_eq!(page_text("<nav>menu</nav><article><p>A story of some length</p></article>"), "A story of some length");
         assert_eq!(html_text("A &#8211; B &#x2014; C &#oops; &amp;#38;"), "A – B — C &#oops; &#38;");
         assert_eq!(main_part("<nav>menu</nav><article><p>Story</p></article><footer>x</footer>"), "<article><p>Story</p></article>");
         let t = html_text("<html><head><style>p{}</style><script>var x = '<p>';</script></head><body><h1>Title</h1><p>One &amp; two</p><div>three</div></body></html>");

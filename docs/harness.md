@@ -132,8 +132,7 @@ Not built yet, in the order they would pay off:
    test.
 4. **A mid-turn fallback.** The model server is used when no mesh model runs; a mesh
    failure mid-turn still ends the turn.
-5. **Browsing pages that need scripts** (a hidden web view), a folder index for ranked
-   search, and embedding recall.
+5. **A folder index** for ranked search, and embedding recall.
 
 ## 3. Data
 
@@ -252,8 +251,17 @@ and MCP tools share it.
   demand, so the prompt stays small and cached.
 - **Sub-agents**: a `task(goal, tools)` tool runs a child `Agent` with its own context, a
   subset of tools and a share of the budget; only its final answer returns to the parent.
-- **Browser**: `fetch_url` reads static pages. Pages that need scripts get a hidden
-  Tauri web view later (Phase 3), never the person's own browser profile.
+- **Search** (`agent/web.rs`): Parallel's keyless MCP server, then Exa's, then Bing's news
+  feed; each result with its date and the one passage about the query. On 20 questions
+  with known answers (2026-12-23) the results held the answer 20 times with Parallel, 18
+  with Exa (which limited the rate) and 5 with Bing's web feed, used until then: it now
+  answers programs with unrelated pages. Free limits are unpublished.
+- **Browser** (`bc-desktop/src/reader.rs`): `fetch_url` downloads a page first, and opens
+  it in a hidden web view (WebKit or WebView2, a private session, never the person's own
+  browser profile) when it comes back nearly empty or refused. On 30 pages with one known
+  fact each, the fact was in the text of 21 pages before and 30 after; the 8 passages the
+  model is given (6 before) held it for 16 before and 27 after. Without the app (`bc agent
+  eval`) and on macOS before 14, pages are only downloaded.
 
 ### 5.5 Context manager
 
@@ -283,7 +291,7 @@ and MCP tools share it.
 | Threat | Path | Mitigation |
 |---|---|---|
 | Prompt injection from a page or file | Fetched text tells the model to run, write or send something | Anything but reading asks the person (Allow / Always / Deny); results stay in `<tool_response>` turns; harness-side calls come only from the person's own words, never from tool output |
-| SSRF into the home network | `fetch_url("https://192.168.1.1/…")` from injected text | Literal addresses checked before the request; names resolved only to public addresses (`PublicOnly`, so no gap between check and connect); every redirect checked again; https only (built, Phase 0) |
+| SSRF into the home network | `fetch_url("https://192.168.1.1/…")` from injected text | Literal addresses checked before the request; names resolved only to public addresses (`PublicOnly`, so no gap between check and connect); every redirect checked again; https only (built, Phase 0). A page open in the web view has only `public_proxy` to go out through, which resolves and checks names the same way; WebKit skips any proxy for this computer's own addresses, so on a Mac a content rule also blocks addresses given as numbers, `localhost` and `.local` (`RULES`) |
 | Data leaving through search | Injected text makes the model search with private file contents | `web_search` is Net risk when the model calls it, so it asks; the harness's own searches use only the person's message |
 | Sandbox escape | `run` with a hostile command | Seatbelt or AppContainer per job, workspace deleted after, the real folder never mounted (built) |
 | Folder escape | `..`, absolute paths, symlinks | `Tools::resolve` canonicalizes and refuses (built, tested) |
@@ -318,4 +326,6 @@ next.
 - **TypeScript and Python SDKs, YAML workflows**: the OpenAI-compatible endpoint is the
   integration surface; agent tools such as opencode and Aider already speak it.
 - **Anti-bot and proxy management for browsing**: the agent never tries to pass bot
-  checks (the reason `web_search` uses Bing's RSS and not DuckDuckGo's page).
+  checks (the reason `web_search` asks services meant for programs and not DuckDuckGo's
+  page). The page reader is the system's own web engine and does not disguise itself; a
+  page that answers it with a check is reported as refused.

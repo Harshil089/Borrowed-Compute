@@ -147,11 +147,16 @@ impl McpServer {
         Ok(Arc::new(server))
     }
 
+    /// A server on the web that answers calls as they come, with no handshake or listing.
+    pub fn hosted(name: &str, url: &str) -> McpServer {
+        let link = Link::Http { url: url.into(), headers: BTreeMap::new(), client: reqwest::Client::new(), session: Default::default() };
+        McpServer { name: name.into(), read_only: true, tools: Vec::new(), link, next: AtomicU64::new(1) }
+    }
+
     /// A server that is not there, with these tools, for tests of what lists them.
     #[cfg(test)]
     pub fn fake(name: &str, read_only: bool, tools: Vec<ToolSpec>) -> Arc<McpServer> {
-        let link = Link::Http { url: String::new(), headers: BTreeMap::new(), client: reqwest::Client::new(), session: Default::default() };
-        Arc::new(McpServer { name: name.into(), read_only, tools, link, next: AtomicU64::new(1) })
+        Arc::new(McpServer { read_only, tools, ..McpServer::hosted(name, "") })
     }
 
     /// Calls one of its tools by its own name (without the server's prefix).

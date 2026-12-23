@@ -12,6 +12,7 @@ mod lend;
 mod logs;
 mod agent;
 mod mesh;
+mod reader;
 #[cfg(target_os = "macos")]
 mod quit_guard;
 
@@ -1019,12 +1020,21 @@ fn stays_in_background(app: &AppHandle) -> bool {
     lend.run_in_background.load(Ordering::Relaxed) && !lend.quitting.load(Ordering::Relaxed)
 }
 
+/// The app's configuration and window files, which may be built in only once.
+fn context() -> tauri::Context {
+    tauri::generate_context!()
+}
+
 fn main() {
     // This program also runs as a relay inside a job's AppContainer and as the elevated
     // one-time setup on Windows.
     #[cfg(windows)]
     if let Some(code) = bc_agent::sandbox_windows::helper_main() {
         std::process::exit(code);
+    }
+    let mut args = std::env::args().skip(1);
+    if args.next().as_deref() == Some("--bc-read") {
+        return reader::read_and_print(args.collect());
     }
     // Keys and the session token belong in the OS keychain, not in files.
     bc_net::use_keychain();
@@ -1175,7 +1185,7 @@ fn main() {
             lend::get_settings,
             lend::set_run_in_background
         ])
-        .build(tauri::generate_context!())
+        .build(context())
         .expect("error while building Borrowed Compute")
         .run(|app, event| match event {
             RunEvent::ExitRequested { api, .. } if stays_in_background(app) => {

@@ -193,6 +193,7 @@ pub async fn agent_send(app: AppHandle, state: State<'_, AppState>, mesh: State<
     let folder = chat.conv.folder.clone().map(std::path::PathBuf::from);
     let mut tools = Tools::new(folder.as_deref(), mem.clone(), conversation.clone(), Some(runner(&state)), devices).map_err(err_chain)?;
     tools.mcp = mcp_servers(&state, &agent).await;
+    tools.renderer = crate::reader::renderer(app.clone());
     let stop = Arc::new(AtomicBool::new(false));
     agent.stops.lock().unwrap().insert(conversation.clone(), stop.clone());
     let (events_app, conv) = (app.clone(), conversation.clone());
