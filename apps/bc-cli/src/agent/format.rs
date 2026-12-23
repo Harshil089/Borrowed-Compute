@@ -163,8 +163,22 @@ pub fn parse(raw: &str) -> Reply {
             return reply;
         }
     }
+    // A small model can name the tag after the tool: <web_search> {"query": "…"} </web_search>.
+    if let Some(call) = reply.calls.is_empty().then(|| named_tag(text)).flatten() {
+        reply.calls.push(Ok(call));
+        return reply;
+    }
     reply.text = text.to_string();
     reply
+}
+
+/// An answer that is only `<tool> {arguments} </tool>`.
+fn named_tag(text: &str) -> Option<Call> {
+    let (name, rest) = text.strip_prefix('<')?.split_once('>')?;
+    let body = rest.trim_end().strip_suffix(&format!("</{name}>"))?;
+    let arguments: Value = serde_json::from_str(body.trim()).ok()?;
+    let word = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    (word && arguments.is_object()).then(|| Call { name: name.to_string(), arguments })
 }
 
 fn read_call(inner: &str) -> Result<Call, String> {
@@ -236,6 +250,14 @@ pub fn head_tail(s: &str, max: usize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tag_named_after_the_tool_is_a_call() {
+        let r = parse("<web_search>\n{\"query\": \"linux kernel\"}\n</web_search>");
+        assert_eq!((r.text.as_str(), r.calls), ("", vec![Ok(Call { name: "web_search".into(), arguments: json!({ "query": "linux kernel" }) })]));
+        // Not when it is part of an answer, or not a call's arguments.
+        assert!(parse("Use <b>{\"a\": 1}</b> here").calls.is_empty() && parse("<b>bold</b>").calls.is_empty());
+    }
 
     #[test]
     fn reads_hermes_calls_and_the_text_around_them() {

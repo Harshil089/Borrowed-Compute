@@ -22,6 +22,8 @@ pub enum Problem {
     Ungrounded(Vec<String>),
     /// "No results" when this turn's search found some.
     FalseNothing,
+    /// Describes someone no search result of this turn has.
+    Unfound(String),
     /// Nearly the answer before it, word for word.
     Echo,
     /// "I don't know who that is" with web tools at hand and no search made, in a mode
@@ -56,6 +58,7 @@ impl Problem {
             Problem::Unbacked(_) => "claims a call that was not made",
             Problem::Ungrounded(_) => "numbers in no result",
             Problem::FalseNothing => "says nothing was found",
+            Problem::Unfound(_) => "describes someone the search did not find",
             Problem::Echo => "repeats the last answer",
             Problem::Unknown => "does not know",
         }
@@ -73,6 +76,7 @@ impl Problem {
                 n.join(", ")
             ),
             Problem::FalseNothing => "The search did return results (above). Answer from them, or say what in them does not fit.".into(),
+            Problem::Unfound(who) => format!("No result has anyone called \"{who}\". Say that the search did not find them, and describe nobody."),
             Problem::Echo => "Reply to the person's latest message itself, not with what you said before.".into(),
             Problem::Unknown => "Answer from the results above, and say plainly what they do not show.".into(),
         }
@@ -110,6 +114,12 @@ const CLAIMS_SEARCH: &[&str] = &["i searched", "i have searched", "i've searched
 const CLAIMS_READ: &[&str] = &["i read the file", "i've read the file", "i have read the file", "after reading the file"];
 const NOTHING: &[&str] = &["no results", "found no results", "search found nothing", "returned nothing", "couldn't find any results", "could not find any results"];
 
+/// How an answer owns up that something was not found.
+const ADMITS: &[&str] = &[
+    "not find", "n't find", "not found", "no result", "no information", "no mention", "not mention", "n't mention", "none of", "nothing about", "no one", "nobody", "not show", "n't show",
+    "not appear", "n't appear", "no specific", "not provide", "not contain", "not available", "unable to", "don't have", "do not have",
+];
+
 /// The first problem with `answer`, if any.
 pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
     let text = answer.trim();
@@ -137,6 +147,13 @@ pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
     let found = r.calls.iter().any(|(n, out)| n == "web_search" && (out.starts_with("News:") || out.starts_with("Web:")));
     if found && has(NOTHING) {
         return Some(Problem::FalseNothing);
+    }
+    if r.called("web_search") && super::route::asks_who(r.question.split(['.', '?', '!', ',']).next().unwrap_or("")) && !has(ADMITS) {
+        let results: Vec<&str> = r.calls.iter().map(|c| c.1.as_str()).collect();
+        // Only the person asked for; a place or a company missing is no reason to doubt.
+        if let Some(who) = super::route::missing(r.question, &results.join("\n")).into_iter().next().filter(|w| w.contains(' ')) {
+            return Some(Problem::Unfound(who));
+        }
     }
     if !r.calls.is_empty() {
         let unseen = ungrounded(text, r);
