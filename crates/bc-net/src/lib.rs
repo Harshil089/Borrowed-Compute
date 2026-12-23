@@ -130,7 +130,7 @@ pub use bc_secrets::use_keychain;
 /// (see [`use_keychain`]) the key lives there; `path` names its entry and is where an
 /// older key file is migrated from.
 pub fn load_or_create_key(path: &std::path::Path) -> Result<SecretKey> {
-    if let Some(bytes) = bc_secrets::read(path) {
+    if let Some(bytes) = bc_secrets::read(path)? {
         let bytes: [u8; 32] = bytes
             .try_into()
             .map_err(|_| anyhow::anyhow!("{} is not a 32-byte key", path.display()))?;

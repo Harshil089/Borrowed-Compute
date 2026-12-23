@@ -3,14 +3,17 @@
 //! The apps and CLIs call [`use_keychain`] at startup, which puts secrets in the OS
 //! keychain (macOS Keychain, Windows Credential Manager) instead of files. A secret
 //! still in its old file moves into the keychain on first read and the file is deleted.
-//! When the keychain cannot be used (no keychain, access refused), secrets stay in
-//! files readable only by their owner, so a device never gets locked out.
+//! With no keychain to use, secrets stay in files readable only by their owner. When the
+//! keychain holds a secret but access to it is refused, reading it is an error: taking it
+//! for missing would make a new device key and lose this device's pairings.
 //!
 //! Libraries and tests leave the keychain off and use files only, so test runs never
 //! touch the developer's real keychain.
 
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
 
 use anyhow::{Context, Result};
 
@@ -34,39 +37,81 @@ fn entry(path: &Path) -> Option<keyring::Entry> {
     keyring::Entry::new(SERVICE, &path.to_string_lossy()).ok()
 }
 
+/// Secrets this program already read from the keychain; `None` is one it was refused.
+/// macOS asks for the login password on every read by a build it has not been told to
+/// trust, and each update is a new build to it, so a secret is asked for once a launch.
+static KNOWN: Mutex<BTreeMap<PathBuf, Option<Vec<u8>>>> = Mutex::new(BTreeMap::new());
+
+/// Windows never asks, and there the app shares its home with `bc`: it reads the store
+/// each time, so a sign-in or sign-out in one shows in the other.
+const REMEMBER: bool = cfg!(target_os = "macos");
+
 /// Reads the secret stored for `path`, moving it from the file into the keychain when
-/// the keychain is on.
-pub fn read(path: &Path) -> Option<Vec<u8>> {
-    if let Some(entry) = entry(path) {
-        if let Ok(secret) = entry.get_secret() {
-            return Some(secret);
+/// the keychain is on. `None` means there is none; an error means there is one that could
+/// not be read, so the caller must not replace it.
+pub fn read(path: &Path) -> Result<Option<Vec<u8>>> {
+    let Some(entry) = entry(path) else { return Ok(std::fs::read(path).ok()) };
+    // Held while the keychain asks, so reads at the same moment wait for one answer.
+    let mut known = KNOWN.lock().unwrap();
+    let secret = match known.get(path) {
+        Some(secret) => secret.clone(),
+        None => {
+            let secret = match entry.get_secret() {
+                Ok(secret) => Some(secret),
+                Err(e @ keyring::Error::PlatformFailure(_)) => {
+                    eprintln!("the keychain did not give {}: {e}", path.display());
+                    std::fs::read(path).ok()
+                }
+                // Not in the keychain, or no keychain at all.
+                Err(_) => match from_file(&entry, path) {
+                    Some(secret) => Some(secret),
+                    None => return Ok(None),
+                },
+            };
+            if REMEMBER {
+                known.insert(path.to_path_buf(), secret.clone());
+            }
+            secret
         }
-        let from_file = std::fs::read(path).ok()?;
-        // Delete the file only once the keychain has a verified copy.
-        if entry.set_secret(&from_file).is_ok() && entry.get_secret().ok().as_deref() == Some(&from_file[..]) {
-            let _ = std::fs::remove_file(path);
-        }
-        return Some(from_file);
+    };
+    secret.map(Some).with_context(|| {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        format!("the keychain did not give Borrowed Compute access to its {name}; quit, open it again and choose Always Allow")
+    })
+}
+
+/// The secret in its old file, moved into the keychain when that works.
+fn from_file(entry: &keyring::Entry, path: &Path) -> Option<Vec<u8>> {
+    let secret = std::fs::read(path).ok()?;
+    // Delete the file only once the keychain has a verified copy.
+    if entry.set_secret(&secret).is_ok() && entry.get_secret().ok().as_deref() == Some(&secret[..]) {
+        let _ = std::fs::remove_file(path);
     }
-    std::fs::read(path).ok()
+    Some(secret)
 }
 
 /// Stores `secret` for `path`: in the keychain when it is on and works, else in an
 /// owner-only file.
 pub fn write(path: &Path, secret: &[u8]) -> Result<()> {
-    if let Some(entry) = entry(path) {
-        if entry.set_secret(secret).is_ok() {
-            let _ = std::fs::remove_file(path);
-            return Ok(());
-        }
+    let Some(entry) = entry(path) else { return write_file(path, secret) };
+    let mut known = KNOWN.lock().unwrap();
+    if entry.set_secret(secret).is_ok() {
+        let _ = std::fs::remove_file(path);
+    } else {
+        write_file(path, secret)?;
     }
-    write_file(path, secret)
+    if REMEMBER {
+        known.insert(path.to_path_buf(), Some(secret.to_vec()));
+    }
+    Ok(())
 }
 
 /// Removes the secret for `path` from both the keychain and the file.
 pub fn delete(path: &Path) {
     if let Some(entry) = entry(path) {
+        let mut known = KNOWN.lock().unwrap();
         let _ = entry.delete_credential();
+        known.remove(path);
     }
     let _ = std::fs::remove_file(path);
 }
@@ -92,9 +137,9 @@ mod tests {
     fn files_without_keychain() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("nested").join("session");
-        assert_eq!(read(&path), None);
+        assert_eq!(read(&path).unwrap(), None);
         write(&path, b"bcs_123").unwrap();
-        assert_eq!(read(&path).as_deref(), Some(&b"bcs_123"[..]));
+        assert_eq!(read(&path).unwrap().as_deref(), Some(&b"bcs_123"[..]));
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -102,6 +147,6 @@ mod tests {
             assert_eq!(mode, 0o600, "owner-only file");
         }
         delete(&path);
-        assert_eq!(read(&path), None);
+        assert_eq!(read(&path).unwrap(), None);
     }
 }

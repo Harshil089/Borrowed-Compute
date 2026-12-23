@@ -324,6 +324,8 @@ pub fn save_session(home: &Path, token: &str) -> Result<()> {
 
 pub fn load_session(home: &Path) -> Option<String> {
     bc_secrets::read(&session_path(home))
+        .ok()
+        .flatten()
         .and_then(|b| String::from_utf8(b).ok())
         .map(|t| t.trim().to_string())
         .filter(|t| !t.is_empty())
