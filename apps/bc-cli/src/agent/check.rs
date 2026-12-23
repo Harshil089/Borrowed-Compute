@@ -169,12 +169,15 @@ pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
 
 /// Numbers that look like facts (four digits and more, or with a decimal point or digit
 /// grouping) in the answer that neither the results nor the question contain. Years are
-/// left out: an answer may say the date.
+/// left out: an answer may say the date. So is code: its numbers are not said to be found,
+/// and a long program was otherwise written three times over.
 fn ungrounded(answer: &str, r: &Receipts) -> Vec<String> {
     let norm = |s: &str| s.replace(',', "");
     let evidence: String = r.calls.iter().map(|(_, out)| norm(out)).chain([norm(r.question)]).collect::<Vec<_>>().join("\n");
     let mut out: Vec<String> = Vec::new();
-    for raw in answer.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')) {
+    // Outside the ``` fences, the last of which may be missing.
+    let prose: String = answer.split("```").step_by(2).collect::<Vec<_>>().join("\n");
+    for raw in prose.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')) {
         let n = raw.trim_matches(|c: char| c == '.' || c == ',');
         let digits = n.chars().filter(char::is_ascii_digit).count();
         if digits == 0 {
@@ -238,6 +241,11 @@ mod tests {
         assert_eq!(check("Bitcoin is $60,212.50, up 1.2% (as of 2026).", &r), None);
         assert_eq!(check("Bitcoin is $61,900 today.", &r), Some(Problem::Ungrounded(vec!["61,900".into()])));
         assert_eq!(check("The search returned no results for that.", &r), Some(Problem::FalseNothing));
+        // Numbers in code are not facts, whether or not the code was finished.
+        let code = "Save this:\n```js\nconst speed = 0.75, width = 1280;\n```\nIt draws a car.";
+        assert_eq!(check(code, &r), None);
+        assert_eq!(check(code.split("\n```\n").next().unwrap(), &r), None);
+        assert_eq!(check(&format!("{code} Bitcoin is $61,900."), &r), Some(Problem::Ungrounded(vec!["61,900".into()])));
         // A turn with no results is not held to them.
         assert_eq!(check("17 * 23 is 391, and 2^12 is 4096.", &receipts(&[], "")), None);
         assert!(Problem::Ungrounded(vec!["61,900".into()]).caveat().contains("61,900"));
