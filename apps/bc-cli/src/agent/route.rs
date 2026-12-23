@@ -126,7 +126,8 @@ pub fn finds(text: &str) -> Option<String> {
 /// only when one line has the whole name: a page about an Arvin and another about a Tolbeck
 /// say nothing of an Arvin Tolbeck. Other names are looked for word by word.
 pub fn missing(question: &str, results: &str) -> Vec<String> {
-    let results = results.to_lowercase();
+    // The harness's own lines repeat the question's words, and are no evidence of them.
+    let results: String = results.lines().filter(|l| !l.contains("of this page about \"") && !l.starts_with("No results")).flat_map(|l| [l, "\n"]).collect::<String>().to_lowercase();
     let who = asked_for(question);
     let whole = who.is_empty() || results.lines().any(|l| who.iter().all(|w| l.contains(w.as_str())));
     let mut out: Vec<String> = if whole { Vec::new() } else { vec![who.join(" ")] };
@@ -405,6 +406,8 @@ mod tests {
         assert_eq!(names("What is the weather in Paris?"), ["paris"]);
         let two = "- Joel Tolbeck, actor\n- About Arvin Chahal, swimmer";
         assert_eq!(missing("who is arvin tolbeck", two), ["arvin tolbeck"]);
+        let own = "College\n[The 6 passages of this page about \"arvin tolbeck\", in page order]\n\nJoel Tolbeck";
+        assert_eq!(missing("who is arvin tolbeck", own), ["arvin tolbeck"]);
         assert!(missing("who is Deepak Matai", "- Deepak J Matai named CEO").is_empty());
         assert!(missing("who is the CEO of Apple", "Apple CEO of the year").is_empty());
         assert_eq!(missing("weather in Paris and Zorblatt", "Paris: sunny"), ["zorblatt"]);
