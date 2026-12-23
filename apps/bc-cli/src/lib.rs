@@ -6,6 +6,7 @@ pub mod detect;
 pub mod flows;
 pub mod forward;
 pub mod hf;
+pub mod hf_login;
 pub mod mesh;
 pub mod pack;
 pub mod route;
