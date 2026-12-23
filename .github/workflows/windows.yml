@@ -69,6 +69,28 @@ jobs:
           if (-not $app.HasExited) { throw "the old app is still running" }
           if (-not (Test-Path $exe.FullName)) { throw "the app is missing after the update" }
 
+      # The agent opens web pages in a hidden WebView2. It must read a page its scripts
+      # fill, and no page may reach this computer: a listener here must see nothing.
+      - name: Read web pages in the hidden web view
+        timeout-minutes: 3
+        shell: pwsh
+        run: |
+          $trap = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+          $trap.Start()
+          $port = $trap.LocalEndpoint.Port
+          $control = [Net.Sockets.TcpClient]::new('127.0.0.1', $port)
+          if (-not $trap.Pending()) { throw "the listener does not see connections" }
+          $trap.AcceptTcpClient().Close(); $control.Close()
+          $hostile = 'data:text/html,' + [uri]::EscapeDataString("<body>hostile<iframe src=https://127.0.0.1:$port/></iframe><script>for (const u of ['https://127.0.0.1:$port/', 'https://localhost:$port/', 'http://127.0.0.1:$port/']) fetch(u, {mode: 'no-cors'}).catch(() => 0).finally(() => document.body.append(' tried'))</script>")
+          $app = Start-Process target/release/bc-desktop.exe -PassThru -Wait -RedirectStandardOutput pages.txt -ArgumentList '--bc-read', 'https://quotes.toscrape.com/js/', $hostile
+          $pages = Get-Content pages.txt -Raw
+          Write-Host $pages.Substring(0, [Math]::Min(1500, $pages.Length))
+          # The listener decides, not the page: the proxy's refusal is an answer to it too.
+          if ($trap.Pending()) { throw "a page reached this computer" }
+          if ($app.ExitCode -ne 0 -or $pages -match '(?m)^=== .* failed: ' -or $pages -notmatch 'hostile tried tried tried') { throw "the page reader does not work (exit $($app.ExitCode))" }
+          # The site is not ours: when it is down, say so without failing the build.
+          if ($pages -notmatch 'process of our thinking') { Write-Host "::warning::the page reader got no text from quotes.toscrape.com" }
+
       # The uninstaller must finish even when another program still holds the app's file
       # open, as File Explorer does while it reads the icon; Windows will not close those
       # for the installer, which used to stop with "Failed to kill Borrowed Compute".

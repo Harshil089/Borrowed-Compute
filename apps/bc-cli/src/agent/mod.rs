@@ -21,6 +21,7 @@ pub mod pick;
 pub mod remind;
 pub mod route;
 pub mod tools;
+pub mod web;
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};

@@ -24,7 +24,8 @@ anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 humantime.workspace = true
-tauri = { workspace = true, features = ["tray-icon", "image-png"] }
+futures-util = "0.3"
+tauri = { workspace = true, features = ["tray-icon", "image-png", "macos-proxy"] }
 tauri-plugin-dialog.workspace = true
 tauri-plugin-notification.workspace = true
 tauri-plugin-opener.workspace = true
@@ -38,6 +39,10 @@ libc.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
+# Content rules for the page reader's web view (`reader.rs`); the web view itself uses these.
+block2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSError"] }
+objc2-web-kit = { version = "0.3", default-features = false, features = ["std", "block2", "WKContentRuleList", "WKContentRuleListStore", "WKUserContentController"] }
 
 [dev-dependencies]
 tempfile.workspace = true
