@@ -217,9 +217,29 @@ stages, whatever the tool (`apps/bc-cli/src/agent/`). Each stage follows a publi
 | 4. Verify | `check.rs`, `route::grounds` | A call the message gives no grounds for (a reminder or a note nobody asked for, the clock for a leap year, the web for a haiku or, over past conversations and the folder, at all) is never run or shown; an answer of only those is written again, once told why. Before the person sees an answer, code checks it against this turn's results from the run log: denying tools it has, promising a lookup without making it, claiming a search or a read that did not happen, numbers that appear in no result, saying nothing was found when something was, repeating the last answer, an empty answer. In auto mode an answer that says it does not know, before any search, is a reason to look too. A denied, promised or (in auto mode) unknown lookup is made by the harness; otherwise the model hears the exact problem and answers again, up to twice. Still wrong, the answer is kept with a line saying what is unconfirmed. | Deterministic checks against tool receipts (arXiv 2603.10060), not the model judging itself. A retry with a typed reason (Reflexion, with a concrete signal). |
 | 5. Escalate | `Agent::fallback` | When the answer still fails and a model server is set while a Mesh model answers, the server's model writes the answer from the conversation. | A cascade: small first, big only when needed (FrugalGPT, arXiv 2305.05176). |
 
+**Loops and made-up facts** (2026-12-23, from run logs of real use). Four causes, each with
+its own fix in code:
+
+- *A rejected draft stayed in what the model reads*, to save sending the prompt again. It
+  then copied the draft: one answer came back word for word nine times over three messages.
+  `take_back` removes the draft, and earlier answers that say nearly the same, before the
+  next try. A Qwen3.5 model has a running state that cannot go back, so there a retry sends
+  the whole prompt again.
+- *Nothing watched an answer while it was written*: "write me 100 words" ran to the
+  2,048-token limit on one paragraph. `loops.rs` stops it once most of the last 48 words
+  (240 in code) are 8-word runs written three times before, and keeps the first time round.
+- *A repeated call ended the turn with an error and no answer.* It is now taken back, and
+  the next answer may only use words. The same happens at the step and token limits, and
+  after two steps whose results were all seen before.
+- *The model answered with nothing to go on.* Asked "which port does the server use?" in a
+  folder with subfolders it said 8080 without opening a file. Files are now found by the
+  message's words. A person no single line of the results names is said to be missing, and an
+  answer that describes them anyway is replaced by saying nothing was found: on a page about
+  an Arvin and one about a Tolbeck, the model made "Arvin Tolbeck" an astronaut.
+
 `bc agent eval` measures it: about 50 cases (`docs/agent-evals/cases.json`) across chat,
 follow-ups (`before`), facts, the web, a named site, the folder, past conversations,
-reminders and notes, with `expect_not` for refusals and `max_calls` for loops. Each failure
+reminders and notes, with `expect_not` for refusals and `max_calls` for loops; `loops.json` holds the cases above, and `--answers` prints every answer, since a made-up fact passes a word check. Each failure
 is sorted by kind (format, loop, refusal, ungrounded, wrong tool, wrong answer), and the run
 reports how many answers a check sent back and that then passed.
 

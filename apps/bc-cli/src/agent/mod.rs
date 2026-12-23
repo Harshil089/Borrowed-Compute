@@ -15,6 +15,7 @@ pub mod facts;
 pub mod format;
 pub mod http;
 pub mod log;
+pub mod loops;
 pub mod mcp;
 pub mod memory;
 pub mod pick;
@@ -63,7 +64,8 @@ fn answer_room(context: usize) -> usize {
 pub trait Brain: Send + Sync {
     fn tokenizer(&self) -> &Tokenizer;
     fn context(&self) -> usize;
-    fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>>;
+    /// Writes the next answer. With `calls` off it may not call a tool: words only.
+    fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>>;
     /// The one token the model writes next, held to ids in `[range[0], range[1])`.
     fn choose<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>>;
 }
@@ -77,11 +79,14 @@ impl Brain for Llm {
         self.cfg.context
     }
 
-    fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
+    fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
         // Sampled as Qwen advises for chat without thinking: greedy decoding lets a small
         // model repeat its last answer word for word. It costs speculative decoding, which
         // checks guesses only against greedy picks.
-        Box::pin(self.generate_cached(cache, ids, max, bc_infer::Sampling { seed: rand::random(), ..ANSWER_SAMPLING }, on_text))
+        // Qwen's vocabularies put `<tool_call>` after every token an answer needs, so words
+        // only is the range before it. Elsewhere a call is still possible, and dropped.
+        let allow = self.tokenizer.token_id("<tool_call>").filter(|&id| !calls && self.tokenizer.stops().iter().all(|&s| s < id)).map(|id| [0, id]);
+        Box::pin(self.generate_cached(cache, ids, max, bc_infer::Sampling { seed: rand::random(), allow, ..ANSWER_SAMPLING }, on_text))
     }
 
     fn choose<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>> {
@@ -136,6 +141,18 @@ fn recitation(question: &str) -> String {
     )
 }
 
+/// The names in the question that none of the results mentions, said to the model: a small
+/// one otherwise describes them from nothing, or gives the facts of whoever was found.
+fn not_found(question: &str, results: &str) -> String {
+    let missing: Vec<String> = route::missing(question, results).into_iter().map(|n| format!("\"{n}\"")).collect();
+    if missing.is_empty() {
+        return String::new();
+    }
+    format!("\n(The search did not find {}: no result mentions it.)", missing.join(" or "))
+}
+
+type Recite<'a> = &'a (dyn Fn(&str) -> String + Sync);
+
 /// Files the harness reads for a question about the folder.
 const FILES_READ: usize = 4;
 
@@ -173,6 +190,12 @@ fn search_again(made: &HashSet<String>, key: &str) -> bool {
             shared * 5 >= e.union(&new).count() * 3 || e.is_subset(&new) || new.is_subset(e)
         })
 }
+
+/// What the model hears when more calls would bring nothing new.
+const WORDS_ONLY: &str = "No more calls: everything they can give is above. Answer the person now, in words, from what is above. Say plainly what it does not show, and make nothing up.";
+
+/// The answer when the model still writes none.
+const NO_ANSWER: &str = "I could not put an answer together from what I found. The calls above show what I looked at; try asking about one part of it.";
 
 /// What the person decided about a call.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -340,10 +363,14 @@ impl Agent {
 
     /// The tokens of a conversation as the model reads it, from its messages.
     fn render(&self, chat: &Chat, turns: &Turns) -> Vec<u32> {
+        self.render_messages(chat.conv.messages.iter(), turns)
+    }
+
+    fn render_messages<'a>(&self, messages: impl Iterator<Item = &'a Message>, turns: &Turns) -> Vec<u32> {
         let tk = turns.tokenizer;
         let mut ids = tk.encode(&turns.open(&self.system()));
         let mut results: Vec<(String, String)> = Vec::new();
-        for m in &chat.conv.messages {
+        for m in messages {
             if m.role == "tool" {
                 results.push((m.name.clone().unwrap_or_default(), m.content.clone()));
                 continue;
@@ -432,6 +459,8 @@ impl Agent {
         if !cut.is_empty() {
             read.push_str(&format!("\n\n(The app stopped during your last answer while running: {}. It may or may not have finished; check before doing it again.)", cut.join("; ")));
         }
+        // Where this turn starts in `ids`, until a trim lays them out again.
+        let mut turn_at = Some(chat.ids.len());
         chat.ids.extend(tk.encode_segment(&turns.user(&read)));
         chat.cache.stop_with(stop.clone());
         // Calls made this turn, so the same one is not run twice.
@@ -448,7 +477,10 @@ impl Agent {
         // The question the harness's results answer: the earlier one when this message only
         // says yes to looking it up.
         let remember_ask = last_ask.clone();
-        let question = if follow_up { last_ask } else { text.to_string() };
+        let searched = before.iter().take_while(|m| m.role != "user").any(|m| m.name.as_deref() == Some("web_search"));
+        let again = if has_web && !follow_up { route::search_again(text, &before.iter().filter(|m| m.role == "user").map(|m| m.content.as_str()).collect::<Vec<_>>(), searched) } else { None };
+        let search_asked = again.is_some();
+        let question = if follow_up { last_ask } else { again.unwrap_or_else(|| text.to_string()) };
         // The last exact result, for arithmetic that goes on from it ("and times 3?").
         let last_sum = chat.conv.messages.iter().rev().find(|m| m.role == "tool" && m.name.as_deref() == Some("calculate")).and_then(|m| m.content.rsplit_once(" = ").map(|(_, v)| v.trim().to_string())).unwrap_or_default();
         // Every exact answer the message asks for, so "the time in X and 15% of Y" gets both.
@@ -467,9 +499,9 @@ impl Agent {
             self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "remember".into(), arguments: serde_json::json!({ "note": note }) }], None, settings).await;
             None
         } else if !facts.is_empty() {
-            self.harness_calls(chat, &turns, &mut made, facts, Some(text), settings).await;
+            self.harness_calls(chat, &turns, &mut made, facts, Some(&|_| recitation(text)), settings).await;
             Some(Route::Fact)
-        } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up || (settings.mode == Mode::Auto && route::asks_who(text))) {
+        } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up || search_asked || (settings.mode == Mode::Auto && route::asks_who(text))) {
             Some(Route::Web)
         } else if route::refers_to_past(text) {
             Some(Route::Past)
@@ -478,6 +510,10 @@ impl Agent {
         } else if chat.conv.messages.len() == 1 && !self.files_for(text).is_empty() {
             // The first message with a small folder chosen: its few files are read once, so
             // a question about them needs neither the right words nor the model's choice.
+            Some(Route::Files)
+        } else if route::asks_something(text) && !route::makes_text(&text.to_lowercase()) && self.tools.root.is_some() && (route::finds(text).is_some() || !self.tools.files_about(text, 1).is_empty()) {
+            // Its words are in the folder's files: a small model asked "which port does the
+            // server use" otherwise makes one up without opening a file.
             Some(Route::Files)
         } else {
             None
@@ -496,7 +532,7 @@ impl Agent {
                 log.append(&RunEvent::Route { at: memory::now(), route: format!("pick {tool}") });
                 match call::known_args(&tool, &question) {
                     Some(arguments) => {
-                        self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: tool, arguments }], Some(&question), settings).await;
+                        self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: tool, arguments }], Some(&|_| recitation(&question)), settings).await;
                     }
                     None => prefill = call::prefill(&tool),
                 }
@@ -509,7 +545,7 @@ impl Agent {
             let reads = self.files_for(text);
             if !reads.is_empty() {
                 // Recited like search results: the question, and the kind of answer it wants.
-                self.harness_calls(chat, &turns, &mut made, reads, Some(text), settings).await;
+                self.harness_calls(chat, &turns, &mut made, reads, Some(&|_| recitation(text)), settings).await;
             }
         }
         if route == Some(Route::Web) {
@@ -521,45 +557,78 @@ impl Agent {
         let mut steps = 0;
         let mut decode_ms = 0.0;
         let mut stuck = 0;
+        let mut idle = 0;
+        // Results seen this turn: calls that bring only these again are no progress.
+        let mut results_seen: HashSet<String> = HashSet::new();
+        // Set once more calls would only go round in circles: the model answers in words.
+        let mut words_only = false;
+        // Why the turn had to be cut short, when it was.
+        let mut limit: Option<&str> = None;
         let mut reason = "stopped".to_string();
-        while steps < MAX_STEPS && !stop.load(Ordering::Relaxed) {
+        while !stop.load(Ordering::Relaxed) {
+            if limit.is_none() && (steps + 1 >= MAX_STEPS || total.generated >= TURN_TOKENS) {
+                let (why, message) = if steps + 1 >= MAX_STEPS {
+                    ("step limit", format!("Stopped after {MAX_STEPS} steps. Send another message to let it go on."))
+                } else {
+                    ("budget", format!("Stopped: this answer reached its budget of {TURN_TOKENS} written tokens. Send another message to go on."))
+                };
+                (self.events)(Event::Error { message });
+                limit = Some(why);
+                words_only = true;
+                self.note(chat, &turns, WORDS_ONLY.into());
+            }
             steps += 1;
+            let length = chat.ids.len();
             self.fit(chat, &turns).await?;
+            if chat.ids.len() != length {
+                turn_at = None;
+            }
+            let base = chat.ids.len();
             let max = (brain.context() - chat.ids.len()).min(STEP_TOKENS);
-            let events = self.events.clone();
-            let mut on_text = move |t: &str| events(Event::Text { text: t.to_string() });
             let lead = std::mem::take(&mut prefill);
             if !lead.is_empty() {
                 chat.ids.extend(tk.encode_segment(&lead));
             }
-            let (out, stats) = brain.complete(&mut chat.cache, &chat.ids, max, &mut on_text).await?;
+            let (out, stats, cut) = self.write(brain.as_ref(), &mut chat.cache, &chat.ids, max, !words_only, &stop).await?;
             total.prompt_tokens += stats.prompt_tokens;
             total.cached_tokens += stats.cached_tokens;
             total.generated += stats.generated;
             decode_ms += (stats.total_ms - stats.first_token_ms).max(0.0);
-            let raw = lead + &tk.decode(&out);
+            let raw = lead + &cut.clone().unwrap_or_else(|| tk.decode(&out));
             log.append(&RunEvent::Model { at: memory::now(), text: raw.clone(), prompt_tokens: stats.prompt_tokens, cached_tokens: stats.cached_tokens, generated: stats.generated });
-            chat.ids.extend(&out);
+            match &cut {
+                Some(kept) => {
+                    log.append(&RunEvent::Check { at: memory::now(), problem: "goes round in circles".into(), again: false });
+                    chat.ids.extend(tk.encode_segment(kept));
+                }
+                None => chat.ids.extend(&out),
+            }
             chat.ids.extend(tk.encode_segment(turns.close()));
             chat.conv.messages.push(Message { role: "assistant".into(), content: raw.clone(), name: None });
             chat.conv.updated = memory::now();
             let mut reply = parse(&raw);
+            if words_only && !reply.calls.is_empty() {
+                reply.calls.clear();
+                if let Some(m) = chat.conv.messages.last_mut() {
+                    m.content = reply.text.clone();
+                }
+            }
             // Calls the message gives no grounds for (`route::grounds`) never run and are
             // never shown: an answer of only those is written again, once told why.
             let asked = format!("{text}\n{question}");
             // Over past conversations or the folder, the web only when the words ask for it.
-            let inward = matches!(route, Some(Route::Past | Route::Files)) && route::web_query(&asked).is_none() && route::domain_in(&asked).is_none();
+            let inward = (route == Some(Route::Past) || (route == Some(Route::Files) && (route::refers_to_folder(text) || self.files_named(text)))) && route::web_query(&asked).is_none() && route::domain_in(&asked).is_none();
             let grounded = |name: &str| route::grounds(name, &asked) && !(inward && matches!(name, "web_search" | "fetch_url"));
             let ungrounded: Vec<String> = reply.calls.iter().flatten().filter(|c| !grounded(&c.name)).map(|c| c.name.clone()).collect();
             if !ungrounded.is_empty() {
                 reply.calls.retain(|c| c.as_ref().map_or(true, |c| grounded(&c.name)));
                 let note = format!("Not run: {}. The person's message does not ask for that. Answer their message directly, from what you know or the results above.", ungrounded.join(", "));
-                if reply.calls.is_empty() && checks < MAX_CHECKS && !stop.load(Ordering::Relaxed) {
+                if reply.calls.is_empty() && checks < MAX_CHECKS && limit.is_none() && !stop.load(Ordering::Relaxed) {
                     checks += 1;
                     log.append(&RunEvent::Check { at: memory::now(), problem: "calls the message does not ask for".into(), again: true });
-                    chat.conv.messages.pop();
+                    self.take_back(chat, &turns, base, &mut turn_at);
                     (self.events)(Event::Retry { reason: "calls the message does not ask for".into() });
-                    chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), note)])));
+                    self.note(chat, &turns, note);
                     continue;
                 }
                 // Kept as the conversation's own text without those calls, so a later
@@ -578,12 +647,11 @@ impl Agent {
                 };
                 // Asked back what they said, the right answer says what the last reply said.
                 if let Some(problem) = check::check(&reply.text, &receipts).filter(|p| !(asked_back.is_some() && *p == check::Problem::Echo)) {
-                    let again = checks < MAX_CHECKS;
+                    let again = checks < MAX_CHECKS && limit.is_none();
                     log.append(&RunEvent::Check { at: memory::now(), problem: problem.name().into(), again });
                     if again {
                         checks += 1;
-                        // The draft stays in what the stages hold, but not in the conversation.
-                        chat.conv.messages.pop();
+                        self.take_back(chat, &turns, base, &mut turn_at);
                         (self.events)(Event::Retry { reason: problem.name().into() });
                         let searched = receipts.calls.iter().any(|(n, _)| n == "web_search");
                         // Only a lookup the message could want: "let me check" over past
@@ -606,11 +674,11 @@ impl Agent {
                             } else {
                                 problem.note()
                             };
-                            chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), note)])));
+                            self.note(chat, &turns, note);
                         }
                         continue;
                     }
-                    if let Some(answer) = self.escalate(chat, settings).await {
+                    if let Some(answer) = self.escalate(chat, settings, &stop).await {
                         log.append(&RunEvent::Check { at: memory::now(), problem: "answered by the fallback model".into(), again: false });
                         reply = parse(&answer);
                         let _ = self.memory.save(&chat.conv);
@@ -618,12 +686,27 @@ impl Agent {
                         reason = "answered".into();
                         break;
                     }
+                    if let check::Problem::Unfound(who) = &problem {
+                        // Whatever it wrote is made up or about someone else.
+                        reply.text = format!("I searched the web and found nothing about \"{who}\". Another spelling, or a place or a company they belong to, may help.");
+                        if let Some(m) = chat.conv.messages.last_mut() {
+                            m.content = reply.text.clone();
+                        }
+                        chat.ids.truncate(base);
+                        chat.ids.extend(tk.encode_segment(&format!("{}{}", reply.text, turns.close())));
+                    }
                     let caveat = problem.caveat();
                     if !caveat.is_empty() {
                         reply.text = format!("{}\n\n{caveat}", reply.text.trim_end());
                         if let Some(m) = chat.conv.messages.last_mut() {
                             m.content.push_str(&format!("\n\n{caveat}"));
                         }
+                    }
+                }
+                if reply.text.trim().is_empty() {
+                    reply.text = NO_ANSWER.into();
+                    if let Some(m) = chat.conv.messages.last_mut() {
+                        m.content = NO_ANSWER.into();
                     }
                 }
             }
@@ -638,16 +721,9 @@ impl Agent {
                     }
                 })
                 .collect();
-            (self.events)(Event::Reply { text: reply.text, thought: reply.thought, calls: calls.iter().map(|c| c.0.clone()).collect() });
-            if calls.is_empty() || stop.load(Ordering::Relaxed) {
-                let _ = self.memory.save(&chat.conv);
-                if calls.is_empty() {
-                    reason = "answered".into();
-                }
-                break;
-            }
-            // A small model can call the same thing again and again; the second time it hears
-            // so, and a second answer of nothing but repeats ends the turn.
+            // A small model can make the same call again and again, the more so once it reads
+            // its own repeats. An answer of nothing new is taken back, and the next one is
+            // held to words.
             let repeated: Vec<bool> = calls
                 .iter()
                 .map(|(_, c)| {
@@ -657,6 +733,23 @@ impl Agent {
                     })
                 })
                 .collect();
+            stuck = if calls.iter().zip(&repeated).all(|((_, c), &r)| r || c.is_none()) { stuck + 1 } else { 0 };
+            if !calls.is_empty() && !stop.load(Ordering::Relaxed) && (repeated.iter().all(|&r| r) || stuck >= 2) {
+                log.append(&RunEvent::Check { at: memory::now(), problem: "the same call again".into(), again: true });
+                self.take_back(chat, &turns, base, &mut turn_at);
+                (self.events)(Event::Retry { reason: "the same call again".into() });
+                self.note(chat, &turns, WORDS_ONLY.into());
+                words_only = true;
+                continue;
+            }
+            (self.events)(Event::Reply { text: reply.text, thought: reply.thought, calls: calls.iter().map(|c| c.0.clone()).collect() });
+            if calls.is_empty() || stop.load(Ordering::Relaxed) {
+                let _ = self.memory.save(&chat.conv);
+                if calls.is_empty() {
+                    reason = limit.unwrap_or("answered").into();
+                }
+                break;
+            }
             let allowed = &chat.allowed;
             let results = futures_util::future::join_all(calls.iter().zip(&repeated).map(|((view, call), &again)| async move {
                 if again {
@@ -672,40 +765,33 @@ impl Agent {
                 }
             }))
             .await;
-            // No progress: every call a repeat or unreadable (a small model can write a run
-            // of broken calls until the context fills).
-            if calls.iter().zip(&repeated).all(|((_, c), &r)| r || c.is_none()) {
-                stuck += 1;
-            } else {
-                stuck = 0;
+            // A changed file is worth reading, and a command worth running, once more.
+            if calls.iter().zip(&repeated).any(|((v, _), &r)| !r && self.tools.risk(&v.name) == Risk::Write) {
+                made.retain(|k| matches!(self.tools.risk(k.split(' ').next().unwrap_or("")), Risk::Write | Risk::Net));
             }
             let mut pairs = Vec::new();
             for ((view, _), text) in calls.iter().zip(results) {
                 chat.conv.messages.push(Message { role: "tool".into(), content: text.clone(), name: Some(view.name.clone()) });
                 pairs.push((view.name.clone(), text));
             }
+            let news = pairs.iter().filter(|(_, text)| results_seen.insert(text.clone())).count();
+            idle = if news == 0 { idle + 1 } else { 0 };
             // The model's own lookups get the question recited after them too, as the
             // harness's do (`harness_calls`): only in what the model reads, never saved.
-            if pairs.iter().any(|(n, _)| matches!(n.as_str(), "web_search" | "fetch_url" | "read_file" | "recall")) {
+            let pairs_web = pairs.iter().any(|(n, _)| matches!(n.as_str(), "web_search" | "fetch_url"));
+            if pairs_web || pairs.iter().any(|(n, _)| matches!(n.as_str(), "read_file" | "recall")) {
                 if let Some(last) = pairs.last_mut() {
                     last.1.push_str(&recitation(&question));
+                    if pairs_web {
+                        last.1.push_str(&not_found(&question, &log.this_turn().into_iter().map(|c| c.1).collect::<Vec<_>>().join("\n")));
+                    }
                 }
             }
             chat.ids.extend(tk.encode_segment(&turns.results(&pairs)));
             let _ = self.memory.save(&chat.conv);
-            if stuck >= 2 {
-                (self.events)(Event::Error { message: "Stopped: the model kept repeating itself or writing calls it could not finish. Send another message to go on.".into() });
-                reason = "repeating".into();
-                break;
-            }
-            if total.generated >= TURN_TOKENS {
-                (self.events)(Event::Error { message: format!("Stopped: this answer reached its budget of {TURN_TOKENS} written tokens. Send another message to go on.") });
-                reason = "budget".into();
-                break;
-            }
-            if steps == MAX_STEPS {
-                (self.events)(Event::Error { message: format!("Stopped after {MAX_STEPS} steps. Send another message to let it go on.") });
-                reason = "step limit".into();
+            if idle >= 2 {
+                self.note(chat, &turns, WORDS_ONLY.into());
+                words_only = true;
             }
         }
         let tokens_per_s = if decode_ms > 0.0 { total.generated as f64 / (decode_ms / 1000.0) } else { 0.0 };
@@ -721,13 +807,71 @@ impl Agent {
         Ok(reason)
     }
 
+    /// One answer, shown as it is written. An answer that goes round in circles is stopped,
+    /// and comes back cut to its first time round; empty when that is an unfinished call or
+    /// thought.
+    async fn write(&self, brain: &dyn Brain, cache: &mut Cached, ids: &[u32], max: usize, calls: bool, stop: &Arc<AtomicBool>) -> Result<(Vec<u32>, Stats, Option<String>)> {
+        let halt = Arc::new(AtomicBool::new(false));
+        cache.stop_with(halt.clone());
+        let mut guard = loops::Guard::default();
+        let mut circles = false;
+        let mut on_text = |t: &str| {
+            if !circles {
+                (self.events)(Event::Text { text: t.to_string() });
+                circles = guard.push(t);
+            }
+            if circles || stop.load(Ordering::Relaxed) {
+                halt.store(true, Ordering::Relaxed);
+            }
+        };
+        let done = brain.complete(cache, ids, max, calls, &mut on_text).await;
+        cache.stop_with(stop.clone());
+        let (out, stats) = done?;
+        let cut = circles.then(|| {
+            let kept = guard.kept();
+            let open = |a: &str, b: &str| kept.matches(a).count() > kept.matches(b).count();
+            if open("<tool_call>", "</tool_call>") || open("<think>", "</think>") { String::new() } else { kept.to_string() }
+        });
+        Ok((out, stats, cut))
+    }
+
+    /// Takes the last answer back, out of the conversation and out of what the model reads:
+    /// a small model copies its own rejected draft word for word when it can still see it.
+    /// Earlier answers that say the same go out of its sight too, for the same reason; the
+    /// saved conversation keeps them.
+    fn take_back(&self, chat: &mut Chat, turns: &Turns<'_>, base: usize, turn_at: &mut Option<usize>) {
+        chat.ids.truncate(base);
+        let Some(draft) = chat.conv.messages.pop() else { return };
+        let draft = parse(&draft.content).text;
+        let Some(at) = *turn_at else { return };
+        let before = chat.conv.messages.iter().rposition(|m| m.role == "user").unwrap_or(0);
+        let same = |m: &&Message| m.role == "assistant" && check::echoes(&draft, &parse(&m.content).text);
+        if chat.conv.messages[..before].iter().any(|m| same(&m)) {
+            let mut ids = self.render_messages(chat.conv.messages[..before].iter().filter(|m| !same(m)), turns);
+            *turn_at = Some(ids.len());
+            ids.extend(&chat.ids[at..]);
+            chat.ids = ids;
+        }
+    }
+
+    /// Tells the model something before it answers (again), in place of the start of an
+    /// answer that `ids` end with.
+    fn note(&self, chat: &mut Chat, turns: &Turns<'_>, note: String) {
+        let tk = turns.tokenizer;
+        let open = tk.encode_segment(&turns.answer());
+        if chat.ids.ends_with(&open) {
+            chat.ids.truncate(chat.ids.len() - open.len());
+        }
+        chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), note)])));
+    }
+
     /// Calls the harness makes for the model, written into the conversation as if the model
     /// had made them: the window shows them as calls, and the model reads the results as
     /// its own. They come from the person's own words, so only web reads (and plan mode's refusals) go through the mode, as `gate` says. Gives
     /// the results, joined.
-    /// With `recite`, the question goes again after the results, so a small model's
-    /// attention is on it when it starts to answer (Manus's "recitation").
-    async fn harness_calls(&self, chat: &mut Chat, turns: &Turns<'_>, made: &mut HashSet<String>, calls: Vec<format::Call>, recite: Option<&str>, settings: Settings) -> String {
+    /// With `recite`, its text goes after the results, which it is given: the question again,
+    /// so a small model's attention is on it when it starts to answer (Manus's "recitation").
+    async fn harness_calls(&self, chat: &mut Chat, turns: &Turns<'_>, made: &mut HashSet<String>, calls: Vec<format::Call>, recite: Option<Recite<'_>>, settings: Settings) -> String {
         let tk = turns.tokenizer;
         let raw: String = calls.iter().map(|c| format!("<tool_call>\n{}\n</tool_call>", serde_json::json!({ "name": c.name, "arguments": c.arguments }))).collect::<Vec<_>>().join("\n");
         chat.ids.extend(tk.encode_segment(&format!("{raw}{}", turns.close())));
@@ -756,8 +900,8 @@ impl Agent {
             chat.conv.messages.push(Message { role: "tool".into(), content: text.clone(), name: Some(c.name.clone()) });
             pairs.push((c.name.clone(), text.clone()));
         }
-        if let (Some(q), Some(last)) = (recite, pairs.last_mut()) {
-            last.1.push_str(&recitation(q));
+        if let (Some(recite), Some(last)) = (recite, pairs.last_mut()) {
+            last.1.push_str(&recite(&results.join("\n")));
         }
         chat.ids.extend(tk.encode_segment(&turns.results(&pairs)));
         results.join("\n")
@@ -766,7 +910,7 @@ impl Agent {
     /// The fallback model's answer to the conversation so far, in place of the main model's
     /// last draft, when there is a fallback and the conversation fits it. The main model's
     /// token ids are dropped, so its next turn renders the conversation again.
-    async fn escalate(&self, chat: &mut Chat, settings: Settings) -> Option<String> {
+    async fn escalate(&self, chat: &mut Chat, settings: Settings, stop: &Arc<AtomicBool>) -> Option<String> {
         let fb = self.fallback.clone()?;
         let turns = Turns { tokenizer: fb.tokenizer(), think: settings.think };
         let draft = chat.conv.messages.pop()?;
@@ -776,15 +920,13 @@ impl Agent {
             return None;
         }
         (self.events)(Event::Retry { reason: "asking the fallback model".into() });
-        let events = self.events.clone();
-        let mut on_text = move |t: &str| events(Event::Text { text: t.to_string() });
         let max = (fb.context() - ids.len()).min(STEP_TOKENS);
-        let Ok((out, _)) = fb.complete(&mut Cached::default(), &ids, max, &mut on_text).await else {
+        let Ok((out, _, cut)) = self.write(fb.as_ref(), &mut Cached::default(), &ids, max, false, stop).await else {
             chat.conv.messages.push(draft);
             return None;
         };
         // Its answer only: calls it writes are not run here.
-        let text = parse(&fb.tokenizer().decode(&out)).text;
+        let text = parse(&cut.unwrap_or_else(|| fb.tokenizer().decode(&out))).text;
         chat.conv.messages.push(Message { role: "assistant".into(), content: text.clone(), name: None });
         chat.ids.clear();
         chat.cache = Cached::default();
@@ -801,12 +943,15 @@ impl Agent {
         if search_again(made, &call_key(&search)) {
             return;
         }
-        let found = self.harness_calls(chat, turns, made, vec![search], None, settings).await;
+        let site = route::domain_in(question).map(|d| format!("https://{d}/"));
+        // Recited here when there is no page to open, else after the pages.
+        let alone = |found: &str| if site.is_none() && pages_to_open(found, 1).is_empty() { recitation(question) + &not_found(question, found) } else { String::new() };
+        let found = self.harness_calls(chat, turns, made, vec![search], Some(&alone), settings).await;
         // One page when the context is small, so the answer still has room. A site the
         // message names comes first: a search engine knows little about a new one.
         let room = if self.brain.context() < SMALL_CONTEXT { 1 } else { PREFETCH_PAGES };
         let host = |u: &str| reqwest::Url::parse(u).ok().and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_string()));
-        let mut urls: Vec<String> = route::domain_in(question).map(|d| format!("https://{d}/")).into_iter().collect();
+        let mut urls: Vec<String> = site.clone().into_iter().collect();
         for url in pages_to_open(&found, room) {
             if urls.len() < room && !urls.iter().any(|u| host(u) == host(&url)) {
                 urls.push(url);
@@ -815,7 +960,7 @@ impl Agent {
         // Only the passages about the question: a whole page's first lines are menus.
         let pages: Vec<format::Call> = urls.into_iter().map(|url| format::Call { name: "fetch_url".into(), arguments: serde_json::json!({ "url": url, "focus": query }) }).collect();
         if !pages.is_empty() && !stop.load(Ordering::Relaxed) {
-            self.harness_calls(chat, turns, made, pages, Some(question), settings).await;
+            self.harness_calls(chat, turns, made, pages, Some(&|read| recitation(question) + &not_found(question, &format!("{found}\n{read}"))), settings).await;
         }
     }
 
@@ -857,8 +1002,9 @@ impl Agent {
         named_paths(text).any(|w| self.tools.resolve(w).is_ok_and(|p| p.is_file()))
     }
 
-    /// Files to read for a question about the folder: those the message names, else the
-    /// whole top level when it is a few small files.
+    /// What to read for a question about the folder: the files the message names, else all
+    /// of them when they are few and small, else those that hold its words, else (about the
+    /// folder itself) the README and what its folders hold.
     fn files_for(&self, text: &str) -> Vec<format::Call> {
         let Some(root) = &self.tools.root else { return Vec::new() };
         let read = |path: &str| format::Call { name: "read_file".into(), arguments: serde_json::json!({ "path": path }) };
@@ -873,12 +1019,33 @@ impl Agent {
         let Ok(entries) = std::fs::read_dir(root) else { return Vec::new() };
         let entries: Vec<std::fs::DirEntry> = entries.flatten().filter(|e| !e.file_name().to_string_lossy().starts_with('.')).collect();
         let small = |e: &std::fs::DirEntry| e.metadata().is_ok_and(|m| m.is_file() && m.len() <= 16 << 10);
-        if entries.is_empty() || entries.len() > FILES_READ || !entries.iter().all(small) {
-            return Vec::new();
-        }
         let mut names: Vec<String> = entries.iter().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
         names.sort();
-        names.iter().map(|n| read(n)).collect()
+        if !entries.is_empty() && entries.len() <= FILES_READ && entries.iter().all(small) {
+            return names.iter().map(|n| read(n)).collect();
+        }
+        let about_folder = route::refers_to_folder(text) || text.to_lowercase().contains("code");
+        if about_folder {
+            if let Some(all) = self.tools.whole_folder() {
+                return all.iter().map(|n| read(n)).collect();
+            }
+        }
+        let found = self.tools.files_about(text, FILES_READ);
+        if !found.is_empty() || (!about_folder && route::finds(text).is_none()) {
+            return found
+                .into_iter()
+                .map(|(path, from)| if from == 1 { read(&path) } else { format::Call { name: "read_file".into(), arguments: serde_json::json!({ "path": path, "offset": from, "limit": 80 }) } })
+                .collect();
+        }
+        if let Some(word) = route::finds(text) {
+            return vec![format::Call { name: "search".into(), arguments: serde_json::json!({ "text": word }) }];
+        }
+        // About the folder as a whole: its README, and what is in its folders.
+        let readme = names.iter().find(|n| n.to_lowercase().starts_with("readme")).map(|n| read(n));
+        let mut folders: Vec<String> = entries.iter().filter(|e| e.metadata().is_ok_and(|m| m.is_dir())).map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        folders.sort();
+        let list = |path: &String| format::Call { name: "list_dir".into(), arguments: serde_json::json!({ "path": path }) };
+        readme.into_iter().chain(folders.iter().take(FILES_READ - 1).map(list)).collect()
     }
 
     /// Runs one call, recorded in the run log before and after. Output longer than `keep`
@@ -977,7 +1144,7 @@ impl Agent {
         let quiet = Turns { tokenizer: tk, think: false };
         let mut ids = tk.encode(&quiet.open("Summarize this conversation for the assistant who will continue it: what the person wants, what was found and done (files, commands, results), decisions, and what is left. Plain sentences, at most 250 words."));
         ids.extend(tk.encode_segment(&quiet.user(&transcript)));
-        let (out, _) = self.brain.complete(&mut Cached::default(), &ids, SUMMARY_TOKENS, &mut |_| {}).await?;
+        let (out, _) = self.brain.complete(&mut Cached::default(), &ids, SUMMARY_TOKENS, false, &mut |_| {}).await?;
         let summary = parse(&tk.decode(&out)).text.trim().to_string();
         if summary.is_empty() {
             bail!("the model gave no summary to make room with");
@@ -1078,7 +1245,7 @@ mod tests {
         fn context(&self) -> usize {
             self.context.load(Ordering::Relaxed)
         }
-        fn complete<'a>(&'a self, _: &'a mut Cached, ids: &'a [u32], _: usize, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
+        fn complete<'a>(&'a self, _: &'a mut Cached, ids: &'a [u32], _: usize, _: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
             self.fed.lock().unwrap().push(ids.to_vec());
             let mut answers = self.answers.lock().unwrap();
             let a = if answers.len() > 1 { answers.remove(0) } else { answers[0].clone() };
@@ -1441,15 +1608,22 @@ mod tests {
 
     #[tokio::test]
     async fn the_agent_stops_a_repeating_model_or_when_told() {
-        // The same call again is not run; the model hears so, and a second answer of only
-        // repeats ends the turn.
+        // The same call again is not run or shown: the model is asked for words, and the
+        // turn ends with an answer even when it still writes only the call.
         let looping = "<tool_call>{\"name\": \"list_dir\", \"arguments\": {}}</tool_call>";
         let r = agent(&[looping], Decision::Allow);
         let mut chat = Chat::new(Conversation::new(None));
         r.agent.turn(&mut chat, "go", Settings::default(), Arc::default()).await.unwrap();
-        assert_eq!(r.brain.fed.lock().unwrap().len(), 3);
-        assert!(chat.conv.messages[4].content.starts_with("You already made this exact call"));
-        assert!(r.seen.lock().unwrap().iter().any(|e| matches!(e, Event::Error { message } if message.contains("kept repeating"))));
+        assert_eq!(chat.conv.messages.last().unwrap().content, NO_ANSWER);
+        assert_eq!(chat.conv.messages.iter().map(|m| m.role.as_str()).collect::<Vec<_>>(), ["user", "assistant", "tool", "assistant"]);
+        let fed = r.brain.tk.decode(r.brain.fed.lock().unwrap().last().unwrap());
+        assert_eq!(fed.split("chose the project folder").nth(1).unwrap().matches(looping).count(), 1, "its repeats are out of its sight: {fed}");
+        // Once it answers, that is the answer.
+        let r = agent(&[looping, looping, "The folder is empty."], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "go", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(chat.conv.messages.last().unwrap().content, "The folder is empty.");
+        assert!(!r.seen.lock().unwrap().iter().any(|e| matches!(e, Event::Error { .. })));
         // Told to stop while the first call waits for approval: no second step.
         let stop = Arc::new(AtomicBool::new(false));
         let r = agent(&[WRITE], Decision::Allow);
@@ -1458,6 +1632,53 @@ mod tests {
         let mut chat = Chat::new(Conversation::new(None));
         agent.turn(&mut chat, "go", Settings::default(), stop).await.unwrap();
         assert_eq!(r.brain.fed.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
+    async fn an_answer_in_circles_is_cut_and_a_changed_file_is_read_again() {
+        let round = "They prefer a quiet room with little noise and clutter, which makes a calm place to think. They value privacy while still feeling close to the people they work with every day. ";
+        let r = agent(&[&format!("Here are the words. {}", round.repeat(30))], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "tell me", Settings::default(), Arc::default()).await.unwrap();
+        let said = &chat.conv.messages.last().unwrap().content;
+        assert!(said.starts_with("Here are the words. They prefer") && said.len() < 3 * round.len(), "{said}");
+        assert!(!r.brain.tk.decode(&chat.ids).contains(&round.repeat(4)), "the rest is not fed back");
+        // Read, change, read again: the second read is new, not a repeat.
+        let read = "<tool_call>{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.txt\"}}</tool_call>";
+        let r = agent(&[WRITE, read, &WRITE.replace("hi", "bye"), read, "It says bye."], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "go", Settings::default(), Arc::default()).await.unwrap();
+        let tools: Vec<&str> = chat.conv.messages.iter().filter(|m| m.role == "tool").map(|m| m.content.as_str()).collect();
+        assert!(tools.len() == 4 && tools[3].contains("bye"), "{tools:?}");
+    }
+
+    #[tokio::test]
+    async fn a_copied_answer_is_hidden_from_the_model_before_it_tries_again() {
+        let old = "I cannot create code for this game. I can only work with text and with tools that do not make pictures.";
+        let r = agent(&[old, old, "Here is a small game loop in Python."], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "make me the graphics", Settings::default(), Arc::default()).await.unwrap();
+        r.agent.turn(&mut chat, "ok then the game loop", Settings::default(), Arc::default()).await.unwrap();
+        let fed = r.brain.tk.decode(r.brain.fed.lock().unwrap().last().unwrap());
+        assert!(!fed.contains(old) && fed.contains("make me the graphics") && fed.contains("ok then the game loop"), "{fed}");
+        let said: Vec<&str> = chat.conv.messages.iter().filter(|m| m.role == "assistant").map(|m| m.content.as_str()).collect();
+        assert_eq!(said, [old, "Here is a small game loop in Python."], "the saved conversation keeps the first");
+    }
+
+    #[test]
+    fn a_made_up_person_never_reaches_the_answer() {
+        let r = |out: &str| check::Receipts { question: "who is arvin tolbeck", tools: vec!["web_search".into()], calls: vec![("web_search".into(), out.into())], last_answer: "", search_unknown: false };
+        let other = r("Web:\n- Arvin Chahal, swimmer\n- Joel Tolbeck, actor");
+        let bio = "Arvin Tolbeck is a former NASA astronaut.";
+        assert_eq!(check::check(bio, &other), Some(check::Problem::Unfound("arvin tolbeck".into())));
+        assert_eq!(check::check("The search did not find Arvin Tolbeck.", &other), None);
+        assert_eq!(check::check(bio, &r("Web:\n- Arvin Tolbeck, astronaut")), None);
+    }
+
+    #[test]
+    fn names_no_result_has_are_said_to_be_missing() {
+        assert!(not_found("who is Arvin Tolbeck", "Web:\n- Arvin Keller, actor").contains("did not find \"arvin tolbeck\":"));
+        assert_eq!(not_found("who is Arvin Keller", "Web:\n- Arvin Keller, actor"), "");
     }
 
     #[tokio::test]

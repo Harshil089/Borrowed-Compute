@@ -22,6 +22,8 @@ pub enum Problem {
     Ungrounded(Vec<String>),
     /// "No results" when this turn's search found some.
     FalseNothing,
+    /// Describes someone no search result of this turn has.
+    Unfound(String),
     /// Nearly the answer before it, word for word.
     Echo,
     /// "I don't know who that is" with web tools at hand and no search made, in a mode
@@ -56,6 +58,7 @@ impl Problem {
             Problem::Unbacked(_) => "claims a call that was not made",
             Problem::Ungrounded(_) => "numbers in no result",
             Problem::FalseNothing => "says nothing was found",
+            Problem::Unfound(_) => "describes someone the search did not find",
             Problem::Echo => "repeats the last answer",
             Problem::Unknown => "does not know",
         }
@@ -64,16 +67,17 @@ impl Problem {
     /// What the model is told before it answers again.
     pub fn note(&self) -> String {
         match self {
-            Problem::Empty => "Your answer was empty. Answer the person's message.".into(),
+            Problem::Empty => "Answer the person's message.".into(),
             Problem::Denies => "You do have tools for this: web_search and fetch_url reach the web. Use them or the results above; do not say you cannot.".into(),
-            Problem::Promise => "You said you would look it up but made no call. Make the call now, in this answer.".into(),
-            Problem::Unbacked(tool) => format!("You made no {tool} call in this answer's turn, so do not say you did. Call it, or answer without claiming it."),
+            Problem::Promise => "Do not say that you will look something up: make the call now, in this answer, or answer from what is above.".into(),
+            Problem::Unbacked(tool) => format!("You made no {tool} call for this message, so do not say you did. Call it, or answer without claiming it."),
             Problem::Ungrounded(n) => format!(
                 "These numbers are in none of the results: {}. Give only numbers the results contain, or say the results do not give them.",
                 n.join(", ")
             ),
             Problem::FalseNothing => "The search did return results (above). Answer from them, or say what in them does not fit.".into(),
-            Problem::Echo => "That repeats your previous answer. Reply to the person's latest message itself.".into(),
+            Problem::Unfound(who) => format!("No result has anyone called \"{who}\". Say that the search did not find them, and describe nobody."),
+            Problem::Echo => "Reply to the person's latest message itself, not with what you said before.".into(),
             Problem::Unknown => "Answer from the results above, and say plainly what they do not show.".into(),
         }
     }
@@ -110,6 +114,12 @@ const CLAIMS_SEARCH: &[&str] = &["i searched", "i have searched", "i've searched
 const CLAIMS_READ: &[&str] = &["i read the file", "i've read the file", "i have read the file", "after reading the file"];
 const NOTHING: &[&str] = &["no results", "found no results", "search found nothing", "returned nothing", "couldn't find any results", "could not find any results"];
 
+/// How an answer owns up that something was not found.
+const ADMITS: &[&str] = &[
+    "not find", "n't find", "not found", "no result", "no information", "no mention", "not mention", "n't mention", "none of", "nothing about", "no one", "nobody", "not show", "n't show",
+    "not appear", "n't appear", "no specific", "not provide", "not contain", "not available", "unable to", "don't have", "do not have",
+];
+
 /// The first problem with `answer`, if any.
 pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
     let text = answer.trim();
@@ -138,6 +148,13 @@ pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
     if found && has(NOTHING) {
         return Some(Problem::FalseNothing);
     }
+    if r.called("web_search") && super::route::asks_who(r.question.split(['.', '?', '!', ',']).next().unwrap_or("")) && !has(ADMITS) {
+        let results: Vec<&str> = r.calls.iter().map(|c| c.1.as_str()).collect();
+        // Only the person asked for; a place or a company missing is no reason to doubt.
+        if let Some(who) = super::route::missing(r.question, &results.join("\n")).into_iter().next().filter(|w| w.contains(' ')) {
+            return Some(Problem::Unfound(who));
+        }
+    }
     if !r.calls.is_empty() {
         let unseen = ungrounded(text, r);
         if !unseen.is_empty() {
@@ -152,12 +169,15 @@ pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
 
 /// Numbers that look like facts (four digits and more, or with a decimal point or digit
 /// grouping) in the answer that neither the results nor the question contain. Years are
-/// left out: an answer may say the date.
+/// left out: an answer may say the date. So is code: its numbers are not said to be found,
+/// and a long program was otherwise written three times over.
 fn ungrounded(answer: &str, r: &Receipts) -> Vec<String> {
     let norm = |s: &str| s.replace(',', "");
     let evidence: String = r.calls.iter().map(|(_, out)| norm(out)).chain([norm(r.question)]).collect::<Vec<_>>().join("\n");
     let mut out: Vec<String> = Vec::new();
-    for raw in answer.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')) {
+    // Outside the ``` fences, the last of which may be missing.
+    let prose: String = answer.split("```").step_by(2).collect::<Vec<_>>().join("\n");
+    for raw in prose.split(|c: char| !(c.is_ascii_digit() || c == '.' || c == ',')) {
         let n = raw.trim_matches(|c: char| c == '.' || c == ',');
         let digits = n.chars().filter(char::is_ascii_digit).count();
         if digits == 0 {
@@ -174,7 +194,7 @@ fn ungrounded(answer: &str, r: &Receipts) -> Vec<String> {
 }
 
 /// Whether two answers share nearly all their words (and the earlier one says something).
-fn echoes(answer: &str, last: &str) -> bool {
+pub fn echoes(answer: &str, last: &str) -> bool {
     let words = |t: &str| t.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).map(String::from).collect::<std::collections::HashSet<_>>();
     let (a, b) = (words(answer), words(last));
     if b.len() < 8 {
@@ -221,6 +241,11 @@ mod tests {
         assert_eq!(check("Bitcoin is $60,212.50, up 1.2% (as of 2026).", &r), None);
         assert_eq!(check("Bitcoin is $61,900 today.", &r), Some(Problem::Ungrounded(vec!["61,900".into()])));
         assert_eq!(check("The search returned no results for that.", &r), Some(Problem::FalseNothing));
+        // Numbers in code are not facts, whether or not the code was finished.
+        let code = "Save this:\n```js\nconst speed = 0.75, width = 1280;\n```\nIt draws a car.";
+        assert_eq!(check(code, &r), None);
+        assert_eq!(check(code.split("\n```\n").next().unwrap(), &r), None);
+        assert_eq!(check(&format!("{code} Bitcoin is $61,900."), &r), Some(Problem::Ungrounded(vec!["61,900".into()])));
         // A turn with no results is not held to them.
         assert_eq!(check("17 * 23 is 391, and 2^12 is 4096.", &receipts(&[], "")), None);
         assert!(Problem::Ungrounded(vec!["61,900".into()]).caveat().contains("61,900"));

@@ -25,6 +25,12 @@ const LIST_ENTRIES: usize = 200;
 const SEARCH_HITS: usize = 50;
 const NEWS_RESULTS: usize = 5;
 const FILE_BYTES: u64 = 1 << 20;
+/// Files looked through for a question about the folder, and the largest of them.
+const RANKED_FILES: usize = 2000;
+const RANKED_BYTES: u64 = 256 << 10;
+/// A folder of at most this much is read whole.
+const WHOLE_FILES: usize = 8;
+const WHOLE_CHARS: usize = 12_000;
 /// Most of a page read: some put their text after a megabyte of styles and data.
 const PAGE_BYTES: usize = 4 << 20;
 /// A page with less text than this is most likely an empty shell that its scripts fill.
@@ -362,6 +368,64 @@ impl Tools {
         let file = self.memory.run_log(&self.conversation).artifacts().join(format!("{id}.txt"));
         let text = std::fs::read_to_string(&file).with_context(|| format!("no artifact called {id} in this conversation"))?;
         Ok(numbered(&text, &format!("artifact {id}"), offset, limit))
+    }
+
+    /// Every text file under the folder, hidden and ignored ones left out, by its path.
+    fn texts(&self) -> Vec<(String, String)> {
+        let Some(root) = &self.root else { return Vec::new() };
+        let mut files: Vec<(String, String)> = ignore::WalkBuilder::new(root)
+            .build()
+            .flatten()
+            .filter(|e| e.file_type().is_some_and(|t| t.is_file()) && e.metadata().is_ok_and(|m| m.len() <= RANKED_BYTES))
+            .take(RANKED_FILES)
+            .filter_map(|e| std::fs::read_to_string(e.path()).ok().filter(|t| !t.contains('\0')).map(|t| (self.shown(e.path()), t)))
+            .collect();
+        files.sort();
+        files
+    }
+
+    /// The files of a folder small enough to read whole.
+    pub fn whole_folder(&self) -> Option<Vec<String>> {
+        let files = self.texts();
+        (!files.is_empty() && files.len() <= WHOLE_FILES && files.iter().map(|f| f.1.len()).sum::<usize>() <= WHOLE_CHARS).then(|| files.into_iter().map(|f| f.0).collect())
+    }
+
+    /// The files that hold most of `question`'s words, best first, each with the line to
+    /// read from; none when no file holds two of them and two thirds of them.
+    pub fn files_about(&self, question: &str, k: usize) -> Vec<(String, usize)> {
+        let mut terms: Vec<String> = super::memory::words(question).iter().filter(|w| w.len() >= 3).map(|w| super::memory::stem(w).to_string()).collect();
+        terms.sort();
+        terms.dedup();
+        let files = self.texts();
+        let holds = |text: &str| -> Vec<bool> {
+            let words = super::memory::words(text);
+            terms.iter().map(|t| words.iter().any(|w| w.starts_with(t.as_str()))).collect()
+        };
+        let held: Vec<Vec<bool>> = files.iter().map(|(path, text)| holds(&format!("{path}\n{text}"))).collect();
+        let rarity: Vec<f64> = (0..terms.len()).map(|i| (1.0 + files.len() as f64 / (1.0 + held.iter().filter(|h| h[i]).count() as f64)).ln()).collect();
+        let mut found: Vec<(f64, usize)> = held
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| { let n = h.iter().filter(|x| **x).count(); n >= 2 && n * 3 >= terms.len() * 2 })
+            .map(|(i, h)| (h.iter().zip(&rarity).filter(|(x, _)| **x).map(|(_, r)| r).sum(), i))
+            .collect();
+        found.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
+        found
+            .into_iter()
+            .take(k)
+            .map(|(_, i)| {
+                let (path, text) = &files[i];
+                // A long file from just above the lines that match most.
+                let from = if text.len() <= OUTPUT_CHARS {
+                    1
+                } else {
+                    let lines: Vec<f64> = text.lines().map(|l| holds(l).iter().zip(&rarity).filter(|(x, _)| **x).map(|(_, r)| r).sum()).collect();
+                    let best = lines.windows(20.min(lines.len())).map(|w| w.iter().sum::<f64>()).enumerate().fold((0, 0.0), |b, (i, s)| if s > b.1 { (i, s) } else { b }).0;
+                    best.saturating_sub(5) + 1
+                };
+                (path.clone(), from)
+            })
+            .collect()
     }
 
     fn search(&self, text: &str, path: &str) -> Result<String> {
@@ -795,6 +859,26 @@ mod tests {
         let bare = Tools::new(None, Memory::at(dir.path()), "c".into(), None, Vec::new()).unwrap();
         assert_eq!(bare.specs().iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), ["read_artifact", "clock", "calculate", "web_search", "fetch_url", "recall", "remind", "remember", "task"]);
         assert!(bare.call("read_file", &json!({"path": "b.txt"})).await.is_err());
+    }
+
+    #[test]
+    fn a_question_finds_the_files_that_answer_it() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = tools(dir.path());
+        std::fs::create_dir_all(dir.path().join("src")).unwrap();
+        let write = |p: &str, text: &str| std::fs::write(dir.path().join(p), text).unwrap();
+        write("src/server.py", "PORT = 7421\n# the server listens here\n");
+        write("src/store.py", &format!("{}def save(ship):\n    # ships are stored in sqlite\n", "import os\n".repeat(600)));
+        write("notes.md", "Lunch is at noon.");
+        write(".env", "SERVER_PORT=secret");
+        assert_eq!(t.files_about("which port does the server use?", 4), [("src/server.py".to_string(), 1)]);
+        let found = t.files_about("where are ships stored?", 4);
+        assert!(found.len() == 1 && found[0].0 == "src/store.py" && (570..=600).contains(&found[0].1), "{found:?}");
+        assert!(t.files_about("what is the capital of France", 4).is_empty());
+        assert!(t.files_about("thanks", 4).is_empty());
+        assert_eq!(t.whole_folder().map(|f| f.len()), Some(3));
+        write("big.txt", &"x ".repeat(WHOLE_CHARS));
+        assert_eq!(t.whole_folder(), None);
     }
 
     #[tokio::test]

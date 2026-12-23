@@ -105,6 +105,62 @@ pub fn refers_to_folder(text: &str) -> bool {
         || ["in this", "in here", "this code", "these files"].iter().any(|p| lower.contains(p))
 }
 
+/// Whether a message asks or tells to look for something, rather than chats.
+pub fn asks_something(text: &str) -> bool {
+    const ASKS: &[&str] = &[
+        "what", "whats", "which", "who", "where", "when", "how", "why", "does", "do", "is", "are", "can", "find", "show", "list", "explain", "describe", "summarize",
+        "read", "look", "check", "review", "tell",
+    ];
+    let lower = text.to_lowercase();
+    lower.contains('?') || lower.split(|c: char| !c.is_alphanumeric()).find(|w| !w.is_empty()).is_some_and(|w| ASKS.contains(&w))
+}
+
+/// The word to look for in the folder when a message starts with an order to find it: its
+/// longest, the likeliest to be a name in the code, without its ending.
+pub fn finds(text: &str) -> Option<String> {
+    let mut words = super::memory::words(text).into_iter();
+    ["find", "grep", "locate"].contains(&words.next()?.as_str()).then(|| words.rev().max_by_key(|w| w.len()))?.map(|w| super::memory::stem(&w).to_string())
+}
+
+/// What a question names that `results` do not have. Someone asked for by name is there
+/// only when one line has the whole name: a page about an Arvin and another about a Tolbeck
+/// say nothing of an Arvin Tolbeck. Other names are looked for word by word.
+pub fn missing(question: &str, results: &str) -> Vec<String> {
+    // The harness's own lines repeat the question's words, and are no evidence of them.
+    let results: String = results.lines().filter(|l| !l.contains("of this page about \"") && !l.starts_with("No results")).flat_map(|l| [l, "\n"]).collect::<String>().to_lowercase();
+    let who = asked_for(question);
+    let whole = who.is_empty() || results.lines().any(|l| who.iter().all(|w| l.contains(w.as_str())));
+    let mut out: Vec<String> = if whole { Vec::new() } else { vec![who.join(" ")] };
+    out.extend(names(question).into_iter().filter(|n| !who.contains(n) && !results.contains(n.as_str())));
+    out
+}
+
+/// The words of the name in "who is …".
+fn asked_for(text: &str) -> Vec<String> {
+    // Up to the sentence's end: "who is X. search it" asks for X.
+    let first = text.split_inclusive(['.', '?', '!', ',']).next().unwrap_or(text);
+    let words = if asks_who(first) { first.split_whitespace().skip(2).collect() } else { Vec::new() };
+    words.into_iter().map(|w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).filter(|w| w.len() >= 2 && !["about", "do", "you", "know", "the"].contains(&w.as_str())).collect()
+}
+
+/// The names a question is about, in lowercase: who it asks for, and words written with a
+/// capital inside a sentence.
+pub fn names(text: &str) -> Vec<String> {
+    let word = |w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
+    let mut out = asked_for(text);
+    let mut start = true;
+    for w in text.split_whitespace() {
+        if !start && w.chars().next().is_some_and(char::is_uppercase) {
+            out.push(word(w));
+        }
+        start = w.ends_with(['.', '?', '!', ':']);
+    }
+    out.retain(|w| w.len() >= 3 && !super::memory::words(w).is_empty() && !["about", "know"].contains(&w.as_str()));
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// What to search the web for, when a message asks for something only the web has: news,
 /// anything current, or a search outright.
 pub fn web_query(text: &str) -> Option<String> {
@@ -120,6 +176,35 @@ pub fn web_query(text: &str) -> Option<String> {
         || (has(&["rain", "raining", "snow", "snowing", "sunny", "temperature", "storm", "humid", "humidity"])
             && (phrase(&["will it", "is it going to", "going to"]) || has(&["today", "tonight", "tomorrow", "weekend", "now"])));
     wants.then(|| search_words(text))
+}
+
+/// What to search for when a message sends an earlier question back to the web: "no,
+/// search it around Delft", "i meant arvin tolbeck". `searched` is whether the web was
+/// searched for the question before; `asks` are the person's earlier messages, newest first.
+/// The names of the last one that had any come along when the message points back at them.
+pub fn search_again(text: &str, asks: &[&str], searched: bool) -> Option<String> {
+    let lower = text.to_lowercase().replace('’', "'");
+    let words: Vec<&str> = lower.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    // A correction names the thing outright.
+    if let Some(at) = ["i meant ", "i mean "].iter().find_map(|p| lower.find(p).map(|i| i + p.len())).filter(|_| searched) {
+        let meant = lower[at..].trim();
+        return (!meant.is_empty()).then(|| if asks.iter().any(|a| asks_who(a)) { format!("who is {meant}") } else { meant.to_string() });
+    }
+    // "Search" as an order, near the start; the folder has its own search.
+    let order = words.iter().take(4).any(|w| *w == "search") && !refers_to_folder(text) && !words.contains(&"code") && !makes_text(&lower);
+    if !order {
+        return None;
+    }
+    let back = ["it", "him", "her", "them", "that", "this", "name", "mentioned", "again"].iter().any(|w| words.contains(w));
+    let own: Vec<&str> = text.split_whitespace().filter(|w| !["no", "no,", "naa", "nah"].contains(&w.to_lowercase().trim_matches('.'))).collect();
+    let own = own.join(" ");
+    // Who it was about first: a later message may name only a place.
+    let about = asks.iter().find(|a| asks_who(a)).or(asks.iter().find(|a| !names(a).is_empty())).filter(|_| back);
+    Some(match about {
+        Some(a) if asks_who(a) => format!("{}? {own}", a.trim().trim_end_matches(['?', '.', '!'])),
+        Some(a) => format!("{} {own}", names(a).join(" ")),
+        None => own,
+    })
 }
 
 /// The question's own words, less the asking: what goes to the search.
@@ -300,6 +385,38 @@ pub fn reminder_request(text: &str) -> Option<(String, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_correction_searches_for_what_was_meant() {
+        let ask = ["search something related to delft for him", "who is Joren Vastrik"];
+        assert_eq!(search_again("i meant arvin tolbeck", &ask, true).as_deref(), Some("who is arvin tolbeck"));
+        assert_eq!(search_again("i meant arvin tolbeck", &ask, false), None);
+        let again = search_again("no no. search it revolving around Delft University", &ask, true).unwrap();
+        assert_eq!(again, "who is Joren Vastrik? search it revolving around Delft University");
+        assert_eq!(names(&again), ["delft", "joren", "university", "vastrik"]);
+        assert_eq!(search_again("search for good pizza in Pune", &ask, false).as_deref(), Some("search for good pizza in Pune"));
+        assert!(search_again("search the project for TODO", &ask, true).is_none() && search_again("write a search function in python", &ask, true).is_none());
+        assert!(search_again("what is a binary search tree", &ask, true).is_none());
+    }
+
+    #[test]
+    fn names_are_what_a_question_is_about() {
+        assert_eq!(names("who is arvin tolbeck"), ["arvin", "tolbeck"]);
+        assert_eq!(names("who is Milna Oderkast. search it alongside Delft University"), ["delft", "milna", "oderkast", "university"]);
+        assert_eq!(names("What is the weather in Paris?"), ["paris"]);
+        let two = "- Joel Tolbeck, actor\n- About Arvin Chahal, swimmer";
+        assert_eq!(missing("who is arvin tolbeck", two), ["arvin tolbeck"]);
+        let own = "College\n[The 6 passages of this page about \"arvin tolbeck\", in page order]\n\nJoel Tolbeck";
+        assert_eq!(missing("who is arvin tolbeck", own), ["arvin tolbeck"]);
+        assert!(missing("who is Deepak Matai", "- Deepak J Matai named CEO").is_empty());
+        assert!(missing("who is the CEO of Apple", "Apple CEO of the year").is_empty());
+        assert_eq!(missing("weather in Paris and Zorblatt", "Paris: sunny"), ["zorblatt"]);
+        assert!(names("latest rust release").is_empty() && names("Hello. How are you?").is_empty());
+        assert_eq!(finds("find where the password is checked").as_deref(), Some("password"));
+        assert_eq!(finds("find the needles").as_deref(), Some("needle"));
+        assert!(finds("where is Paris").is_none() && finds("find").is_none());
+        assert!(asks_something("Which port?") && asks_something("find the bug") && !asks_something("go on") && !asks_something("thanks"));
+    }
 
     #[test]
     fn a_reminder_with_a_time_is_read_from_the_message() {
