@@ -144,8 +144,7 @@ fn recitation(question: &str) -> String {
 /// The names in the question that none of the results mentions, said to the model: a small
 /// one otherwise describes them from nothing, or gives the facts of whoever was found.
 fn not_found(question: &str, results: &str) -> String {
-    let results = results.to_lowercase();
-    let missing: Vec<String> = route::names(question).into_iter().filter(|n| !results.contains(n.as_str())).map(|n| format!("\"{n}\"")).collect();
+    let missing: Vec<String> = route::missing(question, results).into_iter().map(|n| format!("\"{n}\"")).collect();
     if missing.is_empty() {
         return String::new();
     }
@@ -687,6 +686,15 @@ impl Agent {
                         reason = "answered".into();
                         break;
                     }
+                    if let check::Problem::Unfound(who) = &problem {
+                        // Whatever it wrote is made up or about someone else.
+                        reply.text = format!("I searched the web and found nothing about \"{who}\". Another spelling, or a place or a company they belong to, may help.");
+                        if let Some(m) = chat.conv.messages.last_mut() {
+                            m.content = reply.text.clone();
+                        }
+                        chat.ids.truncate(base);
+                        chat.ids.extend(tk.encode_segment(&format!("{}{}", reply.text, turns.close())));
+                    }
                     let caveat = problem.caveat();
                     if !caveat.is_empty() {
                         reply.text = format!("{}\n\n{caveat}", reply.text.trim_end());
@@ -773,8 +781,10 @@ impl Agent {
             let pairs_web = pairs.iter().any(|(n, _)| matches!(n.as_str(), "web_search" | "fetch_url"));
             if pairs_web || pairs.iter().any(|(n, _)| matches!(n.as_str(), "read_file" | "recall")) {
                 if let Some(last) = pairs.last_mut() {
-                    let looked = pairs_web.then(|| not_found(&question, &log.this_turn().into_iter().map(|c| c.1).collect::<Vec<_>>().join("\n"))).unwrap_or_default();
-                    last.1.push_str(&(recitation(&question) + &looked));
+                    last.1.push_str(&recitation(&question));
+                    if pairs_web {
+                        last.1.push_str(&not_found(&question, &log.this_turn().into_iter().map(|c| c.1).collect::<Vec<_>>().join("\n")));
+                    }
                 }
             }
             chat.ids.extend(tk.encode_segment(&turns.results(&pairs)));
@@ -1656,8 +1666,18 @@ mod tests {
     }
 
     #[test]
+    fn a_made_up_person_never_reaches_the_answer() {
+        let r = |out: &str| check::Receipts { question: "who is arvin tolbeck", tools: vec!["web_search".into()], calls: vec![("web_search".into(), out.into())], last_answer: "", search_unknown: false };
+        let other = r("Web:\n- Arvin Chahal, swimmer\n- Joel Tolbeck, actor");
+        let bio = "Arvin Tolbeck is a former NASA astronaut.";
+        assert_eq!(check::check(bio, &other), Some(check::Problem::Unfound("arvin tolbeck".into())));
+        assert_eq!(check::check("The search did not find Arvin Tolbeck.", &other), None);
+        assert_eq!(check::check(bio, &r("Web:\n- Arvin Tolbeck, astronaut")), None);
+    }
+
+    #[test]
     fn names_no_result_has_are_said_to_be_missing() {
-        assert!(not_found("who is Arvin Tolbeck", "Web:\n- Arvin Keller, actor").contains("did not find \"tolbeck\":"));
+        assert!(not_found("who is Arvin Tolbeck", "Web:\n- Arvin Keller, actor").contains("did not find \"arvin tolbeck\":"));
         assert_eq!(not_found("who is Arvin Keller", "Web:\n- Arvin Keller, actor"), "");
     }
 

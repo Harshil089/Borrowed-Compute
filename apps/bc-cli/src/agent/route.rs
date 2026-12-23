@@ -122,16 +122,31 @@ pub fn finds(text: &str) -> Option<String> {
     ["find", "grep", "locate"].contains(&words.next()?.as_str()).then(|| words.rev().max_by_key(|w| w.len()))?.map(|w| super::memory::stem(&w).to_string())
 }
 
+/// What a question names that `results` do not have. Someone asked for by name is there
+/// only when one line has the whole name: a page about an Arvin and another about a Tolbeck
+/// say nothing of an Arvin Tolbeck. Other names are looked for word by word.
+pub fn missing(question: &str, results: &str) -> Vec<String> {
+    let results = results.to_lowercase();
+    let who = asked_for(question);
+    let whole = who.is_empty() || results.lines().any(|l| who.iter().all(|w| l.contains(w.as_str())));
+    let mut out: Vec<String> = if whole { Vec::new() } else { vec![who.join(" ")] };
+    out.extend(names(question).into_iter().filter(|n| !who.contains(n) && !results.contains(n.as_str())));
+    out
+}
+
+/// The words of the name in "who is …".
+fn asked_for(text: &str) -> Vec<String> {
+    // Up to the sentence's end: "who is X. search it" asks for X.
+    let first = text.split_inclusive(['.', '?', '!', ',']).next().unwrap_or(text);
+    let words = if asks_who(first) { first.split_whitespace().skip(2).collect() } else { Vec::new() };
+    words.into_iter().map(|w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase()).filter(|w| w.len() >= 2 && !["about", "do", "you", "know", "the"].contains(&w.as_str())).collect()
+}
+
 /// The names a question is about, in lowercase: who it asks for, and words written with a
 /// capital inside a sentence.
 pub fn names(text: &str) -> Vec<String> {
     let word = |w: &str| w.trim_matches(|c: char| !c.is_alphanumeric()).to_lowercase();
-    let mut out: Vec<String> = Vec::new();
-    // Up to the sentence's end: "who is X. search it" asks for X.
-    let first = text.split_inclusive(['.', '?', '!', ',']).next().unwrap_or(text);
-    if asks_who(first) {
-        out.extend(first.split_whitespace().skip(2).map(word));
-    }
+    let mut out = asked_for(text);
     let mut start = true;
     for w in text.split_whitespace() {
         if !start && w.chars().next().is_some_and(char::is_uppercase) {
@@ -388,6 +403,11 @@ mod tests {
         assert_eq!(names("who is arvin tolbeck"), ["arvin", "tolbeck"]);
         assert_eq!(names("who is Milna Oderkast. search it alongside Delft University"), ["delft", "milna", "oderkast", "university"]);
         assert_eq!(names("What is the weather in Paris?"), ["paris"]);
+        let two = "- Joel Tolbeck, actor\n- About Arvin Chahal, swimmer";
+        assert_eq!(missing("who is arvin tolbeck", two), ["arvin tolbeck"]);
+        assert!(missing("who is Deepak Matai", "- Deepak J Matai named CEO").is_empty());
+        assert!(missing("who is the CEO of Apple", "Apple CEO of the year").is_empty());
+        assert_eq!(missing("weather in Paris and Zorblatt", "Paris: sunny"), ["zorblatt"]);
         assert!(names("latest rust release").is_empty() && names("Hello. How are you?").is_empty());
         assert_eq!(finds("find where the password is checked").as_deref(), Some("password"));
         assert_eq!(finds("find the needles").as_deref(), Some("needle"));

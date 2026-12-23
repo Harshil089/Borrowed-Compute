@@ -233,7 +233,9 @@ its own fix in code:
   after two steps whose results were all seen before.
 - *The model answered with nothing to go on.* Asked "which port does the server use?" in a
   folder with subfolders it said 8080 without opening a file. Files are now found by the
-  message's words, and a name that no search result mentions is said to be missing.
+  message's words. A person no single line of the results names is said to be missing, and an
+  answer that describes them anyway is replaced by saying nothing was found: on a page about
+  an Arvin and one about a Tolbeck, the model made "Arvin Tolbeck" an astronaut.
 
 `bc agent eval` measures it: about 50 cases (`docs/agent-evals/cases.json`) across chat,
 follow-ups (`before`), facts, the web, a named site, the folder, past conversations,
