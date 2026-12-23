@@ -135,8 +135,13 @@ pub fn missing(question: &str, results: &str) -> Vec<String> {
     out
 }
 
+/// Whether the question can only be about a person ("who is …", not "tell me about …").
+pub fn asks_a_person(text: &str) -> bool {
+    text.trim_start().get(..3).is_some_and(|w| w.eq_ignore_ascii_case("who"))
+}
+
 /// The words of the name in "who is …".
-fn asked_for(text: &str) -> Vec<String> {
+pub fn asked_for(text: &str) -> Vec<String> {
     // Up to the sentence's end: "who is X. search it" asks for X.
     let first = text.split_inclusive(['.', '?', '!', ',']).next().unwrap_or(text);
     let words = if asks_who(first) { first.split_whitespace().skip(2).collect() } else { Vec::new() };

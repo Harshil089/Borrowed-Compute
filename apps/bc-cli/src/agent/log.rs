@@ -42,16 +42,24 @@ impl RunLog {
     /// an answer is checked against (`check`). From the log, not the messages, so trimming
     /// the context to fit changes nothing here.
     pub fn this_turn(&self) -> Vec<(String, String)> {
+        self.finished().into_iter().map(|(name, _, text)| (name, text)).collect()
+    }
+
+    /// The same with each call's arguments: name, arguments, result.
+    pub fn finished(&self) -> Vec<(String, Value, String)> {
         let events = self.read();
         let start = events.iter().rposition(|e| matches!(e, RunEvent::Turn { .. })).map_or(0, |i| i + 1);
         let mut names = std::collections::HashMap::new();
         let mut out = Vec::new();
         for e in &events[start..] {
             match e {
-                RunEvent::Started { call, name, .. } => {
-                    names.insert(call.clone(), name.clone());
+                RunEvent::Started { call, name, arguments, .. } => {
+                    names.insert(call.clone(), (name.clone(), arguments.clone()));
                 }
-                RunEvent::Finished { call, text, .. } => out.push((names.get(call).cloned().unwrap_or_default(), text.clone())),
+                RunEvent::Finished { call, text, .. } => {
+                    let (name, arguments) = names.get(call).cloned().unwrap_or_default();
+                    out.push((name, arguments, text.clone()));
+                }
                 _ => {}
             }
         }
