@@ -235,4 +235,18 @@ mod tests {
         disconnect(home.path()).unwrap();
         assert_eq!(account(home.path()), None);
     }
+
+    /// A sign-in with a person at the browser, on a Mac: `cargo test -p bc-cli --lib
+    /// a_real_account -- --ignored --nocapture`.
+    #[tokio::test]
+    #[ignore]
+    async fn a_real_account_connects() {
+        let name = sign_in(SITE, |page| {
+            std::process::Command::new("open").arg(page).status().unwrap();
+        })
+        .await
+        .unwrap();
+        println!("connected, a name of {} letters", name.len());
+        assert!(!name.is_empty());
+    }
 }
