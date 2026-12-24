@@ -1,0 +1,12 @@
+[category]
+slug = "dir_listing"
+kind = "path_discover"
+blast = "R0"
+description = "Directory listings"
+
+[[probe]]
+name = "assets-listing"
+path = "/assets/"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-dir-listing" }, description = "Directory contents listed" },
+]

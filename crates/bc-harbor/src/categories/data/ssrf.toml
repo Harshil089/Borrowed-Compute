@@ -1,0 +1,13 @@
+[category]
+slug = "ssrf"
+kind = "ssrf_probe"
+blast = "R0"
+description = "Server-side request forgery"
+
+[[probe]]
+name = "internal-fetch"
+path = "/fetch?url=http://seeded-internal/"
+oracles = [
+  { family = "resource", strength = "strong", signal = { kind = "body_contains", needle = "seeded-ssrf-echo" }, description = "Server fetched the chosen URL" },
+  { family = "information_disclosure", strength = "weak", signal = { kind = "body_contains", needle = "seeded-internal" }, description = "Internal host named in the echo" },
+]

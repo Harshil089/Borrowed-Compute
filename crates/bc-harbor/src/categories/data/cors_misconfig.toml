@@ -1,0 +1,16 @@
+[category]
+slug = "cors_misconfig"
+kind = "header_diff"
+blast = "R0"
+description = "Cross-origin resource sharing too permissive"
+
+[[probe]]
+name = "origin-reflection"
+path = "/cors"
+headers = [
+  ["Origin", "https://seeded.example"],
+]
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "header_contains", header = "access-control-allow-origin", needle = "*" }, description = "Wildcard origin allowed" },
+  { family = "cross_site", strength = "weak", signal = { kind = "body_contains", needle = "seeded-cors" }, description = "CORS endpoint confirmed" },
+]

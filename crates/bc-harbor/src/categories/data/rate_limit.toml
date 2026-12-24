@@ -1,0 +1,12 @@
+[category]
+slug = "rate_limit"
+kind = "race_probe"
+blast = "R1"
+description = "Burst requests without throttling"
+
+[[probe]]
+name = "burst"
+path = "/burst"
+oracles = [
+  { family = "timing", strength = "strong", signal = { kind = "body_contains", needle = "seeded-rate-unlimited" }, description = "Burst accepted without throttling" },
+]

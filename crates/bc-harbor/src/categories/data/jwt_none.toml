@@ -1,0 +1,15 @@
+[category]
+slug = "jwt_none"
+kind = "auth_capture"
+blast = "R0"
+description = "Unsigned JWT acceptance (alg=none)"
+
+[[probe]]
+name = "alg-none"
+path = "/api/me"
+headers = [
+  ["Authorization", "Bearer seeded-none-jwt"],
+]
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-jwt-accepted" }, description = "Unsigned token accepted" },
+]

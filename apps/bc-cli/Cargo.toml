@@ -10,7 +10,14 @@ publish.workspace = true
 name = "bc"
 path = "src/main.rs"
 
+[features]
+default = []
+# HARBOR MODE: the scoped adversarial-testing harness. A plain build does not
+# compile bc-harbor at all, so the dependency graph and startup are unchanged.
+harbor = ["dep:bc-harbor"]
+
 [dependencies]
+bc-harbor = { workspace = true, optional = true }
 bc-proto.workspace = true
 bc-net.workspace = true
 bc-mesh.workspace = true

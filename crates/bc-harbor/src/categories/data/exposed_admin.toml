@@ -1,0 +1,12 @@
+[category]
+slug = "exposed_admin"
+kind = "path_discover"
+blast = "R0"
+description = "Admin panels reachable unauthenticated"
+
+[[probe]]
+name = "admin-path"
+path = "/admin"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-admin-open" }, description = "Admin panel served" },
+]

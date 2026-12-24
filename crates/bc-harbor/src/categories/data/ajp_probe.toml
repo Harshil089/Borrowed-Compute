@@ -1,0 +1,13 @@
+[category]
+slug = "ajp_probe"
+kind = "proto_negotiate"
+blast = "R0"
+description = "AJP port answering on the scoped address"
+
+[[probe]]
+name = "ajp-forward-request"
+path = "8009"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "absent" }, description = "AJP handler answers the forward-request packet" },
+  { family = "network", strength = "weak", signal = { kind = "absent" }, description = "Port open on the scoped address" },
+]

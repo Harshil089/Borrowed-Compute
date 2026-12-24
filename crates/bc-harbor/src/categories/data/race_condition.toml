@@ -1,0 +1,12 @@
+[category]
+slug = "race_condition"
+kind = "race_probe"
+blast = "R1"
+description = "Parallel requests against one state"
+
+[[probe]]
+name = "race-window"
+path = "/race"
+oracles = [
+  { family = "timing", strength = "strong", signal = { kind = "body_contains", needle = "seeded-race-window" }, description = "State changed under parallel requests" },
+]

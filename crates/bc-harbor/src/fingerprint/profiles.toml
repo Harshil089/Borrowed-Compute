@@ -1,0 +1,54 @@
+# Pinned fingerprint profiles (PART 0 §0.2). Each job pins one profile and reuses it on
+# every retry, so a desync pair or a cache-key probe is fingerprint-identical by
+# construction. The anomalous profile exists to measure what the front-end notices.
+
+[chrome]
+alpn = ["h2", "http/1.1"]
+header_order = ["host", "connection", "sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform", "upgrade-insecure-requests", "user-agent", "accept", "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest", "accept-encoding", "accept-language", "cookie"]
+h2_settings = { header_table_size = 65536, enable_push = 0, initial_window_size = 6291456, max_concurrent_streams = 1000, max_frame_size = 16385, max_header_list_size = 262144 }
+ciphers = ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]
+quic = { initial_mtu = 1200, max_datagram_frame_size = 65536 }
+
+[firefox]
+alpn = ["h2", "http/1.1"]
+header_order = ["host", "user-agent", "accept", "accept-language", "accept-encoding", "connection", "upgrade-insecure-requests", "sec-gpc"]
+h2_settings = { header_table_size = 65536, enable_push = 0, initial_window_size = 12517377, max_concurrent_streams = 100, max_frame_size = 16384, max_header_list_size = 262144 }
+ciphers = ["TLS_AES_128_GCM_SHA256", "TLS_CHACHA20_POLY1305_SHA256", "TLS_AES_256_GCM_SHA384"]
+quic = { initial_mtu = 1200, max_datagram_frame_size = 2048 }
+
+[safari]
+alpn = ["h2", "http/1.1"]
+header_order = ["host", "connection", "accept", "user-agent", "accept-language", "accept-encoding", "sec-fetch-site", "sec-fetch-mode", "sec-fetch-dest"]
+h2_settings = { header_table_size = 4096, enable_push = 0, initial_window_size = 2097152, max_concurrent_streams = 100, max_frame_size = 16384, max_header_list_size = 16384 }
+ciphers = ["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256", "TLS_AES_128_GCM_SHA256"]
+quic = { initial_mtu = 1200, max_datagram_frame_size = 1280 }
+
+[curl]
+alpn = ["http/1.1"]
+header_order = ["host", "accept", "user-agent"]
+h2_settings = { header_table_size = 4096, enable_push = 0, initial_window_size = 65535, max_concurrent_streams = 100, max_frame_size = 16384, max_header_list_size = 16384 }
+ciphers = ["TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256", "TLS_AES_128_GCM_SHA256"]
+quic = { initial_mtu = 1200, max_datagram_frame_size = 1200 }
+
+[python]
+alpn = ["http/1.1"]
+header_order = ["host", "user-agent", "accept", "accept-encoding", "connection"]
+h2_settings = { header_table_size = 4096, enable_push = 0, initial_window_size = 65535, max_concurrent_streams = 100, max_frame_size = 16384, max_header_list_size = 16384 }
+ciphers = ["TLS_AES_128_GCM_SHA256", "TLS_AES_256_GCM_SHA384", "TLS_CHACHA20_POLY1305_SHA256"]
+quic = { initial_mtu = 1200, max_datagram_frame_size = 1200 }
+
+[custom]
+alpn = ["http/1.1"]
+header_order = ["host", "user-agent", "accept"]
+h2_settings = { header_table_size = 4096, enable_push = 0, initial_window_size = 65535, max_concurrent_streams = 100, max_frame_size = 16384, max_header_list_size = 16384 }
+ciphers = ["TLS_AES_128_GCM_SHA256"]
+quic = { initial_mtu = 1200, max_datagram_frame_size = 1200 }
+
+# Deliberately anomalous: h2 first but with Safari's window, curl's ALPN order flipped,
+# and a one-cipher suite list. Used to measure front-end sensitivity, never as cover.
+[anomalous]
+alpn = ["http/1.1", "h2"]
+header_order = ["cookie", "host", "user-agent", "accept", "accept-encoding"]
+h2_settings = { header_table_size = 1, enable_push = 1, initial_window_size = 1048576, max_concurrent_streams = 1, max_frame_size = 16384, max_header_list_size = 16384 }
+ciphers = ["TLS_AES_256_GCM_SHA384"]
+quic = { initial_mtu = 1452, max_datagram_frame_size = 0 }

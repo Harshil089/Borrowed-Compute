@@ -1,0 +1,18 @@
+[category]
+slug = "upload_ext"
+kind = "upload_probe"
+blast = "R2"
+description = "Uploads accepted beyond the expected set"
+
+[[probe]]
+name = "html-upload"
+method = "POST"
+path = "/upload"
+body = "<script>seeded-upload</script>"
+headers = [
+  ["Content-Type", "text/html"],
+  ["X-Filename", "payload.html"],
+]
+oracles = [
+  { family = "resource", strength = "strong", signal = { kind = "body_contains", needle = "seeded-upload-accepted" }, description = "Unexpected upload type accepted" },
+]

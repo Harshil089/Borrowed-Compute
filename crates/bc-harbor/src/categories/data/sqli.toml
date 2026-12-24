@@ -1,0 +1,20 @@
+[category]
+slug = "sqli"
+kind = "inject_probe"
+blast = "R0"
+description = "SQL injection probes against query parameters"
+
+[[probe]]
+name = "error-echo"
+path = "/search?q=%27+OR+1%3D1--"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-sql-error" }, description = "SQL error echoed into the body" },
+  { family = "information_disclosure", strength = "weak", signal = { kind = "status_eq", code = 500 }, description = "The error page is a server error" },
+]
+
+[[probe]]
+name = "comment-terminator"
+path = "/search?q=admin%27--"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-sql-error" }, description = "Quote terminates the statement" },
+]

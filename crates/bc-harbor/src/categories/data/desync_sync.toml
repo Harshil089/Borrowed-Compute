@@ -1,0 +1,12 @@
+[category]
+slug = "desync_sync"
+kind = "desync_probe"
+blast = "R1"
+description = "HTTP/1 request desync between pipelined requests"
+
+[[probe]]
+name = "pipelined-split"
+path = "/desync"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "body_contains", needle = "seeded-desync" }, description = "Pipelined responses desynced" },
+]

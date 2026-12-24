@@ -1,0 +1,12 @@
+[category]
+slug = "h2_desync"
+kind = "desync_probe"
+blast = "R1"
+description = "HTTP/2 to HTTP/1 downgrade desync"
+
+[[probe]]
+name = "downgrade-split"
+path = "/desync2"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "body_contains", needle = "seeded-h2-desync" }, description = "Downgraded response desynced" },
+]

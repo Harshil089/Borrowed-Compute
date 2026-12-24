@@ -1,0 +1,21 @@
+[category]
+slug = "method_tampering"
+kind = "method_matrix"
+blast = "R1"
+description = "Write methods accepted where reads are required"
+
+[[probe]]
+name = "put-on-read"
+method = "PUT"
+path = "/profile/1"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-method-tampered" }, description = "PUT accepted on a read resource" },
+]
+
+[[probe]]
+name = "delete-on-read"
+method = "DELETE"
+path = "/profile/1"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-method-tampered" }, description = "DELETE accepted on a read resource" },
+]

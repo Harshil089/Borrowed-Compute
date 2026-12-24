@@ -1,0 +1,13 @@
+[category]
+slug = "cache_poison"
+kind = "logic_probe"
+blast = "R0"
+description = "Cacheable responses keyed on attacker input"
+
+[[probe]]
+name = "cache-key"
+path = "/cdn"
+oracles = [
+  { family = "request_routing", strength = "strong", signal = { kind = "body_contains", needle = "seeded-cache-poisoned" }, description = "Response keyed on attacker input" },
+  { family = "integrity", strength = "weak", signal = { kind = "header_contains", header = "x-cache", needle = "seeded" }, description = "Cache marker present" },
+]

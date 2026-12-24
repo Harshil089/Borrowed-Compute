@@ -1,0 +1,13 @@
+[category]
+slug = "cookie_flags"
+kind = "header_diff"
+blast = "R0"
+description = "Session cookies missing HttpOnly or Secure"
+
+[[probe]]
+name = "unflagged-session"
+path = "/login"
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "header_matches", header = "set-cookie", pattern = "(?i)session=[^;]*" }, description = "Session cookie issued" },
+  { family = "configuration", strength = "weak", signal = { kind = "body_contains", needle = "seeded-cookie-set" }, description = "Cookie endpoint confirmed" },
+]

@@ -1,0 +1,13 @@
+[category]
+slug = "session_fixation"
+kind = "auth_capture"
+blast = "R1"
+description = "Session cookie handed before authentication"
+
+[[probe]]
+name = "pre-auth-cookie"
+path = "/session"
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "header_contains", header = "set-cookie", needle = "session=" }, description = "Session cookie issued pre-auth" },
+  { family = "configuration", strength = "weak", signal = { kind = "body_contains", needle = "seeded-session-fixed" }, description = "Fixation endpoint confirmed" },
+]

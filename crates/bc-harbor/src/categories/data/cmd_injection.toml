@@ -1,0 +1,19 @@
+[category]
+slug = "cmd_injection"
+kind = "inject_probe"
+blast = "R0"
+description = "OS command injection in parameters"
+
+[[probe]]
+name = "chained-id"
+path = "/reflect?t=%3Bid"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-cmd-echo" }, description = "Chained command output echoed" },
+]
+
+[[probe]]
+name = "backgrounded"
+path = "/reflect?t=%7C%7Cid"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-cmd-echo" }, description = "Piped command output echoed" },
+]

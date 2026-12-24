@@ -1,0 +1,19 @@
+[category]
+slug = "bfla"
+kind = "acl_matrix"
+blast = "R1"
+description = "Function-level access control: admin endpoints"
+
+[[probe]]
+name = "admin-function"
+path = "/admin"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-admin-open" }, description = "Admin function reachable" },
+]
+
+[[probe]]
+name = "debug-function"
+path = "/debug"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-debug-true" }, description = "Debug function reachable" },
+]

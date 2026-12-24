@@ -1,0 +1,13 @@
+[category]
+slug = "redirect_chain"
+kind = "ssrf_probe"
+blast = "R0"
+description = "Redirect chains reaching internal hosts"
+
+[[probe]]
+name = "chained-internal"
+path = "/redirect?to=http://seeded.example/again"
+oracles = [
+  { family = "request_routing", strength = "strong", signal = { kind = "status_eq", code = 302 }, description = "Chain hop accepted" },
+  { family = "request_routing", strength = "weak", signal = { kind = "header_contains", header = "location", needle = "seeded.example" }, description = "Next hop is internal" },
+]

@@ -1,0 +1,28 @@
+[category]
+slug = "header_missing"
+kind = "header_diff"
+blast = "R0"
+description = "Security headers absent from responses"
+
+[[probe]]
+name = "thin-headers"
+path = "/headers"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "body_contains", needle = "seeded-headers-thin" }, description = "Response ships without security headers" },
+]
+
+[[probe]]
+name = "baseline-headers"
+path = "/headers"
+role = "baseline"
+oracles = [
+  { family = "configuration", strength = "weak", signal = { kind = "absent" }, description = "Baseline for the header diff" },
+]
+
+[[probe]]
+name = "control-headers"
+path = "/headers"
+role = "control"
+oracles = [
+  { family = "configuration", strength = "weak", signal = { kind = "absent" }, description = "Clean control run" },
+]

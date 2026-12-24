@@ -1,0 +1,13 @@
+[category]
+slug = "crlf_injection"
+kind = "inject_probe"
+blast = "R0"
+description = "CRLF header injection in reflected parameters"
+
+[[probe]]
+name = "header-split"
+path = "/reflect?t=%0d%0aX-Injected%3A+seeded"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "header_contains", header = "x-injected", needle = "seeded" }, description = "Injected response header present" },
+  { family = "protocol", strength = "weak", signal = { kind = "body_contains", needle = "seeded-crlf" }, description = "Split landed in the response" },
+]

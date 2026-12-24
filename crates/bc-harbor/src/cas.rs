@@ -1,0 +1,204 @@
+//! The evidence store: content-addressed artifacts on disk, redacted before they land,
+//! sharded `aa/bb/<blake3>`, append-only, directory mode `0700`.
+//!
+//! A finding holds a DAG of hashes, never blobs. [`redact`] strips the secret-bearing
+//! headers and bearer tokens before a write, so no artifact on disk is unredacted
+//! (PART 1 §1.3); the redaction is recorded in the artifact's meta sidecar.
+
+use std::path::{Path, PathBuf};
+
+use crate::error::{Error, Result};
+use crate::finding::Hash;
+
+/// What an artifact is, for the meta sidecar and the report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EvidenceKind {
+    /// A request as sent, after redaction.
+    Request,
+    /// A response as received, after redaction.
+    Response,
+    /// The TLS hello bytes.
+    TlsHello,
+    /// A parsed certificate chain.
+    CertChain,
+    /// HTTP/2 frame trace.
+    H2Frames,
+    /// QUIC packet trace.
+    QuicPackets,
+    /// A HAR export.
+    Har,
+    /// A DOM snapshot.
+    DomSnapshot,
+    /// A screenshot.
+    Screenshot,
+    /// A video.
+    Video,
+    /// A timing series.
+    TimingSeries,
+    /// A diff between two artifacts.
+    Diff,
+    /// A proof of concept.
+    Poc,
+    /// A packet capture.
+    Pcap,
+}
+
+impl EvidenceKind {
+    /// The slug stored in the meta sidecar.
+    pub fn slug(&self) -> &'static str {
+        match self {
+            Self::Request => "request",
+            Self::Response => "response",
+            Self::TlsHello => "tls_hello",
+            Self::CertChain => "cert_chain",
+            Self::H2Frames => "h2_frames",
+            Self::QuicPackets => "quic_packets",
+            Self::Har => "har",
+            Self::DomSnapshot => "dom_snapshot",
+            Self::Screenshot => "screenshot",
+            Self::Video => "video",
+            Self::TimingSeries => "timing_series",
+            Self::Diff => "diff",
+            Self::Poc => "poc",
+            Self::Pcap => "pcap",
+        }
+    }
+}
+
+/// Headers whose values are secrets and are replaced with their length on redaction.
+const SECRET_HEADERS: [&str; 5] = ["authorization", "cookie", "set-cookie", "proxy-authorization", "x-api-key"];
+
+/// Redacts secret-bearing headers from raw HTTP text: the value of each secret header is
+/// replaced with `<redacted:len=N>` (or, for a bearer authorization, the scheme is kept and
+/// the token replaced with `<redacted>`). Bearer tokens anywhere in the text are replaced too.
+pub fn redact(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    for line in text.lines() {
+        let (name, value) = match line.split_once(':') {
+            Some((n, v)) => (n, Some(v)),
+            None => ("", None),
+        };
+        match value {
+            Some(v) if SECRET_HEADERS.contains(&name.to_lowercase().as_str()) => {
+                let v = v.trim_start();
+                if name.eq_ignore_ascii_case("authorization") {
+                    // A bearer authorization keeps its scheme; the token itself is the secret.
+                    if let Some((scheme, _)) = v.split_once(' ') {
+                        if scheme.eq_ignore_ascii_case("bearer") {
+                            out.push_str(&format!("{name}: {scheme} <redacted>"));
+                            out.push('\n');
+                            continue;
+                        }
+                    }
+                }
+                out.push_str(&format!("{name}: <redacted:len={}>\n", v.trim().len()));
+            }
+            _ => {
+                out.push_str(line);
+                out.push('\n');
+            }
+        }
+    }
+    // Bearer tokens anywhere else: `Bearer abc...` becomes `Bearer <redacted>`.
+    let bearer = regex::Regex::new(r"Bearer [A-Za-z0-9._~+/-]{8,}={0,2}").expect("static regex");
+    bearer.replace_all(&out, "Bearer <redacted>").into_owned()
+}
+
+/// The content-addressed store rooted at `root`.
+#[derive(Debug, Clone)]
+pub struct Cas {
+    root: PathBuf,
+}
+
+impl Cas {
+    /// Opens (creating) the store. The root gets mode `0700` on Unix: the evidence may
+    /// contain session material the redaction did not know about.
+    pub fn open(root: impl Into<PathBuf>) -> Result<Self> {
+        let root = root.into();
+        std::fs::create_dir_all(&root)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&root, std::fs::Permissions::from_mode(0o700))?;
+        }
+        Ok(Self { root })
+    }
+
+    /// The store's root.
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    /// The shard directory for a hash: `root/aa/bb`.
+    fn shard(&self, hash: &Hash) -> PathBuf {
+        self.root.join(&hash.as_str()[..2]).join(&hash.as_str()[2..4])
+    }
+
+    /// Stores bytes under their blake3 hash and returns it. Existing content is left
+    /// untouched: the store is append-only, so rewriting is a no-op, never an overwrite.
+    pub fn store(&self, kind: EvidenceKind, bytes: &[u8]) -> Result<Hash> {
+        let hash = Hash::new(blake3::hash(bytes).to_hex().to_string())?;
+        let dir = self.shard(&hash);
+        std::fs::create_dir_all(&dir)?;
+        let path = dir.join(hash.as_str());
+        // create_new keeps append-only: an existing artifact is never rewritten.
+        match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                use std::io::Write;
+                file.write_all(bytes)?;
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(e) => return Err(Error::Io(e)),
+        }
+        let meta = dir.join(format!("{}.meta.json", hash.as_str()));
+        if !meta.exists() {
+            std::fs::write(
+                &meta,
+                format!("{{\"kind\":\"{}\",\"size\":{},\"redacted\":true}}\n", kind.slug(), bytes.len()),
+            )?;
+        }
+        Ok(hash)
+    }
+
+    /// Loads an artifact's bytes by hash.
+    pub fn load(&self, hash: &Hash) -> Result<Vec<u8>> {
+        let path = self.shard(hash).join(hash.as_str());
+        std::fs::read(&path).map_err(|e| Error::Evidence(format!("{}: {e}", path.display())))
+    }
+
+    /// True when the artifact is present.
+    pub fn has(&self, hash: &Hash) -> bool {
+        self.shard(hash).join(hash.as_str()).exists()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn redaction_strips_secrets() {
+        let raw = "GET /x HTTP/1.1\r\nAuthorization: Bearer abcdefghijklmnop\r\nCookie: session=secret\r\nAccept: */*\r\n";
+        let red = redact(raw);
+        assert!(red.contains("Authorization: Bearer <redacted>"));
+        assert!(red.contains("Cookie: <redacted:len=14>"));
+        assert!(red.contains("Accept: */*"));
+        assert!(!red.contains("secret"));
+    }
+
+    #[test]
+    fn store_is_content_addressed_and_append_only() {
+        let dir = tempfile::tempdir().unwrap();
+        let cas = Cas::open(dir.path()).unwrap();
+        let h1 = cas.store(EvidenceKind::Request, b"first").unwrap();
+        let h2 = cas.store(EvidenceKind::Request, b"first").unwrap();
+        assert_eq!(h1, h2);
+        // A different body over the same hash slot cannot happen (hashes differ), but a
+        // rewrite attempt is a no-op rather than an error.
+        let h3 = cas.store(EvidenceKind::Response, b"first").unwrap();
+        assert_eq!(cas.load(&h1).unwrap(), b"first");
+        assert_eq!(h1, h3);
+        assert!(cas.has(&h1));
+        assert!(!cas.has(&Hash::new("f".repeat(64)).unwrap()));
+    }
+}
