@@ -1,0 +1,12 @@
+[category]
+slug = "h3_alpn"
+kind = "proto_negotiate"
+blast = "R0"
+description = "HTTP/3 advertised over Alt-Svc"
+
+[[probe]]
+name = "alt-svc"
+path = "/h3"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "header_contains", header = "alt-svc", needle = "h3" }, description = "HTTP/3 advertised" },
+]

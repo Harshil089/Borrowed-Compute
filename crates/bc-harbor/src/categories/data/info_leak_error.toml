@@ -1,0 +1,13 @@
+[category]
+slug = "info_leak_error"
+kind = "logic_probe"
+blast = "R0"
+description = "Stack traces and internals on error pages"
+
+[[probe]]
+name = "error-page"
+path = "/error"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-stacktrace" }, description = "Stack trace on the error page" },
+  { family = "configuration", strength = "weak", signal = { kind = "status_eq", code = 500 }, description = "Unhandled error surfaced" },
+]

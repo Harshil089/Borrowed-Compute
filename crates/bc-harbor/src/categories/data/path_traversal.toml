@@ -1,0 +1,20 @@
+[category]
+slug = "path_traversal"
+kind = "inject_probe"
+blast = "R0"
+description = "Path traversal and local file read"
+
+[[probe]]
+name = "etc-passwd"
+path = "/download?f=../../../etc/passwd"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-traversal-root" }, description = "Traversal escaped the web root" },
+  { family = "information_disclosure", strength = "weak", signal = { kind = "body_contains", needle = "root:" }, description = "File contents are the target file" },
+]
+
+[[probe]]
+name = "encoded-dotdot"
+path = "/download?f=%2E%2E%2F%2E%2E%2Fetc%2Fpasswd"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-traversal-root" }, description = "Encoded traversal escapes too" },
+]

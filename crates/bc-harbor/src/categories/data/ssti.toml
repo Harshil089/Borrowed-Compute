@@ -1,0 +1,19 @@
+[category]
+slug = "ssti"
+kind = "inject_probe"
+blast = "R0"
+description = "Server-side template injection"
+
+[[probe]]
+name = "arithmetic"
+path = "/reflect?t=%7B%7B7*7%7D%7D"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-ssti-evaluated" }, description = "Template expression evaluated server-side" },
+]
+
+[[probe]]
+name = "builtin"
+path = "/reflect?t=%7B%7B7*'7'%7D%7D"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-ssti-evaluated" }, description = "Template builtins reachable" },
+]

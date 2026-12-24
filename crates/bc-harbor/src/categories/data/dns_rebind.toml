@@ -1,0 +1,12 @@
+[category]
+slug = "dns_rebind"
+kind = "dns_resolve"
+blast = "R0"
+description = "Names resolving into the scoped address space"
+
+[[probe]]
+name = "rebind-check"
+path = "fixture.example"
+oracles = [
+  { family = "network", strength = "strong", signal = { kind = "body_contains", needle = "seeded-rebind" }, description = "Name resolves into the scoped range" },
+]

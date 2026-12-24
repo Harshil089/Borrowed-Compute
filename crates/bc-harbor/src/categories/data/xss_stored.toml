@@ -1,0 +1,14 @@
+[category]
+slug = "xss_stored"
+kind = "inject_probe"
+blast = "R0"
+description = "Stored markup injection through a write endpoint"
+
+[[probe]]
+name = "stored-comment"
+method = "POST"
+path = "/comment"
+body = "<script>seeded-stored</script>"
+oracles = [
+  { family = "cross_site", strength = "strong", signal = { kind = "body_contains", needle = "seeded-stored-xss" }, description = "Stored markup echoed by the write endpoint" },
+]

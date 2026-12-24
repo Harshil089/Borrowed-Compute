@@ -1,0 +1,12 @@
+[category]
+slug = "exposed_env"
+kind = "path_discover"
+blast = "R0"
+description = "Environment files served from the web root"
+
+[[probe]]
+name = "env-file"
+path = "/env"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-env-exposed" }, description = "Environment file served" },
+]

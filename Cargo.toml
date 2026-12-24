@@ -11,6 +11,7 @@ members = [
     "crates/bc-auth",
     "crates/bc-secrets",
     "apps/bc-desktop",
+    "crates/bc-harbor",
 ]
 
 [workspace.package]
@@ -29,6 +30,7 @@ bc-secrets = { path = "crates/bc-secrets" }
 bc-agent = { path = "apps/bc-agent" }
 bc-cli = { path = "apps/bc-cli" }
 bc-cloud = { path = "apps/bc-cloud" }
+bc-harbor = { path = "crates/bc-harbor" }
 
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"
@@ -50,6 +52,7 @@ globset = "0.4"
 clap = { version = "4", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+tracing = { version = "0.1", features = ["attributes"] }
 hex = "0.4"
 rand = "0.8"
 iroh-base = { version = "1.4.1", features = ["key"] }

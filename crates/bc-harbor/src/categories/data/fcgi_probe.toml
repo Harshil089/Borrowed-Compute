@@ -1,0 +1,13 @@
+[category]
+slug = "fcgi_probe"
+kind = "proto_negotiate"
+blast = "R0"
+description = "FastCGI port answering on the scoped address"
+
+[[probe]]
+name = "fcgi-begin-request"
+path = "9000"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "absent" }, description = "FastCGI responder answers the begin-request" },
+  { family = "network", strength = "weak", signal = { kind = "absent" }, description = "Port open on the scoped address" },
+]

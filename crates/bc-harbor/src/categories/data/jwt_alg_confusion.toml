@@ -1,0 +1,15 @@
+[category]
+slug = "jwt_alg_confusion"
+kind = "auth_capture"
+blast = "R0"
+description = "JWT algorithm confusion"
+
+[[probe]]
+name = "rs256-to-hs256"
+path = "/api/me"
+headers = [
+  ["Authorization", "Bearer seeded-alg-confusion"],
+]
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-alg-accepted" }, description = "Confused algorithm accepted" },
+]

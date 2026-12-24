@@ -1,0 +1,19 @@
+[category]
+slug = "xss_reflected"
+kind = "inject_probe"
+blast = "R0"
+description = "Reflected markup injection"
+
+[[probe]]
+name = "script-tag"
+path = "/reflect?t=%3Cscript%3Eseeded%3C%2Fscript%3E"
+oracles = [
+  { family = "cross_site", strength = "strong", signal = { kind = "body_contains", needle = "<script>seeded" }, description = "Markup reflected without encoding" },
+]
+
+[[probe]]
+name = "event-handler"
+path = "/reflect?t=%3Cimg+src%3Dx+onerror%3Dseeded%3E"
+oracles = [
+  { family = "cross_site", strength = "strong", signal = { kind = "body_contains", needle = "onerror=seeded" }, description = "Attribute injection reflected" },
+]

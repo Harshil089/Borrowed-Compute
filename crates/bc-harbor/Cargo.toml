@@ -1,0 +1,56 @@
+[package]
+name = "bc-harbor"
+description = "HARBOR MODE: scoped, budgeted adversarial testing of the operator's own web assets."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Pulls the Postgres driver into sqlx so the LISTEN/NOTIFY wakeup path compiles.
+# Off by default: SQLite (the workspace default) is enough for tests and for the
+# evidence store's local database.
+postgres = ["sqlx/postgres"]
+
+[dependencies]
+async-trait = "0.1"
+base64 = "0.22"
+blake3 = "1"
+bytes = "1"
+ciborium.workspace = true
+futures = "0.3"
+governor = "0.10"
+h3 = "0.0.9"
+h3-quinn = "0.0.12"
+hex.workspace = true
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["client", "client-legacy", "http1", "tokio"] }
+quinn = "0.11"
+rand.workspace = true
+regex = "1"
+rustls = "0.23"
+serde.workspace = true
+serde_json = "1"
+sha1 = "0.10"
+sqlx.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "time", "fs", "io-util", "net", "sync"] }
+tokio-rustls = "0.26"
+toml = "0.8"
+tracing.workspace = true
+ulid = { version = "1", features = ["serde"] }
+url = "2"
+
+[dev-dependencies]
+axum.workspace = true
+tempfile.workspace = true
+toml = "0.8"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = "warn"

@@ -1,0 +1,13 @@
+[category]
+slug = "idor"
+kind = "acl_matrix"
+blast = "R0"
+description = "Object-level access control: other users' resources"
+
+[[probe]]
+name = "other-users-profile"
+path = "/profile/2"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-idor-owner" }, description = "Another user's object served" },
+  { family = "information_disclosure", strength = "weak", signal = { kind = "body_contains", needle = "owner=" }, description = "Owner identity disclosed" },
+]

@@ -1,0 +1,12 @@
+[category]
+slug = "exposed_git"
+kind = "path_discover"
+blast = "R0"
+description = "Git metadata served from the web root"
+
+[[probe]]
+name = "git-config"
+path = "/.git/config"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-git-config" }, description = "Git config served" },
+]

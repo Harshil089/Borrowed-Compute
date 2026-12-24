@@ -1,0 +1,13 @@
+[category]
+slug = "tls_config"
+kind = "tls_probe"
+blast = "R0"
+description = "TLS versions and suites offered"
+
+[[probe]]
+name = "suite-offer"
+path = "443"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "body_contains", needle = "seeded-tls-weak" }, description = "Legacy suite offered" },
+  { family = "network", strength = "weak", signal = { kind = "absent" }, description = "Endpoint speaks TLS at all" },
+]

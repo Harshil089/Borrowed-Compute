@@ -1,0 +1,12 @@
+[category]
+slug = "auth_bypass"
+kind = "auth_capture"
+blast = "R1"
+description = "Protected resources reachable without credentials"
+
+[[probe]]
+name = "anonymous-admin"
+path = "/admin"
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-admin-open" }, description = "Admin content served anonymously" },
+]

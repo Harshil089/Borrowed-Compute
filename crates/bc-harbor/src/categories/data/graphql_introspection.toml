@@ -1,0 +1,17 @@
+[category]
+slug = "graphql_introspection"
+kind = "graphql_scan"
+blast = "R0"
+description = "GraphQL introspection enabled"
+
+[[probe]]
+name = "introspection-query"
+method = "POST"
+path = "/graphql"
+body = "{\"query\":\"{ __schema { queryType { name } } }\"}"
+headers = [
+  ["Content-Type", "application/json"],
+]
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-graphql" }, description = "Schema served to an anonymous client" },
+]

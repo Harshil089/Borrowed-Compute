@@ -1,0 +1,17 @@
+[category]
+slug = "ws_origin"
+kind = "proto_negotiate"
+blast = "R0"
+description = "WebSocket handshake without origin check"
+
+[[probe]]
+name = "cross-origin-upgrade"
+path = "/ws"
+headers = [
+  ["Origin", "https://seeded.example"],
+  ["Upgrade", "websocket"],
+  ["Connection", "Upgrade"],
+]
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "body_contains", needle = "seeded-ws-origin" }, description = "Handshake accepted from a foreign origin" },
+]

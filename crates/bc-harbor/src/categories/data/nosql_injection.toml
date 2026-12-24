@@ -1,0 +1,19 @@
+[category]
+slug = "nosql_injection"
+kind = "inject_probe"
+blast = "R0"
+description = "NoSQL operator injection"
+
+[[probe]]
+name = "ne-operator"
+path = "/search?q%5B%24ne%5D=1"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-nosql-echo" }, description = "Operator syntax interpreted" },
+]
+
+[[probe]]
+name = "regex-operator"
+path = "/search?q%5B%24regex%5D=%2E%2B"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-nosql-echo" }, description = "Regex operator interpreted" },
+]

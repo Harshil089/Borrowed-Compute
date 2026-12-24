@@ -1,0 +1,12 @@
+[category]
+slug = "clickjacking"
+kind = "header_diff"
+blast = "R0"
+description = "Frames accepted without restriction"
+
+[[probe]]
+name = "frameable"
+path = "/frame"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "body_contains", needle = "seeded-frameable" }, description = "Page frameable without restriction" },
+]
