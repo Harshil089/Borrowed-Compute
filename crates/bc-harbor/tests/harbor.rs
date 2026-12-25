@@ -23,6 +23,8 @@ mod cors_misconfig;
 mod crlf_injection;
 #[path = "harbor/csp_weak.rs"]
 mod csp_weak;
+#[path = "harbor/determinism.rs"]
+mod determinism;
 #[path = "harbor/desync_sync.rs"]
 mod desync_sync;
 #[path = "harbor/dir_listing.rs"]

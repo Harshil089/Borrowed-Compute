@@ -3,3 +3,4 @@
 .DS_Store
 /apps/*/gen/schemas
 /.impeccable
+/harbor.toml

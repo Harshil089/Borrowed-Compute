@@ -181,10 +181,9 @@ impl Scope {
         included && !excluded
     }
 
-    /// Resolves `host` and enforces the scope. A name that resolves outside the declared
-    /// scope is an error the caller drops the job on; a name that does not resolve is an
-    /// error too. Never returns "allowed" without both checks.
-    pub async fn resolve(&self, host: &str) -> Result<Vec<IpAddr>> {
+    /// Resolves `host` to its addresses without the scope check: literals parse directly,
+    /// names go through the resolver. An empty result is an error.
+    pub async fn resolve_addrs(&self, host: &str) -> Result<Vec<IpAddr>> {
         // Literal addresses need no resolver, which keeps tests (and the fixture stack)
         // off the network entirely.
         let addrs: Vec<IpAddr> = if let Ok(ip) = host.parse::<IpAddr>() {
@@ -199,6 +198,14 @@ impl Scope {
         if addrs.is_empty() {
             return Err(Error::unresolved(host));
         }
+        Ok(addrs)
+    }
+
+    /// Resolves `host` and enforces the scope. A name that resolves outside the declared
+    /// scope is an error the caller drops the job on; a name that does not resolve is an
+    /// error too. Never returns "allowed" without both checks.
+    pub async fn resolve(&self, host: &str) -> Result<Vec<IpAddr>> {
+        let addrs = self.resolve_addrs(host).await?;
         if !self.matches_addr(host, &addrs) {
             return Err(Error::OutOfScope { host: host.to_string() });
         }

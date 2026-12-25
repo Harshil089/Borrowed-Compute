@@ -7,8 +7,50 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use crate::error::Result;
+use crate::cvss::Cvss4;
+use crate::error::{Error, Result};
 use crate::finding::Finding;
+use crate::ladder::{Rung, Severity};
+
+/// One finding's full report detail (PART 7 §7.6): everything the report expands
+/// beyond the summary row — the write-up a human or an adapter needs.
+#[derive(Debug, Clone, Serialize)]
+pub struct FindingDetail {
+    /// The finding id this detail belongs to.
+    pub finding_id: String,
+    /// The title.
+    pub title: String,
+    /// The severity band.
+    pub severity: Severity,
+    /// The CVSS 4.0 vector and its score.
+    pub cvss: Cvss4,
+    /// The CWE id.
+    pub cwe: String,
+    /// The endpoint template, e.g. `/api/items/<id>`.
+    pub template: String,
+    /// The precondition the attacker needs.
+    pub precondition: String,
+    /// The numbered reproduction steps.
+    pub steps: Vec<String>,
+    /// What the probe expected.
+    pub expected: String,
+    /// What the probe observed.
+    pub observed: String,
+    /// The impact statement.
+    pub impact: String,
+    /// The remediation statement.
+    pub remediation: String,
+    /// The raw reproduction commands (curl, h2 frames, browser …).
+    pub reproduction: Vec<String>,
+    /// The artifact hashes the detail cites.
+    pub artifacts: Vec<String>,
+    /// When the finding was first seen.
+    pub first_seen: String,
+    /// When the finding was last seen.
+    pub last_seen: String,
+    /// The run id that produced the finding.
+    pub run_id: String,
+}
 
 /// One finding's report row.
 #[derive(Debug, Clone, Serialize)]
@@ -36,6 +78,9 @@ pub struct Report {
     pub findings: Vec<FindingRow>,
     /// Category slug to finding count.
     pub counts: BTreeMap<String, usize>,
+    /// The full details, when the report was built with `build_full`.
+    #[serde(default)]
+    pub details: Vec<FindingDetail>,
 }
 
 impl Report {
@@ -68,7 +113,16 @@ impl Report {
                 }
             })
             .collect();
-        Self { scope: scope.display().to_string(), findings: rows, counts }
+        Self { scope: scope.display().to_string(), findings: rows, counts, details: Vec::new() }
+    }
+
+    /// Builds the report with full details attached (PART 7 §7.6): the summary rows as
+    /// `build`, plus one [`FindingDetail`] per supplied entry, rendered as expanded
+    /// Markdown sections.
+    pub fn build_full(scope: &Path, findings: &[Finding], details: &[FindingDetail]) -> Self {
+        let mut report = Self::build(scope, findings);
+        report.details = details.to_vec();
+        report
     }
 
     /// The JSON document.
@@ -96,6 +150,44 @@ impl Report {
         for (category, count) in &self.counts {
             out.push_str(&format!("- {category}: {count}\n"));
         }
+        // The expanded sections (PART 7 §7.6), when details were attached.
+        if !self.details.is_empty() {
+            out.push_str("\n## Details\n");
+            for detail in &self.details {
+                let asset = self
+                    .findings
+                    .iter()
+                    .find(|r| r.id == detail.finding_id)
+                    .map(|r| r.asset_fingerprint.clone())
+                    .unwrap_or_default();
+                out.push_str(&format!("\n### {} (`{}`)\n\n", detail.title, &detail.finding_id[..8.min(detail.finding_id.len())]));
+                out.push_str(&format!("- Severity: {} (CVSS:4.0 `{}` = {})\n", sev_name(detail.severity), detail.cvss.vector(), detail.cvss.score()));
+                out.push_str(&format!("- CWE: {}\n", detail.cwe));
+                out.push_str(&format!("- Asset: `{}`\n", asset));
+                out.push_str(&format!("- Endpoint template: `{}`\n", detail.template));
+                out.push_str(&format!("- Precondition: {}\n", detail.precondition));
+                out.push_str("\n  Steps:\n");
+                for (i, step) in detail.steps.iter().enumerate() {
+                    out.push_str(&format!("  {}. {}\n", i + 1, step));
+                }
+                out.push_str(&format!("\n  Expected: {}\n", detail.expected));
+                out.push_str(&format!("  Observed: {}\n", detail.observed));
+                out.push_str(&format!("\n  Impact: {}\n", detail.impact));
+                out.push_str(&format!("  Remediation: {}\n", detail.remediation));
+                if !detail.reproduction.is_empty() {
+                    out.push_str("\n  Reproduction:\n\n  ```\n");
+                    for cmd in &detail.reproduction {
+                        out.push_str(&format!("  {cmd}\n"));
+                    }
+                    out.push_str("  ```\n");
+                }
+                if !detail.artifacts.is_empty() {
+                    out.push_str(&format!("\n  Artifacts: {}\n", detail.artifacts.join(", ")));
+                }
+                out.push_str(&format!("\n  First seen: {} — last seen: {}\n", detail.first_seen, detail.last_seen));
+                out.push_str(&format!("  Run: `{}`\n", detail.run_id));
+            }
+        }
         out
     }
 
@@ -105,6 +197,32 @@ impl Report {
         std::fs::write(root.join("report.md"), self.to_markdown())?;
         Ok(())
     }
+}
+
+/// The severity band name, for the report.
+fn sev_name(severity: Severity) -> &'static str {
+    match severity {
+        Severity::Low => "low",
+        Severity::Medium => "medium",
+        Severity::High => "high",
+        Severity::Critical => "critical",
+    }
+}
+
+/// The severity gate (PART 7 §7.6): a band above Medium requires the finding to have
+/// reached the Bound rung, and Critical additionally requires a composed chain — the
+/// report never overstates what the ladder has not earned.
+pub fn severity_gate(severity: Severity, finding: &Finding) -> Result<()> {
+    if matches!(severity, Severity::High | Severity::Critical) && finding.rung < Rung::Bound {
+        return Err(Error::data(
+            "report",
+            format!("{} at {} needs the bound rung, sits at {}", finding.id, sev_name(severity), finding.rung.as_str()),
+        ));
+    }
+    if severity == Severity::Critical && !finding.has_chain() {
+        return Err(Error::data("report", format!("{} at critical needs a composed chain", finding.id)));
+    }
+    Ok(())
 }
 
 /// The snake_case name of an oracle family, for the report.
@@ -125,6 +243,19 @@ fn serde_variant_name(family: &crate::oracle::Family) -> String {
         Family::Network => "network",
         Family::Logic => "logic",
         Family::Diff => "diff",
+        Family::ContentSignature => "content_signature",
+        Family::StatusDelta => "status_delta",
+        Family::LengthDelta => "length_delta",
+        Family::HeaderDelta => "header_delta",
+        Family::TimingDelta => "timing_delta",
+        Family::BooleanPair => "boolean_pair",
+        Family::OobCallback => "oob_callback",
+        Family::StateInvariant => "state_invariant",
+        Family::BrowserState => "browser_state",
+        Family::AccessDelta => "access_delta",
+        Family::ExecutionCanary => "execution_canary",
+        Family::ErrorSignature => "error_signature",
+        Family::CacheState => "cache_state",
     }
     .to_string()
 }
@@ -146,6 +277,7 @@ mod tests {
             ],
             baseline: vec![],
             control: vec![],
+            ..Finding::default()
         }
     }
 
@@ -169,5 +301,61 @@ mod tests {
         report.write(dir.path()).unwrap();
         assert!(dir.path().join("report.json").exists());
         assert!(dir.path().join("report.md").exists());
+    }
+
+    /// A finding at the Bound rung with a composed chain, for the gate tests.
+    fn earned() -> Finding {
+        Finding { rung: Rung::Bound, composed_of: vec!["open_redirect".into(), "auth_bypass".into()], ..finding("auth_bypass") }
+    }
+
+    #[test]
+    fn severity_gate_follows_the_ladder() {
+        // Above Medium requires the Bound rung.
+        assert!(severity_gate(Severity::High, &finding("sqli")).is_err());
+        // Critical additionally requires a chain.
+        let bound_plain = Finding { rung: Rung::Bound, ..finding("sqli") };
+        assert!(severity_gate(Severity::Critical, &bound_plain).is_err());
+        // Bound plus a chain: Critical passes. Medium passes at any earned rung.
+        assert!(severity_gate(Severity::Critical, &earned()).is_ok());
+        assert!(severity_gate(Severity::Medium, &finding("sqli")).is_ok());
+        assert!(severity_gate(Severity::Low, &finding("sqli")).is_ok());
+    }
+
+    #[test]
+    fn build_full_renders_the_detail_sections() {
+        use crate::cvss::{AttackComplexity, AttackVector, Impact, PrivilegesRequired, UserInteraction};
+
+        let f = finding("sqli");
+        let detail = FindingDetail {
+            finding_id: f.id.clone(),
+            title: "SQL injection in search".into(),
+            severity: Severity::High,
+            cvss: Cvss4 { av: AttackVector::Network, ac: AttackComplexity::Low, pr: PrivilegesRequired::None, ui: UserInteraction::None, vc: Impact::High, vi: Impact::Low, va: Impact::None, sc: Impact::None, si: Impact::Low, sa: Impact::None },
+            cwe: "89".into(),
+            template: "/api/items/<id>".into(),
+            precondition: "A session cookie.".into(),
+            steps: vec!["Open /api/items/1".into(), "Add a quote".into()],
+            expected: "200 with the item".into(),
+            observed: "500 with a driver error".into(),
+            impact: "Read the whole database.".into(),
+            remediation: "Parameterize the query.".into(),
+            reproduction: vec!["curl 'https://shop.example/api/items/1'".into()],
+            artifacts: vec!["a".repeat(64)],
+            first_seen: "2026-06-01".into(),
+            last_seen: "2026-06-02".into(),
+            run_id: "run-42".into(),
+        };
+        let report = Report::build_full(std::path::Path::new("scope.toml"), &[f], &[detail]);
+        let md = report.to_markdown();
+        assert!(md.contains("## Details"));
+        assert!(md.contains("SQL injection in search"));
+        assert!(md.contains("CVSS:4.0/AV:N/AC:L/PR:N/UI:N/VC:H/VI:L/VA:N/SC:N/SI:L/SA:N"));
+        assert!(md.contains("CWE: 89"));
+        assert!(md.contains("/api/items/<id>"));
+        assert!(md.contains("1. Open /api/items/1"));
+        assert!(md.contains("curl 'https://shop.example/api/items/1'"));
+        assert!(md.contains("run-42"));
+        let json = report.to_json().unwrap();
+        assert!(json.contains("finding_id"));
     }
 }

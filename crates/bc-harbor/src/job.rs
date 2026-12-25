@@ -279,7 +279,9 @@ impl Job {
         }
     }
 
-    /// Recomputes the dedupe key and checks the params are valid CBOR.
+    /// Recomputes the dedupe key and checks the params are valid CBOR. Oracle specs
+    /// are validated here too (PART 5 §5.2): a delta family refuses absent refs or
+    /// fewer than three samples before the job is ever enqueued.
     pub fn validate(&self) -> Result<()> {
         let expected = dedupe_key(self.kind, &self.asset, &self.params);
         if expected != self.dedupe_key {
@@ -288,6 +290,7 @@ impl Job {
         if self.category.is_empty() {
             return Err(Error::Job("empty category".into()));
         }
+        self.oracle.iter().try_for_each(OracleSpec::validate)?;
         Ok(())
     }
 }

@@ -9,6 +9,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::error::{Error, Result};
+use crate::ladder::Rung;
 use crate::oracle::{Family, Strength};
 
 /// A content-addressed hash: blake3 hex, 64 lowercase characters. A newtype so a
@@ -67,6 +68,28 @@ pub struct Finding {
     pub baseline: Vec<Hash>,
     /// Control artifacts (the clean control run), required alongside `baseline`.
     pub control: Vec<Hash>,
+    /// The rung the finding has reached on the ladder (PART 5 §5.5). A finding built
+    /// from a run is `Confirm`; exploit synthesis lifts it to `Exploit`.
+    #[serde(default = "default_rung")]
+    pub rung: Rung,
+    /// The findings this one composes, for a chain (PART 6): the chain's members.
+    #[serde(default)]
+    pub composed_of: Vec<String>,
+    /// Notes recorded against the finding (PART 8): an out-of-scope host reached with
+    /// `--allow-out-of-scope` lands here as an explicit, logged note rather than a drop.
+    #[serde(default)]
+    pub notes: Vec<String>,
+}
+
+fn default_rung() -> Rung {
+    Rung::Confirm
+}
+
+impl Default for Finding {
+    /// An empty finding at the confirm rung; the id is filled by [`Finding::new`].
+    fn default() -> Self {
+        Self { id: String::new(), category: String::new(), asset_fingerprint: String::new(), confirmations: Vec::new(), baseline: Vec::new(), control: Vec::new(), rung: Rung::Confirm, composed_of: Vec::new(), notes: Vec::new() }
+    }
 }
 
 impl Finding {
@@ -78,7 +101,17 @@ impl Finding {
         baseline: Vec<Hash>,
         control: Vec<Hash>,
     ) -> Result<Self> {
-        let f = Self { id: ulid::Ulid::new().to_string(), category: category.into(), asset_fingerprint: asset_fingerprint.into(), confirmations, baseline, control };
+        let f = Self {
+            id: ulid::Ulid::new().to_string(),
+            category: category.into(),
+            asset_fingerprint: asset_fingerprint.into(),
+            confirmations,
+            baseline,
+            control,
+            rung: Rung::Confirm,
+            composed_of: Vec::new(),
+            notes: Vec::new(),
+        };
         f.validate()?;
         Ok(f)
     }
@@ -91,16 +124,25 @@ impl Finding {
         out
     }
 
-    /// Enforces the confirmation rules: two distinct families, one strong, diffs paired
-    /// with baseline and control. Called by `report` before a finding ships.
+    /// True when the finding composes other findings (PART 6 chaining).
+    pub fn has_chain(&self) -> bool {
+        !self.composed_of.is_empty()
+    }
+
+    /// Enforces the confirmation rules: two distinct families, at least one non-weak
+    /// confirmation (a weak family always needs a second family, PART 5 §5.1), diffs
+    /// paired with baseline and control. Called by `report` before a finding ships.
     pub fn validate(&self) -> Result<()> {
         let families = self.families();
         if families.len() < 2 {
             return Err(Error::Oracle(format!("finding {} has {} family; two distinct families are required", self.id, families.len())));
         }
-        let has_strong = self.confirmations.iter().any(|c| c.strength == Strength::Strong);
-        if !has_strong {
-            return Err(Error::Oracle(format!("finding {} has no strong confirmation", self.id)));
+        let has_primary = self.confirmations.iter().any(|c| c.strength != Strength::Weak);
+        if !has_primary {
+            return Err(Error::Oracle(format!(
+                "finding {} has only weak confirmations; a weak family needs a non-weak second family",
+                self.id
+            )));
         }
         let has_diff = self.confirmations.iter().any(|c| c.family == Family::Diff);
         if has_diff && (self.baseline.is_empty() || self.control.is_empty()) {
@@ -160,6 +202,38 @@ mod tests {
         // control only: refused.
         assert!(Finding::new("hdr", "fp", confs.clone(), vec![], vec![hash(3)]).is_err());
         // both: accepted.
-        assert!(Finding::new("hdr", "fp", confs, vec![hash(2)], vec![hash(3)]).is_ok());
+        let f = Finding::new("hdr", "fp", confs, vec![hash(2)], vec![hash(3)]).unwrap();
+        assert_eq!(f.rung, Rung::Confirm);
+    }
+
+    #[test]
+    fn medium_counts_as_primary() {
+        // A medium confirmation pairs with a second family and passes (PART 5 §5.1).
+        let f = Finding::new(
+            "xss",
+            "fp",
+            vec![conf(Family::ContentSignature, Strength::Medium), conf(Family::CrossSite, Strength::Weak)],
+            vec![],
+            vec![],
+        );
+        assert!(f.is_ok());
+        // Two weak families still fail: a weak family always needs a second family.
+        let weak = Finding::new(
+            "hdr",
+            "fp",
+            vec![conf(Family::StatusDelta, Strength::Weak), conf(Family::LengthDelta, Strength::Weak)],
+            vec![],
+            vec![],
+        );
+        assert!(weak.is_err());
+    }
+
+    #[test]
+    fn chain_flag_follows_composed_of() {
+        let f = Finding::new("sqli", "fp", vec![conf(Family::Injection, Strength::Strong), conf(Family::InformationDisclosure, Strength::Weak)], vec![], vec![]).unwrap();
+        assert!(!f.has_chain());
+        let mut chained = f.clone();
+        chained.composed_of.push("other".into());
+        assert!(chained.has_chain());
     }
 }

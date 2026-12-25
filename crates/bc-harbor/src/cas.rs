@@ -101,7 +101,13 @@ pub fn redact(text: &str) -> String {
     }
     // Bearer tokens anywhere else: `Bearer abc...` becomes `Bearer <redacted>`.
     let bearer = regex::Regex::new(r"Bearer [A-Za-z0-9._~+/-]{8,}={0,2}").expect("static regex");
-    bearer.replace_all(&out, "Bearer <redacted>").into_owned()
+    let out = bearer.replace_all(&out, "Bearer <redacted>").into_owned();
+    // JWT-shaped tokens anywhere: `eyJ<seg>.<seg>.<seg>` becomes `<redacted>`.
+    let jwt = regex::Regex::new(r"eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}").expect("static regex");
+    let out = jwt.replace_all(&out, "<redacted>").into_owned();
+    // AWS access key ids anywhere: `AKIA...` becomes `<redacted>`.
+    let akia = regex::Regex::new(r"\bAKIA[0-9A-Z]{16}\b").expect("static regex");
+    akia.replace_all(&out, "<redacted>").into_owned()
 }
 
 /// The content-addressed store rooted at `root`.
@@ -184,6 +190,16 @@ mod tests {
         assert!(red.contains("Cookie: <redacted:len=14>"));
         assert!(red.contains("Accept: */*"));
         assert!(!red.contains("secret"));
+    }
+
+    #[test]
+    fn redaction_strips_jwt_and_akia() {
+        // A JWT-shaped token in a body and an AWS key id both redact.
+        let raw = "body: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U and key AKIAIOSFODNN7EXAMPLE";
+        let red = redact(raw);
+        assert!(red.contains("<redacted> and key <redacted>"), "got: {red}");
+        assert!(!red.contains("eyJhbGciOiJIUzI1NiJ9"));
+        assert!(!red.contains("AKIAIOSFODNN7EXAMPLE"));
     }
 
     #[test]

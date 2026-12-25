@@ -695,6 +695,7 @@ dependencies = [
  "tracing",
  "ulid",
  "url",
+ "webpki-roots 0.26.11",
 ]
 
 [[package]]

@@ -1,0 +1,36 @@
+# The account pool fixture (PART 8): role-labelled accounts for the differential
+# categories. Leases are TTL-bound; a session that dies mid-probe is re-authed or the
+# probe is dropped, and a state drift on reuse raises an alert rather than a false pass.
+
+[[account]]
+role = "anonymous"
+username = "guest"
+password = "guest-pw"
+ttl_secs = 60
+
+[[account]]
+role = "user"
+username = "alice"
+password = "alice-pw"
+ttl_secs = 300
+state = "cart:empty"
+
+[[account]]
+role = "user"
+username = "bob"
+password = "bob-pw"
+ttl_secs = 300
+state = "cart:empty"
+
+[[account]]
+role = "admin"
+username = "root"
+password = "root-pw"
+ttl_secs = 3600
+state = "panel:quiet"
+
+[[account]]
+role = "admin"
+username = "ops"
+password = "ops-pw"
+ttl_secs = 60

@@ -170,6 +170,28 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn halt_drains_within_one_job() {
+        // A job already in flight completes after `halt`: the HALTED file is checked
+        // before dispatch, never mid-job, so the drain is exactly one job.
+        let (dir, sched) = setup().await;
+        let halt_path = dir.path().join("HALTED");
+        let job = job();
+        let out = sched
+            .run(&job, |_| {
+                std::future::ready({
+                    std::fs::write(&halt_path, "halted\n").unwrap();
+                    Ok("drained".into())
+                })
+            })
+            .await
+            .unwrap();
+        assert!(matches!(out, RunOutcome::Done(s) if s == "drained"));
+        assert!(sched.is_halted());
+        let row = sched.store().job(&job.id).await.unwrap().unwrap();
+        assert_eq!(row.status, JobStatus::Done);
+    }
+
+    #[tokio::test]
     async fn run_records_done_and_failed() {
         let (_dir, sched) = setup().await;
         let j1 = job();

@@ -25,12 +25,28 @@ pub struct ScopedTransport<T: Transport> {
     policy: Policy,
     budgets: Budgets,
     cas: Option<Arc<Cas>>,
+    /// Explicit opt-in (PART 8): an out-of-scope resolved address passes instead of
+    /// dropping, and every pass is recorded as a note on the evidence trail.
+    allow_out_of_scope: bool,
+    notes: std::sync::Mutex<Vec<String>>,
 }
 
 impl<T: Transport> ScopedTransport<T> {
     /// Builds the scoped layer.
     pub fn new(scope: Scope, policy: Policy, budgets: Budgets, cas: Option<Arc<Cas>>, inner: T) -> Self {
-        Self { inner, scope, policy, budgets, cas }
+        Self { inner, scope, policy, budgets, cas, allow_out_of_scope: false, notes: std::sync::Mutex::new(Vec::new()) }
+    }
+
+    /// Opts in to out-of-scope passes (PART 8): the CLI's `--allow-out-of-scope`. Each
+    /// pass is logged and recorded; the caller attaches the notes to its findings.
+    pub fn with_allow_out_of_scope(mut self, yes: bool) -> Self {
+        self.allow_out_of_scope = yes;
+        self
+    }
+
+    /// The out-of-scope passes recorded so far, as finding notes.
+    pub fn out_of_scope_notes(&self) -> Vec<String> {
+        self.notes.lock().expect("notes lock").clone()
     }
 
     /// The per-host budget for this request's host, created on first use.
@@ -50,8 +66,21 @@ where
 
     async fn round_trip(&self, req: &Request) -> Result<Response> {
         // 1. Resolve: literal addresses need no DNS; names must resolve and every
-        //    resolved address must be inside `include` and outside `exclude`.
-        let addrs = self.scope.resolve(&req.host).await?;
+        //    resolved address must be inside `include` and outside `exclude`. An
+        //    out-of-scope address drops here — unless the caller opted in explicitly,
+        //    in which case the pass is logged and recorded as a note.
+        let addrs = self.scope.resolve_addrs(&req.host).await?;
+        if !self.scope.matches_addr(&req.host, &addrs) {
+            if !self.allow_out_of_scope {
+                return Err(Error::OutOfScope { host: req.host.clone() });
+            }
+            let note = format!("{} resolved out of scope ({})", req.host, addrs.iter().map(std::string::ToString::to_string).collect::<Vec<_>>().join(","));
+            tracing::warn!(host = req.host.as_str(), "out-of-scope pass (allowed)");
+            self.notes.lock().expect("notes lock").push(note.clone());
+            if let Some(cas) = &self.cas {
+                let _ = cas.store(EvidenceKind::Request, note.as_bytes());
+            }
+        }
 
         // 2. Policy: read-only hosts cap at R0; the caller has already checked the job's
         //    blast class, this re-checks the host side. Both the policy and the scope
@@ -116,6 +145,23 @@ mod tests {
         let t = scoped("ok");
         let resp = t.round_trip(&Request::new("GET", "/x", "127.0.0.1")).await.unwrap();
         assert_eq!(resp.status, 200);
+    }
+
+    #[tokio::test]
+    async fn allow_out_of_scope_passes_and_records_a_note() {
+        // With the explicit opt-in, an out-of-scope host passes and the pass is
+        // recorded as a note; without it, the same request drops.
+        let scope = Scope::from_file(&ScopeFile::parse("include = [\"127.0.0.0/8\"]").unwrap()).unwrap();
+        let t = ReplayTransport::new(vec![("GET /x".into(), "HTTP/1.1 200 OK\r\n\r\nok".into())]);
+        let allowed = ScopedTransport::new(scope.clone(), Policy::default_policy(), Budgets::new(), None, t).with_allow_out_of_scope(true);
+        let resp = allowed.round_trip(&Request::new("GET", "/x", "example.com")).await.unwrap();
+        assert_eq!(resp.status, 200);
+        let notes = allowed.out_of_scope_notes();
+        assert_eq!(notes.len(), 1);
+        assert!(notes[0].starts_with("example.com resolved out of scope"));
+
+        let dropped = ScopedTransport::new(scope, Policy::default_policy(), Budgets::new(), None, ReplayTransport::new(vec![]));
+        assert!(dropped.round_trip(&Request::new("GET", "/x", "example.com")).await.is_err());
     }
 
     #[tokio::test]

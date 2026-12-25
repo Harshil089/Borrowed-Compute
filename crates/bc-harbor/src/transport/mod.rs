@@ -13,6 +13,7 @@ pub mod grpc;
 pub mod h2_frames;
 pub mod h3_quinn;
 pub mod hyper_default;
+pub mod https;
 pub mod raw_h1;
 pub mod tls;
 pub mod webtransport;
@@ -173,11 +174,16 @@ impl Transport for ReplayTransport {
 }
 
 /// Parses a raw HTTP/1 response text into a [`Response`]. Shared by the replay transport
-/// and the fixture-side helpers.
+/// and the fixture-side helpers. The head/body boundary is CRLF-normal, but a cassette
+/// carries the redacted text, whose line endings are LF — an LF-only head terminator is
+/// accepted too, so a replay parses the response the run recorded.
 pub fn parse_http_text(text: &str) -> Result<Response> {
     let (head, body) = match text.find("\r\n\r\n") {
         Some(i) => (&text[..i], &text[i + 4..]),
-        None => (text, ""),
+        None => match text.find("\n\n") {
+            Some(i) => (&text[..i], &text[i + 2..]),
+            None => (text, ""),
+        },
     };
     let mut lines = head.lines();
     let status_line = lines.next().ok_or_else(|| Error::transport("http", "empty response"))?;
@@ -204,5 +210,10 @@ mod tests {
         assert_eq!(resp.header("x-a"), Some("1"));
         assert_eq!(resp.body_text(), "body");
         assert!(t.round_trip(&Request::new("GET", "/a", "h")).await.is_err());
+        // An LF-only head/body boundary parses too: the cassette text is redacted, and
+        // redaction normalises line endings to LF.
+        let lf = parse_http_text("HTTP/1.1 500 \nX-A: 1\n\nseeded-sql-error").unwrap();
+        assert_eq!(lf.status, 500);
+        assert_eq!(lf.body_text(), "seeded-sql-error");
     }
 }

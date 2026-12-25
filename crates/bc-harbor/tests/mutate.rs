@@ -23,7 +23,7 @@ const CLEAN: &str = "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\n\r\nok";
 fn scratch() -> (tempfile::TempDir, Exec) {
     let dir = tempfile::tempdir().expect("tempdir");
     let cas = Arc::new(Cas::open(dir.path()).expect("cas"));
-    let exec = Exec { cas, cassettes_dir: dir.path().join("cassettes"), profile: "chrome".to_string() };
+    let exec = Exec { cas, cassettes_dir: dir.path().join("cassettes"), profile: "chrome".to_string(), redact: true };
     (dir, exec)
 }
 
