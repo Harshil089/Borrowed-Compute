@@ -3,6 +3,12 @@ slug = "jwt_none"
 kind = "auth_capture"
 blast = "R0"
 description = "Unsigned JWT acceptance (alg=none)"
+surface = "Bearer tokens on authenticated endpoints: alg, signature and audience."
+primitives = "alg=none tokens and variant unsigned tokens."
+oracle = "The unsigned token is accepted: the endpoint serves the authenticated body."
+fp_control = "The control run presents no token and is refused; acceptance confirms."
+escalation = "From acceptance to role forgery and audience confusion, under the R0 ceiling."
+evidence = "The redacted request/response pair; the token itself is redacted in the cassette."
 
 [[probe]]
 name = "alg-none"
@@ -12,4 +18,19 @@ headers = [
 ]
 oracles = [
   { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-jwt-accepted" }, description = "Unsigned token accepted" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "none-variant"
+path = "/api/me"
+headers = [
+  ["Authorization", "Bearer seeded-none-jwt-v2"],
+]
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-jwt-accepted" }, description = "The response carries the seeded needle" },
 ]

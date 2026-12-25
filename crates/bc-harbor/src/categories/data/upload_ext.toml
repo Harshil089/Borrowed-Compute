@@ -3,6 +3,12 @@ slug = "upload_ext"
 kind = "upload_probe"
 blast = "R2"
 description = "Uploads accepted beyond the expected set"
+surface = "Upload endpoints: extension allow-lists, content types and storage."
+primitives = "Unexpected-type upload probes (HTML, SVG) and variants."
+oracle = "The unexpected upload type is accepted."
+fp_control = "The control run refuses unexpected types; acceptance confirms."
+escalation = "From upload to stored execution, under the R2 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "html-upload"
@@ -15,4 +21,21 @@ headers = [
 ]
 oracles = [
   { family = "resource", strength = "strong", signal = { kind = "body_contains", needle = "seeded-upload-accepted" }, description = "Unexpected upload type accepted" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "svg-upload"
+method = "POST"
+path = "/upload"
+headers = [
+  ["X-Filename", "payload.svg"],
+]
+body = "svg-bytes"
+oracles = [
+  { family = "resource", strength = "strong", signal = { kind = "body_contains", needle = "seeded-upload-accepted" }, description = "The response carries the seeded needle" },
 ]

@@ -3,6 +3,12 @@ slug = "ws_origin"
 kind = "proto_negotiate"
 blast = "R0"
 description = "WebSocket handshake without origin check"
+surface = "WebSocket handshakes: origin checks, subprotocols and upgrade headers."
+primitives = "Cross-origin upgrade probes and regex variants."
+oracle = "The handshake is accepted from a foreign origin."
+fp_control = "The control run refuses foreign origins; acceptance confirms."
+escalation = "From origin bypass to cross-site WebSocket hijacking, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "cross-origin-upgrade"
@@ -14,4 +20,19 @@ headers = [
 ]
 oracles = [
   { family = "protocol", strength = "strong", signal = { kind = "body_contains", needle = "seeded-ws-origin" }, description = "Handshake accepted from a foreign origin" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "origin-regex"
+path = "/ws"
+headers = [
+  ["Origin", "https://seeded.example"],
+]
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-ws-origin" }, description = "The response matches the seeded needle" },
 ]

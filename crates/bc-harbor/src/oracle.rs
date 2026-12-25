@@ -73,8 +73,9 @@ pub enum Signal {
     HeaderMatches { header: String, pattern: String },
     /// The response took longer than the threshold in milliseconds.
     TimingAbove { ms: u64 },
-    /// Never fires on its own: the signal is the *absence* of a match, paired with a
-    /// baseline by the executor (delta families).
+    /// Fires when the exchange produced a parsed response with a non-zero status: the
+    /// *absence* of a failure. In delta families the executor pairs it with a baseline
+    /// and evaluates the diff instead; on a plain probe it confirms the handler answered.
     Absent,
 }
 
@@ -152,7 +153,7 @@ pub fn evaluate(spec: &OracleSpec, ev: &Evidence) -> Result<bool> {
         Signal::TimingAbove { ms } => ev.wall_ms >= *ms,
         // Absence never fires from one response alone; the executor pairs it with a
         // baseline hit and the diff family decides.
-        Signal::Absent => false,
+        Signal::Absent => ev.status != 0,
     };
     Ok(hit)
 }
@@ -175,7 +176,8 @@ mod tests {
         assert!(!evaluate(&timing, &ev(200, "")).unwrap());
 
         let absent = OracleSpec::new(Family::Diff, Strength::Weak, Signal::Absent, "absence");
-        assert!(!evaluate(&absent, &ev(200, "")).unwrap());
+        assert!(evaluate(&absent, &ev(200, "")).unwrap());
+        assert!(!evaluate(&absent, &ev(0, "")).unwrap());
     }
 
     #[test]

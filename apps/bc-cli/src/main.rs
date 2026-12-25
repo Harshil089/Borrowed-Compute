@@ -114,6 +114,31 @@ enum Command {
         #[command(subcommand)]
         action: AgentAction,
     },
+    /// HARBOR MODE: scoped, budgeted adversarial testing of your own web assets.
+    /// Requires the `harbor` feature.
+    #[cfg(feature = "harbor")]
+    Harbor {
+        #[command(subcommand)]
+        action: HarborAction,
+    },
+}
+
+#[cfg(feature = "harbor")]
+#[derive(Subcommand)]
+enum HarborAction {
+    /// List the registered categories: slug, kind, blast class and description.
+    Categories,
+    /// Run one category's probes against a host and print the confirmations.
+    /// Evidence lands in a scratch directory; the cassette replays byte-exact.
+    Probe {
+        /// The category slug (see `bc harbor categories`).
+        slug: String,
+        /// The host to probe.
+        host: String,
+        /// The port; 80 for http.
+        #[arg(long, default_value_t = 80)]
+        port: u16,
+    },
 }
 
 #[derive(Subcommand)]
@@ -430,6 +455,80 @@ async fn main() -> Result<()> {
         }
         Command::Mesh { action } => mesh(&cloud, &key_path, action).await?,
         Command::Agent { action } => agent(action).await?,
+        #[cfg(feature = "harbor")]
+        Command::Harbor { action } => harbor(action).await?,
+    }
+    Ok(())
+}
+
+/// Applies `--port` to requests whose port was left unset: probes carry only the host,
+/// and `Request::port == 0` means the scheme default (80), which is rarely the target.
+#[cfg(feature = "harbor")]
+struct Ported {
+    inner: bc_harbor::transport::hyper_default::HyperTransport,
+    port: u16,
+}
+
+#[cfg(feature = "harbor")]
+#[async_trait::async_trait]
+impl bc_harbor::transport::Transport for Ported {
+    fn name(&self) -> String {
+        self.inner.name()
+    }
+
+    async fn round_trip(&self, req: &bc_harbor::transport::Request) -> bc_harbor::error::Result<bc_harbor::transport::Response> {
+        let mut req = req.clone();
+        if req.port == 0 {
+            req.port = self.port;
+        }
+        self.inner.round_trip(&req).await
+    }
+}
+
+/// HARBOR MODE dispatch: `categories` lists the registry, `probe` runs one category
+/// against a host over plain HTTP/1.1 and reports what the oracles confirmed.
+#[cfg(feature = "harbor")]
+async fn harbor(action: HarborAction) -> Result<()> {
+    use bc_harbor::cas::Cas;
+    use bc_harbor::categories;
+    use bc_harbor::exec::{self, Exec};
+    use bc_harbor::job::{AssetRef, Budget, Job};
+    use bc_harbor::transport::hyper_default::HyperTransport;
+    use std::sync::Arc;
+
+    match action {
+        HarborAction::Categories => {
+            for cat in categories::all() {
+                println!("{:<22} {:<18} {:<3} {}", cat.slug(), cat.kind().slug(), cat.blast().slug(), cat.description());
+            }
+        }
+        HarborAction::Probe { slug, host, port } => {
+            let cat = categories::by_slug(&slug).with_context(|| format!("no category {slug:?}; `bc harbor categories` lists them"))?;
+            let probes = cat.probes()?;
+            // Evidence is scratch for a one-shot probe; the cassette is the run's script.
+            let scratch = tempfile::tempdir()?;
+            let cas = Arc::new(Cas::open(scratch.path())?);
+            let job = Job::plan(
+                cat.kind(),
+                &slug,
+                &AssetRef::new("http", &host, port),
+                ciborium::Value::Null,
+                vec![],
+                Budget::default(),
+                cat.blast(),
+                (2020, 2026),
+                None,
+            );
+            let exec = Exec { cas, cassettes_dir: scratch.path().join("cassettes"), profile: "chrome".to_string() };
+            let transport = Ported { inner: HyperTransport::default(), port };
+            let run = exec::run_job(&transport, &job, &probes, &exec).await?;
+            if run.confirmations.is_empty() {
+                println!("bc: {} exchanges, nothing confirmed for {slug} against {host}:{port}", run.exchanges);
+            }
+            for c in &run.confirmations {
+                println!("bc: {:?} ({:?}) via {} — {} evidence artifacts", c.family, c.strength, c.probe, c.evidence.len());
+            }
+        }
     }
     Ok(())
 }

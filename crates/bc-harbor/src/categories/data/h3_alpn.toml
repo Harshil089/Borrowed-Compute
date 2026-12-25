@@ -3,10 +3,28 @@ slug = "h3_alpn"
 kind = "proto_negotiate"
 blast = "R0"
 description = "HTTP/3 advertised over Alt-Svc"
+surface = "Alt-Svc and ALPN advertisements: h2, h3 and QUIC variants."
+primitives = "Alt-Svc probes and header-regex variants."
+oracle = "HTTP/3 is advertised over Alt-Svc."
+fp_control = "The control run advertises nothing beyond h2; the advertisement confirms."
+escalation = "From advertisement to QUIC-path desync, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "alt-svc"
 path = "/h3"
 oracles = [
   { family = "protocol", strength = "strong", signal = { kind = "header_contains", header = "alt-svc", needle = "h3" }, description = "HTTP/3 advertised" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "altsvc-regex"
+path = "/h3"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "header_matches", header = "alt-svc", pattern = "(?i)h3=" }, description = "The response header matches the seeded needle" },
 ]

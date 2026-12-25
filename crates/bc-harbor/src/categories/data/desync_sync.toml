@@ -3,10 +3,28 @@ slug = "desync_sync"
 kind = "desync_probe"
 blast = "R1"
 description = "HTTP/1 request desync between pipelined requests"
+surface = "Pipelined HTTP/1 requests through frontends that reframe."
+primitives = "Pipelined-split probes and regex variants."
+oracle = "Pipelined responses desync: the split lands in the body."
+fp_control = "The control run keeps responses in step; a desync confirms."
+escalation = "From desync to request smuggling and cache poisoning, under the R1 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "pipelined-split"
 path = "/desync"
 oracles = [
   { family = "protocol", strength = "strong", signal = { kind = "body_contains", needle = "seeded-desync" }, description = "Pipelined responses desynced" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "desync-regex"
+path = "/desync"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-desync" }, description = "The response matches the seeded needle" },
 ]

@@ -3,10 +3,28 @@ slug = "exposed_admin"
 kind = "path_discover"
 blast = "R0"
 description = "Admin panels reachable unauthenticated"
+surface = "Admin panels and management paths served from the web root."
+primitives = "Admin-path probes and regex variants."
+oracle = "The admin panel is served without authentication."
+fp_control = "The control run serves the default; panel content confirms."
+escalation = "From panel read to panel action, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "admin-path"
 path = "/admin"
 oracles = [
   { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-admin-open" }, description = "Admin panel served" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "admin-regex"
+path = "/admin"
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-admin-open" }, description = "The response matches the seeded needle" },
 ]

@@ -3,6 +3,12 @@ slug = "xss_reflected"
 kind = "inject_probe"
 blast = "R0"
 description = "Reflected markup injection"
+surface = "Reflected parameters rendered as markup: script, attribute and event-handler forms."
+primitives = "Script-tag and event-handler probes plus regex variants of the reflection needle."
+oracle = "Markup reflects unencoded: the body carries the tag, not its escape."
+fp_control = "The control run encodes; only raw reflection confirms."
+escalation = "From reflection to DOM sinks and cookie theft, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "script-tag"
@@ -16,4 +22,16 @@ name = "event-handler"
 path = "/reflect?t=%3Cimg+src%3Dx+onerror%3Dseeded%3E"
 oracles = [
   { family = "cross_site", strength = "strong", signal = { kind = "body_contains", needle = "onerror=seeded" }, description = "Attribute injection reflected" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "reflection-regex"
+path = "/reflect?t=%3Cscript%3Eseeded%3C%2Fscript%3E"
+oracles = [
+  { family = "cross_site", strength = "strong", signal = { kind = "body_matches", pattern = "<script>seeded" }, description = "Raw markup matches the needle" },
 ]

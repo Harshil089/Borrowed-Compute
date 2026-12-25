@@ -3,10 +3,28 @@ slug = "dns_rebind"
 kind = "dns_resolve"
 blast = "R0"
 description = "Names resolving into the scoped address space"
+surface = "Names resolving into the scoped address space: apex, subdomains and rebinding names."
+primitives = "Rebinding-name probes against the resolver and a second scoped name."
+oracle = "The name resolves into the scoped range; the TXT needle confirms."
+fp_control = "The control run resolves outside the scope; scoped resolution confirms."
+escalation = "From rebind to full same-origin bypass of the scope boundary, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "rebind-check"
 path = "fixture.example"
 oracles = [
   { family = "network", strength = "strong", signal = { kind = "body_contains", needle = "seeded-rebind" }, description = "Name resolves into the scoped range" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "fixture.example"
+
+[[probe]]
+name = "rebind-internal"
+path = "seeded-internal.example"
+oracles = [
+  { family = "network", strength = "strong", signal = { kind = "body_contains", needle = "seeded-rebind" }, description = "The response carries the seeded needle" },
 ]

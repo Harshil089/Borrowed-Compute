@@ -3,6 +3,12 @@ slug = "ajp_probe"
 kind = "proto_negotiate"
 blast = "R0"
 description = "AJP port answering on the scoped address"
+surface = "AJP ports on the scoped address: Tomcat and peers behind the frontend."
+primitives = "Forward-request probes on the AJP port."
+oracle = "The AJP handler answers the forward-request packet."
+fp_control = "The control run finds the port closed or silent; an answering handler confirms."
+escalation = "From AJP read to request smuggling through the connector, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "ajp-forward-request"
@@ -11,3 +17,8 @@ oracles = [
   { family = "protocol", strength = "strong", signal = { kind = "absent" }, description = "AJP handler answers the forward-request packet" },
   { family = "network", strength = "weak", signal = { kind = "absent" }, description = "Port open on the scoped address" },
 ]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "8009"

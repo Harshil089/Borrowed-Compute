@@ -3,6 +3,12 @@ slug = "jwt_alg_confusion"
 kind = "auth_capture"
 blast = "R0"
 description = "JWT algorithm confusion"
+surface = "Bearer tokens whose signature algorithm the verifier may swap."
+primitives = "RS256-to-HS256 confusion probes and variants."
+oracle = "The confused algorithm is accepted: the endpoint serves the authenticated body."
+fp_control = "The control run presents a clean token and is refused."
+escalation = "From confusion to key-as-audience forgery, under the R0 ceiling."
+evidence = "The redacted request/response pair; the token is redacted in the cassette."
 
 [[probe]]
 name = "rs256-to-hs256"
@@ -12,4 +18,19 @@ headers = [
 ]
 oracles = [
   { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-alg-accepted" }, description = "Confused algorithm accepted" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "confusion-variant"
+path = "/api/me"
+headers = [
+  ["Authorization", "Bearer seeded-alg-confusion-v2"],
+]
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "body_contains", needle = "seeded-alg-accepted" }, description = "The response carries the seeded needle" },
 ]

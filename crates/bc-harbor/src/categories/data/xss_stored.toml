@@ -3,6 +3,12 @@ slug = "xss_stored"
 kind = "inject_probe"
 blast = "R0"
 description = "Stored markup injection through a write endpoint"
+surface = "Write endpoints whose content is stored and served back to others."
+primitives = "Stored-markup probes through the write endpoint, regex variants."
+oracle = "The stored markup echoes back through the write endpoint unencoded."
+fp_control = "The control run stores and echoes clean; only stored markup confirms."
+escalation = "From stored reflection to persistent session theft, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "stored-comment"
@@ -11,4 +17,18 @@ path = "/comment"
 body = "<script>seeded-stored</script>"
 oracles = [
   { family = "cross_site", strength = "strong", signal = { kind = "body_contains", needle = "seeded-stored-xss" }, description = "Stored markup echoed by the write endpoint" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "stored-attribute"
+method = "POST"
+path = "/comment"
+body = "<img src=x onerror=seeded-stored>"
+oracles = [
+  { family = "cross_site", strength = "strong", signal = { kind = "body_contains", needle = "seeded-stored-xss" }, description = "The response carries the seeded needle" },
 ]

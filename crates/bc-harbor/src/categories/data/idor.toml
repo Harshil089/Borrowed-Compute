@@ -3,6 +3,12 @@ slug = "idor"
 kind = "acl_matrix"
 blast = "R0"
 description = "Object-level access control: other users' resources"
+surface = "Object identifiers in paths and parameters: other users' resources."
+primitives = "Other-owner probes, a baseline on the own object and a differential diff probe."
+oracle = "Another owner's object is served; the differential fires when the response differs from the own-object baseline."
+fp_control = "The baseline and control runs are the own object and the clean surface; only a true differential confirms."
+escalation = "From read to write across owners, under the R0 ceiling."
+evidence = "The redacted request/response pair plus the baseline and control artifact hashes."
 
 [[probe]]
 name = "other-users-profile"
@@ -10,4 +16,22 @@ path = "/profile/2"
 oracles = [
   { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-idor-owner" }, description = "Another user's object served" },
   { family = "information_disclosure", strength = "weak", signal = { kind = "body_contains", needle = "owner=" }, description = "Owner identity disclosed" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "own-profile-baseline"
+role = "baseline"
+path = "/profile/1"
+
+[[probe]]
+name = "owner-differential"
+path = "/profile/2"
+oracles = [
+  { family = "diff", strength = "strong", signal = { kind = "absent" }, description = "Another owner profile answers differently from the own profile" },
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-idor-owner" }, description = "Owner identity in the body" },
 ]

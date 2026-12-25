@@ -3,6 +3,12 @@ slug = "header_missing"
 kind = "header_diff"
 blast = "R0"
 description = "Security headers absent from responses"
+surface = "Security headers a hardened response would carry."
+primitives = "Thin-header probes and regex variants."
+oracle = "The response ships without the security headers."
+fp_control = "The control run carries the full hardened set; thin headers confirm."
+escalation = "From missing headers to the concrete bugs they mask, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "thin-headers"
@@ -25,4 +31,16 @@ path = "/headers"
 role = "control"
 oracles = [
   { family = "configuration", strength = "weak", signal = { kind = "absent" }, description = "Clean control run" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "thin-regex"
+path = "/headers"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-headers-thin" }, description = "The response matches the seeded needle" },
 ]

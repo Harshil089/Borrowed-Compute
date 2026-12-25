@@ -3,6 +3,12 @@ slug = "open_redirect"
 kind = "ssrf_probe"
 blast = "R0"
 description = "Redirects to attacker-chosen hosts"
+surface = "Redirect targets chosen by the request: query, path and scheme-relative forms."
+primitives = "Attacker-host redirect probes and scheme-relative variants."
+oracle = "The Location header follows the attacker-chosen host."
+fp_control = "The control run redirects only internally; external Location confirms."
+escalation = "From redirect to token theft and OAuth code capture, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "absolute-target"
@@ -10,4 +16,17 @@ path = "/redirect?to=http://seeded.example/"
 oracles = [
   { family = "request_routing", strength = "strong", signal = { kind = "status_eq", code = 302 }, description = "Redirect issued" },
   { family = "request_routing", strength = "weak", signal = { kind = "header_contains", header = "location", needle = "seeded.example" }, description = "Location is the chosen host" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "scheme-relative"
+path = "/redirect?to=%2F%2Fseeded.example"
+oracles = [
+  { family = "request_routing", strength = "strong", signal = { kind = "status_eq", code = 302 }, description = "Scheme-relative redirect accepted" },
+  { family = "request_routing", strength = "weak", signal = { kind = "header_contains", header = "location", needle = "seeded.example" }, description = "Location follows the attacker host" },
 ]

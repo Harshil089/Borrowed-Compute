@@ -3,6 +3,12 @@ slug = "path_traversal"
 kind = "inject_probe"
 blast = "R0"
 description = "Path traversal and local file read"
+surface = "File parameters and path segments resolved against the web root."
+primitives = "Traversal escapes, absolute reads and encoding variants."
+oracle = "The target file's content comes back, not the served default."
+fp_control = "The control run serves the default; only real file content confirms."
+escalation = "From read to write and log poison, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "etc-passwd"
@@ -17,4 +23,16 @@ name = "encoded-dotdot"
 path = "/download?f=%2E%2E%2F%2E%2E%2Fetc%2Fpasswd"
 oracles = [
   { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-traversal-root" }, description = "Encoded traversal escapes too" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "absolute-read"
+path = "/download?f=%2Fetc%2Fpasswd"
+oracles = [
+  { family = "resource", strength = "strong", signal = { kind = "body_contains", needle = "seeded-traversal-root" }, description = "The response carries the seeded needle" },
 ]

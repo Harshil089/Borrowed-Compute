@@ -135,7 +135,9 @@ pub async fn query(host: &str, port: u16, name: &str, qtype: QType) -> Result<Ve
 
     let mut at = 12;
     for _ in 0..qdcount {
-        let (_, next) = parse_name(header, at)?;
+        // The question name starts at offset 12 — past the header — so parse it
+        // from the full buffer, not the header slice.
+        let (_, next) = parse_name(&buf[..n], at)?;
         at = next;
         at += 4; // qtype + qclass
         if at > n {

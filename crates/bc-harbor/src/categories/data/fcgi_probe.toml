@@ -3,6 +3,12 @@ slug = "fcgi_probe"
 kind = "proto_negotiate"
 blast = "R0"
 description = "FastCGI port answering on the scoped address"
+surface = "FastCGI ports on the scoped address: PHP and peers behind the frontend."
+primitives = "Begin-request probes on the FastCGI port."
+oracle = "The FastCGI responder answers the begin-request."
+fp_control = "The control run finds the port closed or silent; a responder confirms."
+escalation = "From FastCGI read to request smuggling through the responder, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "fcgi-begin-request"
@@ -11,3 +17,8 @@ oracles = [
   { family = "protocol", strength = "strong", signal = { kind = "absent" }, description = "FastCGI responder answers the begin-request" },
   { family = "network", strength = "weak", signal = { kind = "absent" }, description = "Port open on the scoped address" },
 ]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "9000"

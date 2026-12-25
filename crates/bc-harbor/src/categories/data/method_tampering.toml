@@ -3,6 +3,12 @@ slug = "method_tampering"
 kind = "method_matrix"
 blast = "R1"
 description = "Write methods accepted where reads are required"
+surface = "Read resources that accept state-changing verbs, including override headers."
+primitives = "PUT and DELETE probes plus an override-header variant."
+oracle = "The write verb is accepted on a read resource."
+fp_control = "The control run refuses the verb; acceptance confirms."
+escalation = "From verb tampering to PATCH and _method bypasses of CSRF checks, under the R1 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "put-on-read"
@@ -18,4 +24,20 @@ method = "DELETE"
 path = "/profile/1"
 oracles = [
   { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-method-tampered" }, description = "DELETE accepted on a read resource" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "override-header"
+method = "PUT"
+path = "/profile/1"
+headers = [
+  ["X-HTTP-Method-Override", "PATCH"],
+]
+oracles = [
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-method-tampered" }, description = "The response carries the seeded needle" },
 ]

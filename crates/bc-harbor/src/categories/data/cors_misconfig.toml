@@ -3,6 +3,12 @@ slug = "cors_misconfig"
 kind = "header_diff"
 blast = "R0"
 description = "Cross-origin resource sharing too permissive"
+surface = "Cross-origin resource sharing on endpoints carrying credentials."
+primitives = "Origin-reflection probes and wildcard-regex variants."
+oracle = "A foreign origin is allowed: the header echoes the origin or a wildcard."
+fp_control = "The control run allows only same-origin; permissive headers confirm."
+escalation = "From wildcard to credentialed reflection, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "origin-reflection"
@@ -13,4 +19,19 @@ headers = [
 oracles = [
   { family = "configuration", strength = "strong", signal = { kind = "header_contains", header = "access-control-allow-origin", needle = "*" }, description = "Wildcard origin allowed" },
   { family = "cross_site", strength = "weak", signal = { kind = "body_contains", needle = "seeded-cors" }, description = "CORS endpoint confirmed" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "wildcard-regex"
+path = "/cors"
+headers = [
+  ["Origin", "https://seeded.example"],
+]
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "header_matches", header = "access-control-allow-origin", pattern = "^\\*$" }, description = "Wildcard origin matches" },
 ]

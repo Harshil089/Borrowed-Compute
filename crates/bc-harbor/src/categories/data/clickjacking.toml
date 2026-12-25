@@ -3,10 +3,28 @@ slug = "clickjacking"
 kind = "header_diff"
 blast = "R0"
 description = "Frames accepted without restriction"
+surface = "Pages frameable without restriction: X-Frame-Options and CSP frame-ancestors."
+primitives = "Frameable probes and regex variants."
+oracle = "The page is frameable: no frame restriction and frameable content."
+fp_control = "The control run ships DENY and frame-ancestors; unrestricted frames confirm."
+escalation = "From frameable to UI redress on sensitive actions, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "frameable"
 path = "/frame"
 oracles = [
   { family = "configuration", strength = "strong", signal = { kind = "body_contains", needle = "seeded-frameable" }, description = "Page frameable without restriction" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "frame-regex"
+path = "/frame"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-frameable" }, description = "The response matches the seeded needle" },
 ]

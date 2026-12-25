@@ -3,6 +3,12 @@ slug = "cookie_flags"
 kind = "header_diff"
 blast = "R0"
 description = "Session cookies missing HttpOnly or Secure"
+surface = "Session cookies: HttpOnly, Secure, SameSite and expiry."
+primitives = "Unflagged-cookie probes and set-cookie regex variants."
+oracle = "The session cookie is issued without HttpOnly or Secure."
+fp_control = "The control run issues flagged cookies; unflagged confirms."
+escalation = "From missing flags to cookie theft over HTTP, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "unflagged-session"
@@ -10,4 +16,16 @@ path = "/login"
 oracles = [
   { family = "authentication", strength = "strong", signal = { kind = "header_matches", header = "set-cookie", pattern = "(?i)session=[^;]*" }, description = "Session cookie issued" },
   { family = "configuration", strength = "weak", signal = { kind = "body_contains", needle = "seeded-cookie-set" }, description = "Cookie endpoint confirmed" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "cookie-regex2"
+path = "/login"
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "header_matches", header = "set-cookie", pattern = "(?i)session=abc123" }, description = "The session cookie matches" },
 ]

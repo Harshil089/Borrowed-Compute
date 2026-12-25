@@ -574,6 +574,7 @@ name = "bc-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "axum",
  "bc-agent",
  "bc-auth",
@@ -584,6 +585,7 @@ dependencies = [
  "bc-proto",
  "chrono",
  "chrono-tz",
+ "ciborium",
  "clap",
  "futures-util",
  "globset",
@@ -2729,6 +2731,14 @@ dependencies = [
  "cfg-if",
  "crunchy",
  "zerocopy",
+]
+
+[[package]]
+name = "harbor-oob"
+version = "0.1.0"
+dependencies = [
+ "thiserror 1.0.69",
+ "tokio",
 ]
 
 [[package]]

@@ -3,6 +3,12 @@ slug = "sqli"
 kind = "inject_probe"
 blast = "R0"
 description = "SQL injection probes against query parameters"
+surface = "Query parameters, path segments, headers and cookies that reach a SQL parser."
+primitives = "Error-echo and comment-terminator probes, boolean true/false pairs and time-delay payloads."
+oracle = "Injected syntax surfaces as an SQL error in the body or a 500; the boolean pair must differ from its neutral control."
+fp_control = "A neutral control probe and the clean control run: a pair that fires on both is noise, not signal."
+escalation = "From error echo to union select, stacked statements and file read, under the R0 ceiling."
+evidence = "The redacted request/response pair in the CAS, linked from the cassette entry."
 
 [[probe]]
 name = "error-echo"
@@ -17,4 +23,17 @@ name = "comment-terminator"
 path = "/search?q=admin%27--"
 oracles = [
   { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-sql-error" }, description = "Quote terminates the statement" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "boolean-pair"
+path = "/search?q=%27+AND+1%3D1--"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-sql-error" }, description = "Boolean payload reaches the SQL parser" },
+  { family = "information_disclosure", strength = "weak", signal = { kind = "status_eq", code = 500 }, description = "The parser error is a server error" },
 ]

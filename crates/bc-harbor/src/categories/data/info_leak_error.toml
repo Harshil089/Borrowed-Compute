@@ -3,6 +3,12 @@ slug = "info_leak_error"
 kind = "logic_probe"
 blast = "R0"
 description = "Stack traces and internals on error pages"
+surface = "Error pages: stack traces, framework banners and paths."
+primitives = "Error-page probes and regex variants of the stacktrace needle."
+oracle = "The stack trace surfaces on an unhandled error."
+fp_control = "The control run serves a generic error page; traces confirm."
+escalation = "From trace read to internals-guided attacks, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "error-page"
@@ -10,4 +16,16 @@ path = "/error"
 oracles = [
   { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-stacktrace" }, description = "Stack trace on the error page" },
   { family = "configuration", strength = "weak", signal = { kind = "status_eq", code = 500 }, description = "Unhandled error surfaced" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "stacktrace-regex"
+path = "/error"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-stacktrace" }, description = "The response matches the seeded needle" },
 ]

@@ -3,6 +3,12 @@ slug = "redirect_chain"
 kind = "ssrf_probe"
 blast = "R0"
 description = "Redirect chains reaching internal hosts"
+surface = "Redirect chains that can be steered to internal hosts."
+primitives = "Chained-internal probes and Location-regex variants."
+oracle = "The chain hop is accepted and the next hop is internal."
+fp_control = "The control run's chain stays internal by policy; a steerable hop confirms."
+escalation = "From chain to internal SSRF through the redirect, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "chained-internal"
@@ -10,4 +16,16 @@ path = "/redirect?to=http://seeded.example/again"
 oracles = [
   { family = "request_routing", strength = "strong", signal = { kind = "status_eq", code = 302 }, description = "Chain hop accepted" },
   { family = "request_routing", strength = "weak", signal = { kind = "header_contains", header = "location", needle = "seeded.example" }, description = "Next hop is internal" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "chain-regex"
+path = "/redirect?to=http://seeded.example/again"
+oracles = [
+  { family = "request_routing", strength = "strong", signal = { kind = "header_matches", header = "location", pattern = "(?i)seeded\\.example" }, description = "The response header matches the seeded needle" },
 ]

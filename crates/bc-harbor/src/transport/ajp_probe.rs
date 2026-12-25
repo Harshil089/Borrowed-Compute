@@ -156,8 +156,10 @@ fn decode_send_headers(payload: &[u8]) -> Result<(u16, u8, Vec<(String, String)>
     let mut headers = Vec::new();
     let mut at = at + 2;
     for _ in 0..count {
-        // Header name: either a one-byte code from the known set or a string.
-        let (name, next) = if at < payload.len() && payload[at] <= 0x1F {
+        // Header name: a one-byte code from the 0xA0..0xBF block, or a string. The
+        // length prefix of a string starts with 0x00, so the code block is the only
+        // safe discriminator — any byte ≤ 0x1F could be the high byte of a length.
+        let (name, next) = if at < payload.len() && (0xA0..=0xBF).contains(&payload[at]) {
             let code = payload[at];
             at += 1;
             (known_header_name(code).to_string(), at)

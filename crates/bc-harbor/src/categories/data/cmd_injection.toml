@@ -3,6 +3,12 @@ slug = "cmd_injection"
 kind = "inject_probe"
 blast = "R0"
 description = "OS command injection in parameters"
+surface = "Parameters that reach a shell: chained, piped and substituted command forms."
+primitives = "Semicolon and pipe id probes; a regex variant of the command-echo needle."
+oracle = "Command output appears in the body; echo of the payload alone is not execution."
+fp_control = "The control run echoes the payload verbatim; only executed output confirms."
+escalation = "From echo to blind time-delay and out-of-band, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "chained-id"
@@ -16,4 +22,16 @@ name = "backgrounded"
 path = "/reflect?t=%7C%7Cid"
 oracles = [
   { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-cmd-echo" }, description = "Piped command output echoed" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "cmd-echo-regex"
+path = "/reflect?t=%3Bid"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-cmd-echo" }, description = "The response matches the seeded needle" },
 ]
