@@ -3,6 +3,12 @@ slug = "tls_config"
 kind = "tls_probe"
 blast = "R0"
 description = "TLS versions and suites offered"
+surface = "TLS endpoints on the scoped address: versions, suites, SNI and CT artifacts."
+primitives = "ClientHello suite-offer probes and ServerHello parsing."
+oracle = "A legacy suite is offered; the endpoint speaks TLS at all."
+fp_control = "The control run offers modern suites only; the legacy offer confirms."
+escalation = "From legacy suites to downgrade and padding-oracle territory, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "suite-offer"
@@ -11,3 +17,8 @@ oracles = [
   { family = "configuration", strength = "strong", signal = { kind = "body_contains", needle = "seeded-tls-weak" }, description = "Legacy suite offered" },
   { family = "network", strength = "weak", signal = { kind = "absent" }, description = "Endpoint speaks TLS at all" },
 ]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "443"

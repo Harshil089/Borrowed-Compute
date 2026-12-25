@@ -3,6 +3,12 @@ slug = "ssti"
 kind = "inject_probe"
 blast = "R0"
 description = "Server-side template injection"
+surface = "Parameters rendered through a server-side template engine."
+primitives = "Arithmetic and builtin probes; regex variants of the evaluated-expression needle."
+oracle = "The expression evaluates server-side: the body carries the computed value, not the source."
+fp_control = "The control run echoes the source verbatim; a body that echoes the template is a miss."
+escalation = "Engine detection, then file read and RCE through engine builtins, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "arithmetic"
@@ -16,4 +22,16 @@ name = "builtin"
 path = "/reflect?t=%7B%7B7*'7'%7D%7D"
 oracles = [
   { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-ssti-evaluated" }, description = "Template builtins reachable" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "evaluated-regex"
+path = "/reflect?t=%7B%7B7*7%7D%7D"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-ssti-evaluated" }, description = "The response matches the seeded needle" },
 ]

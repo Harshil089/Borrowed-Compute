@@ -3,6 +3,12 @@ slug = "crlf_injection"
 kind = "inject_probe"
 blast = "R0"
 description = "CRLF header injection in reflected parameters"
+surface = "Reflected parameters that land in a response header: host, path and redirect targets."
+primitives = "CRLF-split probes and header-regex variants."
+oracle = "An injected response header appears, or the split lands in the body."
+fp_control = "The control run carries no injected header; only a split header confirms."
+escalation = "From header split to response splitting and cache poisoning, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "header-split"
@@ -10,4 +16,17 @@ path = "/reflect?t=%0d%0aX-Injected%3A+seeded"
 oracles = [
   { family = "injection", strength = "strong", signal = { kind = "header_contains", header = "x-injected", needle = "seeded" }, description = "Injected response header present" },
   { family = "protocol", strength = "weak", signal = { kind = "body_contains", needle = "seeded-crlf" }, description = "Split landed in the response" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "header-split-regex"
+path = "/reflect?t=%0d%0aX-Injected%3A+seeded"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "header_matches", header = "x-injected", pattern = "(?i)seeded" }, description = "The injected header matches" },
+  { family = "protocol", strength = "weak", signal = { kind = "body_contains", needle = "seeded-crlf" }, description = "The split landed" },
 ]

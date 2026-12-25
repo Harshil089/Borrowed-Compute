@@ -3,10 +3,28 @@ slug = "dir_listing"
 kind = "path_discover"
 blast = "R0"
 description = "Directory listings"
+surface = "Directories that list their contents instead of answering 403."
+primitives = "Listing probes and regex variants."
+oracle = "Directory contents are listed."
+fp_control = "The control run answers default; listing confirms."
+escalation = "From listing to discovery of the hidden surface, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "assets-listing"
 path = "/assets/"
 oracles = [
   { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-dir-listing" }, description = "Directory contents listed" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "listing-regex"
+path = "/assets/"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-dir-listing" }, description = "The response matches the seeded needle" },
 ]

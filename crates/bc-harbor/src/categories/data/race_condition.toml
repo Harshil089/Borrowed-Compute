@@ -3,10 +3,28 @@ slug = "race_condition"
 kind = "race_probe"
 blast = "R1"
 description = "Parallel requests against one state"
+surface = "Endpoints whose state changes under parallel requests."
+primitives = "Parallel race probes against one state, regex variants."
+oracle = "State changed under parallel requests: the race window opened."
+fp_control = "The serialized control run keeps state consistent; the opened window confirms."
+escalation = "From race to double-spend and coupon reuse, under the R1 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "race-window"
 path = "/race"
 oracles = [
   { family = "timing", strength = "strong", signal = { kind = "body_contains", needle = "seeded-race-window" }, description = "State changed under parallel requests" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "race-regex"
+path = "/race"
+oracles = [
+  { family = "logic", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-race" }, description = "The response matches the seeded needle" },
 ]

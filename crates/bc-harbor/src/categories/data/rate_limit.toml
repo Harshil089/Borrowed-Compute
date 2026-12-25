@@ -3,10 +3,28 @@ slug = "rate_limit"
 kind = "race_probe"
 blast = "R1"
 description = "Burst requests without throttling"
+surface = "Login, OTP and API endpoints that accept bursts."
+primitives = "Burst probes and regex variants."
+oracle = "The burst is accepted without throttling."
+fp_control = "The control run throttles after the threshold; an unthrottled burst confirms."
+escalation = "From burst to credential stuffing, under the R1 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "burst"
 path = "/burst"
 oracles = [
   { family = "timing", strength = "strong", signal = { kind = "body_contains", needle = "seeded-rate-unlimited" }, description = "Burst accepted without throttling" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "burst-regex"
+path = "/burst"
+oracles = [
+  { family = "logic", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-rate-unlimited" }, description = "The response matches the seeded needle" },
 ]

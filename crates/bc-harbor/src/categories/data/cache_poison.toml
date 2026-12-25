@@ -3,6 +3,12 @@ slug = "cache_poison"
 kind = "logic_probe"
 blast = "R0"
 description = "Cacheable responses keyed on attacker input"
+surface = "Cacheable responses keyed on attacker input: headers, params and paths."
+primitives = "Cache-key probes and x-cache marker variants."
+oracle = "The response is keyed on attacker input and the cache marker shows the hit."
+fp_control = "The control run is keyed per origin; an attacker-keyed hit confirms."
+escalation = "From poison to persistent victim-facing payload, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "cache-key"
@@ -10,4 +16,16 @@ path = "/cdn"
 oracles = [
   { family = "request_routing", strength = "strong", signal = { kind = "body_contains", needle = "seeded-cache-poisoned" }, description = "Response keyed on attacker input" },
   { family = "integrity", strength = "weak", signal = { kind = "header_contains", header = "x-cache", needle = "seeded" }, description = "Cache marker present" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "cache-marker-regex"
+path = "/cdn"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "header_matches", header = "x-cache", pattern = "(?i)seeded-hit" }, description = "The response header matches the seeded needle" },
 ]

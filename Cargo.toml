@@ -12,6 +12,7 @@ members = [
     "crates/bc-secrets",
     "apps/bc-desktop",
     "crates/bc-harbor",
+    "crates/harbor-oob",
 ]
 
 [workspace.package]
@@ -31,6 +32,7 @@ bc-agent = { path = "apps/bc-agent" }
 bc-cli = { path = "apps/bc-cli" }
 bc-cloud = { path = "apps/bc-cloud" }
 bc-harbor = { path = "crates/bc-harbor" }
+harbor-oob = { path = "crates/harbor-oob" }
 
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"

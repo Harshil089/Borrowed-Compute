@@ -6,6 +6,7 @@
 //! stack's outermost layer.
 
 pub mod ajp_probe;
+pub mod desync;
 pub mod dns_probe;
 pub mod fcgi_probe;
 pub mod grpc;
@@ -13,6 +14,7 @@ pub mod h2_frames;
 pub mod h3_quinn;
 pub mod hyper_default;
 pub mod raw_h1;
+pub mod tls;
 pub mod webtransport;
 pub mod fingerprint;
 pub mod scoped;

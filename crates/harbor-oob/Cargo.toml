@@ -1,0 +1,11 @@
+[package]
+name = "harbor-oob"
+description = "Per-run out-of-band sinks (HTTP, DNS, TLS) for the scoped web-security harness"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tokio = { version = "1", features = ["rt-multi-thread", "net", "io-util", "time", "sync", "macros"] }
+thiserror = "1"

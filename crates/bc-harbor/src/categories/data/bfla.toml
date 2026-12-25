@@ -3,6 +3,12 @@ slug = "bfla"
 kind = "acl_matrix"
 blast = "R1"
 description = "Function-level access control: admin endpoints"
+surface = "Function-level access: admin and debug endpoints behind role checks."
+primitives = "Admin and debug function probes, a baseline on a non-admin object and a differential."
+oracle = "The admin function is reachable; the differential fires against the non-admin baseline."
+fp_control = "The baseline and control runs are non-admin and clean; only a true differential confirms."
+escalation = "From read to admin action, under the R1 ceiling."
+evidence = "The redacted request/response pair plus the baseline and control artifact hashes."
 
 [[probe]]
 name = "admin-function"
@@ -16,4 +22,22 @@ name = "debug-function"
 path = "/debug"
 oracles = [
   { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-debug-true" }, description = "Debug function reachable" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "non-admin-baseline"
+role = "baseline"
+path = "/profile/1"
+
+[[probe]]
+name = "admin-differential"
+path = "/admin"
+oracles = [
+  { family = "diff", strength = "strong", signal = { kind = "absent" }, description = "The admin function answers differently from the non-admin baseline" },
+  { family = "access_control", strength = "strong", signal = { kind = "body_contains", needle = "seeded-admin-open" }, description = "Admin function reachable" },
 ]

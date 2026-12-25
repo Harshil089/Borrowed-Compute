@@ -3,6 +3,12 @@ slug = "session_fixation"
 kind = "auth_capture"
 blast = "R1"
 description = "Session cookie handed before authentication"
+surface = "Session cookies handed before authentication, and the fixation endpoint."
+primitives = "Pre-auth cookie probes and header-regex variants."
+oracle = "A session cookie is issued pre-auth; the fixation endpoint confirms."
+fp_control = "The control run issues its cookie post-auth; pre-auth issuance confirms."
+escalation = "From fixation to session riding and privilege swap, under the R1 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "pre-auth-cookie"
@@ -10,4 +16,16 @@ path = "/session"
 oracles = [
   { family = "authentication", strength = "strong", signal = { kind = "header_contains", header = "set-cookie", needle = "session=" }, description = "Session cookie issued pre-auth" },
   { family = "configuration", strength = "weak", signal = { kind = "body_contains", needle = "seeded-session-fixed" }, description = "Fixation endpoint confirmed" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "cookie-regex"
+path = "/session"
+oracles = [
+  { family = "authentication", strength = "strong", signal = { kind = "header_matches", header = "set-cookie", pattern = "(?i)session=[^;]+" }, description = "The session cookie matches" },
 ]

@@ -3,10 +3,28 @@ slug = "csp_weak"
 kind = "header_diff"
 blast = "R0"
 description = "Content-Security-Policy permitting inline sources"
+surface = "Content-Security-Policy directives on rendered pages."
+primitives = "Inline-policy probes and header-regex variants."
+oracle = "The policy permits inline sources."
+fp_control = "The control run ships a strict policy; unsafe-inline confirms."
+escalation = "From weak policy to script-src bypass, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "inline-policy"
 path = "/csp"
 oracles = [
   { family = "configuration", strength = "strong", signal = { kind = "header_matches", header = "content-security-policy", pattern = "unsafe-inline" }, description = "Policy permits inline sources" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "policy-regex"
+path = "/csp"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "header_matches", header = "content-security-policy", pattern = "(?i)unsafe-inline" }, description = "The response header matches the seeded needle" },
 ]

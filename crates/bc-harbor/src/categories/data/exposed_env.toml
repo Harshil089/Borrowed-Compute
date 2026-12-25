@@ -3,10 +3,28 @@ slug = "exposed_env"
 kind = "path_discover"
 blast = "R0"
 description = "Environment files served from the web root"
+surface = "Environment and configuration files served from the web root."
+primitives = "Env-file probes and regex variants."
+oracle = "Environment content is served."
+fp_control = "The control run serves the default; env content confirms."
+escalation = "From env read to secrets in the values, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "env-file"
 path = "/env"
 oracles = [
   { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-env-exposed" }, description = "Environment file served" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "env-regex"
+path = "/env"
+oracles = [
+  { family = "configuration", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-env-exposed" }, description = "The response matches the seeded needle" },
 ]

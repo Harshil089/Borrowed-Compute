@@ -3,10 +3,28 @@ slug = "h2_desync"
 kind = "desync_probe"
 blast = "R1"
 description = "HTTP/2 to HTTP/1 downgrade desync"
+surface = "HTTP/2 to HTTP/1 downgrades where frames are re-serialized."
+primitives = "Downgrade-split probes and regex variants."
+oracle = "The downgraded response desyncs."
+fp_control = "The control run re-frames cleanly; a desync confirms."
+escalation = "From desync to h2 request smuggling, under the R1 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "downgrade-split"
 path = "/desync2"
 oracles = [
   { family = "protocol", strength = "strong", signal = { kind = "body_contains", needle = "seeded-h2-desync" }, description = "Downgraded response desynced" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "downgrade-regex"
+path = "/desync2"
+oracles = [
+  { family = "protocol", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-h2-desync" }, description = "The response matches the seeded needle" },
 ]

@@ -3,10 +3,28 @@ slug = "info_leak_debug"
 kind = "logic_probe"
 blast = "R0"
 description = "Debug endpoints left enabled"
+surface = "Debug endpoints and debug modes left enabled."
+primitives = "Debug-endpoint probes and regex variants."
+oracle = "The debug endpoint answers."
+fp_control = "The control run serves the default; debug content confirms."
+escalation = "From debug read to debug write and config dump, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "debug-endpoint"
 path = "/debug"
 oracles = [
   { family = "information_disclosure", strength = "strong", signal = { kind = "body_contains", needle = "seeded-debug-true" }, description = "Debug endpoint enabled" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "debug-regex"
+path = "/debug"
+oracles = [
+  { family = "information_disclosure", strength = "strong", signal = { kind = "body_matches", pattern = "(?i)seeded-debug-true" }, description = "The response matches the seeded needle" },
 ]

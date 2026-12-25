@@ -54,7 +54,10 @@ pub async fn run_job(transport: &dyn Transport, job: &Job, probes: &[Probe], exe
     let mut fired_families: HashSet<Family> = HashSet::new();
 
     for probe in probes {
-        let req = probe.to_request(&job.asset.host);
+        let mut req = probe.to_request(&job.asset.host);
+        // The asset carries the scoped port; 0 means "the transport's default"
+        // (80 for HTTP, 53 for DNS, 8009/9000 for AJP/FastCGI, 443 for TLS).
+        req.port = job.asset.port;
         let req_text = request_text(&req);
         let resp = transport.round_trip(&req).await?;
         let resp_text = resp.to_http_text();
@@ -155,18 +158,18 @@ mod tests {
     async fn sqli_run_confirms_and_records() {
         let cas = Arc::new(Cas::open(tempfile::tempdir().unwrap().path()).unwrap());
         let probes = categories::by_slug("sqli").unwrap().probes().unwrap();
-        // Both probes hit the seeded error echo.
+        // Every probe hits the seeded error echo.
         let hit = "HTTP/1.1 500 ERR\r\nContent-Type: text/plain\r\n\r\nseeded-sql-error: syntax";
-        let transport = ReplayTransport::new(vec![("GET /a".into(), hit.into()), ("GET /b".into(), hit.into())]);
+        let transport = ReplayTransport::new((0..probes.len()).map(|i| (format!("GET /{i}"), hit.into())).collect::<Vec<_>>());
         let j = job();
         let run = run_job(&transport, &j, &probes, &exec(&cas)).await.unwrap();
         // One confirmation per fired family: injection (strong) + information_disclosure.
         assert_eq!(run.confirmations.len(), 2);
         assert!(run.confirmations.iter().any(|c| c.family == Family::Injection && c.strength == Strength::Strong));
-        assert_eq!(run.exchanges, 2);
+        assert_eq!(run.exchanges, probes.len());
         // The cassette landed and replays byte-exact.
         let cassette = Cassette::read(&cas.root().join("cassettes"), &j.id).unwrap();
-        assert_eq!(cassette.entries.len(), 2);
+        assert_eq!(cassette.entries.len(), probes.len());
         assert!(cassette.entries[0].request.contains("HTTP/1.1"));
     }
 
@@ -175,7 +178,7 @@ mod tests {
         let cas = Arc::new(Cas::open(tempfile::tempdir().unwrap().path()).unwrap());
         let probes = categories::by_slug("sqli").unwrap().probes().unwrap();
         let clean = "HTTP/1.1 200 OK\r\n\r\nok";
-        let transport = ReplayTransport::new(vec![("GET /a".into(), clean.into()), ("GET /b".into(), clean.into())]);
+        let transport = ReplayTransport::new((0..probes.len()).map(|i| (format!("GET /{i}"), clean.into())).collect::<Vec<_>>());
         let run = run_job(&transport, &job(), &probes, &exec(&cas)).await.unwrap();
         assert!(run.confirmations.is_empty());
     }
@@ -219,10 +222,9 @@ mod tests {
     async fn secret_headers_are_redacted_before_the_cas() {
         let cas = Arc::new(Cas::open(tempfile::tempdir().unwrap().path()).unwrap());
         let probes = categories::by_slug("jwt_none").unwrap().probes().unwrap();
-        let transport = ReplayTransport::new(vec![(
-            "GET /a".into(),
-            "HTTP/1.1 200 OK\r\n\r\nseeded-jwt-accepted".into(),
-        )]);
+        let transport = ReplayTransport::new((0..probes.len()).map(|i| {
+            (format!("GET /{i}"), "HTTP/1.1 200 OK\r\n\r\nseeded-jwt-accepted".into())
+        }).collect::<Vec<_>>());
         let j = job();
         let run = run_job(&transport, &j, &probes, &exec(&cas)).await.unwrap();
         assert_eq!(run.confirmations.len(), 1);

@@ -3,6 +3,12 @@ slug = "nosql_injection"
 kind = "inject_probe"
 blast = "R0"
 description = "NoSQL operator injection"
+surface = "Parameters parsed as operator syntax by a document store or JSON path."
+primitives = "$ne and $regex operator probes, dot-operator variants."
+oracle = "The operator is interpreted: the body carries the store's own echo, not the input."
+fp_control = "The control run echoes input verbatim; interpretation must differ from echo."
+escalation = "From boolean operators to projection extraction, under the R0 ceiling."
+evidence = "The redacted request/response pair, cassette-linked."
 
 [[probe]]
 name = "ne-operator"
@@ -16,4 +22,16 @@ name = "regex-operator"
 path = "/search?q%5B%24regex%5D=%2E%2B"
 oracles = [
   { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-nosql-echo" }, description = "Regex operator interpreted" },
+]
+
+[[probe]]
+name = "control-run"
+role = "control"
+path = "/download?f=control.txt"
+
+[[probe]]
+name = "dot-operator"
+path = "/search?q%5B%24ne%5D=2"
+oracles = [
+  { family = "injection", strength = "strong", signal = { kind = "body_contains", needle = "seeded-nosql-echo" }, description = "The response carries the seeded needle" },
 ]
