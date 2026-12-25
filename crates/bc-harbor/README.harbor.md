@@ -84,3 +84,119 @@ The per-category gates live under `tests/harbor/` — one file per slug, wired i
 Gates: `cargo test -p bc-harbor` (lib, harbor, mutate, nonhttp, selftest),
 `make harbor-test`, `cargo check --workspace --exclude bc-desktop`,
 `cargo build -p bc-cli --features harbor`.
+## PART 5 — oracles
+
+The oracle layer turns exchanges into verdicts. `src/oracle.rs` carries twenty-seven
+families, each ranked:
+
+- **Strong** — `execution_canary`, `oob_callback`, `state_invariant`, `access_delta`;
+- **Medium** — `content_signature`, `boolean_pair`, `error_signature`, `browser_state`,
+  `cross_site`, `configuration`, `information_disclosure`, `request_routing`, `protocol`,
+  `resource`, `integrity`, `logic`;
+- **Weak** (always need a second family) — `timing_delta`, `length_delta`, `status_delta`,
+  `header_delta`, `cache_state`, `timing`, `network`, `diff`.
+
+`OracleSpec` carries the expectation, the sample count (default 5), the baseline and
+control refs, the tolerance and the significance level; `OracleSpec::validate` refuses a
+delta family without both refs and at least three samples. The helpers
+`median`, `mad`, `coefficient_of_variation`, `needs_resample`, `timing_verdict` and
+`delta_verdict` implement the statistics: a timing delta fires when the median of the
+sample series beats the baseline median by the significance margin; a length delta
+carries a default tolerance of 0.05 times the baseline median; fewer than three
+baselines or five samples is inconclusive, never a quiet.
+
+The confirmation ladder (`src/ladder.rs`) ranks every finding: `Probe`, `Confirm`,
+`Exploit`, `Bound` — `reportable()` is `Confirm` and above, and `severity_cap` caps the
+reported band per rung. `src/suppress.rs` holds the false-positive controls: echo
+collapsing (`collapse_key`, `Collapser`), `waf_blocked`, `cdn_error`, `login_redirect`
+and the echo-kind verdicts — a raw echo is quiet, a divergent one can fire.
+`tests/oracle_selftest.rs` replays four cassettes through the scripted transport: a
+positive, a negative, a marginal (noise) and an inconclusive case.
+
+## PART 6 — exploit synthesis
+
+`src/exploit.rs` builds the proof of concept: `PoC` with steps, preconditions, expected
+and observed behaviour, the reproduction, the artifact list, and the flavor —
+`Deterministic` (three of three must fire) or `Statistical` (at least five reproductions
+with a stated rate). `minimize` drops steps while the PoC still fires, capped at twenty
+iterations. `src/rawrepro.rs` renders the raw forms: the openssl s-client command, the
+HTTP/2 curl frame dump, the `ncat` printf script and the headless-chrome browser HTML.
+`src/chains.rs` records the six known composition chains (open redirect to auth bypass,
+SSRF to exposed env, upload extension to path traversal, cache poisoning to stored XSS,
+IDOR to GraphQL introspection, SSTI to SSRF) and `bump` lifts a severity one band per
+link, capped at critical.
+
+## PART 7 — evidence and reporting
+
+`src/cvss.rs` carries the CVSS 4.0 vector and its approximate ease-point score with the
+report's severity bands; `src/cwe.rs` maps every category slug to its CWE id, falling
+back to the generic 200. `src/dedupe.rs` merges finding keys at a 0.85 Jaccard threshold
+with variant counts; identical keys always merge. `src/adapters.rs` renders the
+bug-bounty JSON shapes — HackerOne, Bugcrowd, Intigriti, YesWeHack and a generic shape —
+and `validate_before_upload` refuses anything the ladder has not earned. `src/vault.rs`
+seals artifacts under a local blake3 keystream key (`vault.key`, mode 0600), so the
+evidence directory can leave the machine sealed.
+
+The CAS redaction now strips bearer tokens, JWT-shaped tokens and AWS access key ids
+before an artifact lands; `bc harbor probe` gains `--no-redact` for the operator who
+wants the evidence as sent. `Report::build_full` attaches `FindingDetail` sections —
+title, severity with the CVSS vector and score, CWE, asset, endpoint template,
+precondition, numbered steps, expected versus observed, impact, remediation,
+reproduction commands, artifacts, first and last seen, run id — and `severity_gate`
+holds the line: a band above medium requires the bound rung, critical additionally
+requires a composed chain.
+
+## PART 8 — safety, scope, ops
+
+Five blast classes: `R0` read-only, `R1` idempotent write, `R2` creates state, `R3`
+destructive, `R4` unbounded. The policy table carries the per-category defaults and a
+profile may only lower them; `Policy::configure` takes the ceiling and the read-only
+host list, and `bc harbor run --blast-ceiling R0..R4` lowers further at activation.
+
+The kill switch is a file: `halt()` writes `evidence/HALTED`, the scheduler checks it
+before each dispatch and drains within one job — the in-flight job completes, nothing
+new starts. The file persists across restarts, so a restart never resumes a halted
+host; `resume` removes it, idempotently. `bc harbor halt/resume --evidence <dir>` drive
+the same file.
+
+The account pool (`src/accounts.rs`) loads `tests/harbor/accounts.toml`: role labels
+(`anonymous`, `user`, `admin`), TTL leases that hand an entry to exactly one holder,
+session-death detection (`session_dead` marks an entry dead and re-leases it),
+re-auth, and a drift alert when the file's state disagrees with the pool's memory.
+A lease for a missing role or an exhausted pool errors — it never silently falls back.
+
+Scope enforcement sits at egress: the `ScopedTransport` decorator resolves, checks
+`matches_addr` and drops before dial, so an out-of-scope name never reaches the
+network. `--allow-out-of-scope` is explicit: each pass logs a warning and lands as a
+note on the evidence trail (`ScopedTransport::out_of_scope_notes`, persisted with the
+finding under migration `0003`). The budget layer throttles at `rps`, pauses the host
+at the concurrent cap and alerts on the daily byte and per-run request ceilings —
+`tracing::warn!`, never a silent truncate.
+
+## PART 9 — integration
+
+`src/mode.rs` defines the mode registry contract: `trait Mode { name, status }` with
+`ModeStatus::{Active, Halted, Unavailable}`; `HarborMode` implements it and the
+registry lists `["harbor"]`. `src/config.rs` parses `harbor.toml` — the committed shape
+lives in `harbor.example.toml` at the repo root, the operator's copy is git-ignored —
+with strict blast-ceiling parsing and validation. `bc harbor run --scope <path>
+--evidence <dir> [--read-only h1,h2] [--blast-ceiling R0..R4] [--allow-out-of-scope]`
+activates the gate and reports the activation; `bc harbor halt/resume` drive the kill
+switch. The CLI subcommands are the mode surface: `--mode harbor` selects this crate,
+and the subcommands run within it.
+
+Determinism is gated: `tests/harbor/determinism.rs` runs the same fixture profile twice
+and requires identical confirmations and identical content-addressed artifact hashes,
+then replays a recorded cassette through the `ReplayTransport` with the network down —
+a dead port refuses the live path, the replay reproduces the run byte-exact. The
+desync gate (`tests/harbor/desync_sync.rs`) runs the four smuggling preludes against
+the honest fixture stack: distinct prelude bytes, no order shift, no two-hop leak.
+
+Two further seams keep the integration surface honest: `src/client/browser.rs` holds the
+browser slot for the `browser_state` family — a scripted `Browser` serves prepared
+renderings and errors loudly when the script runs out — and `src/ai/` holds the model
+side: `llm.rs` (one completion per prompt, empty prompts refused), `mcp.rs` (the category
+matrix exposed as tools) and `agent.rs` (a proposing agent: the model suggests, the
+policy and the scheduler dispose).
+
+See `docs/harbor/capabilities.md` for the operator-facing capability list.

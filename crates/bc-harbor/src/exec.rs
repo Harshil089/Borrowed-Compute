@@ -17,7 +17,7 @@ use crate::categories::{Probe, Role};
 use crate::error::Result;
 use crate::finding::{Confirmation, Finding, Hash};
 use crate::job::Job;
-use crate::oracle::{evaluate, Evidence, Family};
+use crate::oracle::{delta_verdict, evaluate, timing_verdict, Evidence, Family, Verdict};
 use crate::transport::{Request, Transport};
 
 /// What a run needs beyond the job and the probes.
@@ -29,6 +29,9 @@ pub struct Exec {
     pub cassettes_dir: PathBuf,
     /// The pinned fingerprint profile name, recorded in every cassette entry.
     pub profile: String,
+    /// Redact secrets before they land in the CAS and the cassette (PART 5); the CLI's
+    /// `--no-redact` turns it off.
+    pub redact: bool,
 }
 
 /// The outcome of one job run.
@@ -42,6 +45,14 @@ pub struct JobRun {
     pub control: Vec<Hash>,
     /// Exchanges recorded in the cassette.
     pub exchanges: usize,
+    /// Oracles that could not decide (PART 5 §5.3): `family/probe` labels. Never
+    /// rounded to quiet; the scheduler re-queues, three attempts, then inconclusive.
+    pub inconclusive: Vec<String>,
+}
+
+/// Redacts `text` when the exec is redacting; otherwise passes it through.
+fn redacted(exec: &Exec, text: &str) -> String {
+    if exec.redact { redact(text) } else { text.to_string() }
 }
 
 /// Runs every probe in order through `transport`, recording evidence as it goes.
@@ -51,6 +62,7 @@ pub async fn run_job(transport: &dyn Transport, job: &Job, probes: &[Probe], exe
     let mut control: Vec<Hash> = Vec::new();
     let mut baseline_evs: Vec<Evidence> = Vec::new();
     let mut confirmations: Vec<Confirmation> = Vec::new();
+    let mut inconclusive: Vec<String> = Vec::new();
     let mut fired_families: HashSet<Family> = HashSet::new();
 
     for probe in probes {
@@ -62,10 +74,10 @@ pub async fn run_job(transport: &dyn Transport, job: &Job, probes: &[Probe], exe
         let resp = transport.round_trip(&req).await?;
         let resp_text = resp.to_http_text();
 
-        // Evidence into the CAS, redacted before it lands; the cassette carries the same
-        // redacted text, so a replay never re-leaks what the CAS holds.
-        let req_red = redact(&req_text);
-        let resp_red = redact(&resp_text);
+        // Evidence into the CAS, redacted before it lands unless the exec says not to;
+        // the cassette carries the same text, so a replay never re-leaks what the CAS holds.
+        let req_red = redacted(exec, &req_text);
+        let resp_red = redacted(exec, &resp_text);
         let req_hash = exec.cas.store(EvidenceKind::Request, req_red.as_bytes())?;
         let resp_hash = exec.cas.store(EvidenceKind::Response, resp_red.as_bytes())?;
         cassette.entries.push(Entry { profile: exec.profile.clone(), request: req_red, response: resp_red, wall_ms: resp.wall_ms });
@@ -88,27 +100,62 @@ pub async fn run_job(transport: &dyn Transport, job: &Job, probes: &[Probe], exe
         }
 
         // Evaluate every oracle; the first probe that fires a family represents it, so
-        // later probes never double-count a family.
+        // later probes never double-count a family. Delta families evaluate against the
+        // recorded baselines (PART 5 §5.2–5.3); timing families repeat the request to
+        // build the full series (§5.4), kept in the cassette.
         for spec in probe.oracles.iter() {
-            let hit = if spec.family == Family::Diff {
+            let verdict = if spec.family.is_delta() {
+                if spec.family == Family::TimingDelta {
+                    let n = usize::try_from(spec.samples.max(5)).unwrap_or(5);
+                    let mut series = vec![ev.wall_ms];
+                    for _ in 1..n {
+                        let extra = transport.round_trip(&req).await?;
+                        let extra_req = redacted(exec, &request_text(&req));
+                        let extra_resp = redacted(exec, &extra.to_http_text());
+                        exec.cas.store(EvidenceKind::Request, extra_req.as_bytes())?;
+                        exec.cas.store(EvidenceKind::Response, extra_resp.as_bytes())?;
+                        cassette.entries.push(Entry { profile: exec.profile.clone(), request: extra_req, response: extra_resp, wall_ms: extra.wall_ms });
+                        series.push(extra.wall_ms);
+                    }
+                    let bseries: Vec<u64> = baseline_evs.iter().map(|b| b.wall_ms).collect();
+                    timing_verdict(&series, &bseries, spec.significance)
+                } else {
+                    delta_verdict(spec, &ev, &baseline_evs)
+                }
+            } else if spec.family == Family::Diff {
                 // A diff fires when the response differs from every recorded baseline.
-                !baseline_evs.is_empty() && baseline_evs.iter().all(|b| b.status != ev.status || b.body != ev.body)
+                if baseline_evs.is_empty() {
+                    Verdict::Inconclusive
+                } else if baseline_evs.iter().all(|b| b.status != ev.status || b.body != ev.body) {
+                    Verdict::Fired
+                } else {
+                    Verdict::Quiet
+                }
+            } else if evaluate(spec, &ev)? {
+                Verdict::Fired
             } else {
-                evaluate(spec, &ev)?
+                Verdict::Quiet
             };
-            if hit && fired_families.insert(spec.family) {
-                confirmations.push(Confirmation {
-                    family: spec.family,
-                    strength: spec.strength,
-                    probe: probe.name.clone(),
-                    evidence: vec![req_hash.clone(), resp_hash.clone()],
-                });
+
+            match verdict {
+                Verdict::Fired => {
+                    if fired_families.insert(spec.family) {
+                        confirmations.push(Confirmation {
+                            family: spec.family,
+                            strength: spec.strength,
+                            probe: probe.name.clone(),
+                            evidence: vec![req_hash.clone(), resp_hash.clone()],
+                        });
+                    }
+                }
+                Verdict::Quiet => {}
+                Verdict::Inconclusive => inconclusive.push(format!("{:?}/{}", spec.family, probe.name)),
             }
         }
     }
 
     cassette.write(&exec.cassettes_dir)?;
-    Ok(JobRun { confirmations, baseline, control, exchanges: cassette.entries.len() })
+    Ok(JobRun { confirmations, baseline, control, exchanges: cassette.entries.len(), inconclusive })
 }
 
 /// Builds the validated [`Finding`] from a run's confirmations and artifacts.
@@ -151,7 +198,7 @@ mod tests {
     }
 
     fn exec(cas: &Arc<Cas>) -> Exec {
-        Exec { cas: cas.clone(), cassettes_dir: cas.root().join("cassettes"), profile: "chrome".into() }
+        Exec { cas: cas.clone(), cassettes_dir: cas.root().join("cassettes"), profile: "chrome".into(), redact: true }
     }
 
     #[tokio::test]

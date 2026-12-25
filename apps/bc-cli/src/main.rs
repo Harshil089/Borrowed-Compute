@@ -138,6 +138,42 @@ enum HarborAction {
         /// The port; 80 for http.
         #[arg(long, default_value_t = 80)]
         port: u16,
+        /// Keep the evidence unredacted: bearer tokens, cookies and secrets land in the
+        /// CAS as sent. Off by default; the run's own artifacts then carry secrets.
+        #[arg(long)]
+        no_redact: bool,
+    },
+    /// Activate the gate from a scope file and report the activation: scope, evidence
+    /// root, blast ceiling, read-only hosts and the out-of-scope policy.
+    Run {
+        /// The scope file; fail-closed on a missing, malformed or empty include list.
+        #[arg(long)]
+        scope: PathBuf,
+        /// The evidence root: CAS, cassettes, the HALTED file and the report land here.
+        #[arg(long)]
+        evidence: PathBuf,
+        /// Extra read-only hosts, comma-separated; merged with the scope file's list.
+        #[arg(long, value_delimiter = ',')]
+        read_only: Vec<String>,
+        /// The blast ceiling: R0, R1, R2, R3 or R4. Only lowers the category defaults.
+        #[arg(long)]
+        blast_ceiling: Option<String>,
+        /// Allow out-of-scope hosts: each pass is logged and noted, never silent.
+        #[arg(long)]
+        allow_out_of_scope: bool,
+    },
+    /// Halt: creates the HALTED file; the scheduler drains within one job and nothing
+    /// new dispatches until `resume`.
+    Halt {
+        /// The evidence root holding the HALTED file.
+        #[arg(long)]
+        evidence: PathBuf,
+    },
+    /// Resume: removes the HALTED file. Idempotent.
+    Resume {
+        /// The evidence root holding the HALTED file.
+        #[arg(long)]
+        evidence: PathBuf,
     },
 }
 
@@ -465,7 +501,7 @@ async fn main() -> Result<()> {
 /// and `Request::port == 0` means the scheme default (80), which is rarely the target.
 #[cfg(feature = "harbor")]
 struct Ported {
-    inner: bc_harbor::transport::hyper_default::HyperTransport,
+    inner: Box<dyn bc_harbor::transport::Transport>,
     port: u16,
 }
 
@@ -502,7 +538,41 @@ async fn harbor(action: HarborAction) -> Result<()> {
                 println!("{:<22} {:<18} {:<3} {}", cat.slug(), cat.kind().slug(), cat.blast().slug(), cat.description());
             }
         }
-        HarborAction::Probe { slug, host, port } => {
+        HarborAction::Run { scope, evidence, read_only, blast_ceiling, allow_out_of_scope } => {
+            use bc_harbor::gate::HarborMode;
+            use bc_harbor::mode::Mode;
+            use bc_harbor::policy::Blast;
+            let ceiling = match blast_ceiling.as_deref() {
+                None => None,
+                Some("R0") => Some(Blast::R0),
+                Some("R1") => Some(Blast::R1),
+                Some("R2") => Some(Blast::R2),
+                Some("R3") => Some(Blast::R3),
+                Some("R4") => Some(Blast::R4),
+                Some(s) => bail!("unknown blast ceiling {s:?}; expected R0..R4"),
+            };
+            let mode = HarborMode::activate_with_ceiling(&scope, &evidence, ceiling)?.with_read_only(read_only);
+            println!("mode      {}", mode.name());
+            println!("status    {}", Mode::status(&mode).as_str());
+            println!("scope     {}", scope.display());
+            println!("evidence  {}", evidence.display());
+            println!("read_only {}", if mode.policy().read_only.is_empty() { "-".into() } else { mode.policy().read_only.join(",") });
+            println!("out_of_scope {}", if allow_out_of_scope { "allowed (noted)" } else { "dropped" });
+        }
+        HarborAction::Halt { evidence } => {
+            let halted = evidence.join("HALTED");
+            std::fs::write(&halted, "halted\n").with_context(|| format!("writing {}", halted.display()))?;
+            println!("halted: {} (the scheduler drains within one job)", halted.display());
+        }
+        HarborAction::Resume { evidence } => {
+            let halted = evidence.join("HALTED");
+            match std::fs::remove_file(&halted) {
+                Ok(()) => println!("resumed: removed {}", halted.display()),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => println!("already active: no {}", halted.display()),
+                Err(e) => bail!("removing {}: {e}", halted.display()),
+            }
+        }
+        HarborAction::Probe { slug, host, port, no_redact } => {
             let cat = categories::by_slug(&slug).with_context(|| format!("no category {slug:?}; `bc harbor categories` lists them"))?;
             let probes = cat.probes()?;
             // Evidence is scratch for a one-shot probe; the cassette is the run's script.
@@ -511,7 +581,7 @@ async fn harbor(action: HarborAction) -> Result<()> {
             let job = Job::plan(
                 cat.kind(),
                 &slug,
-                &AssetRef::new("http", &host, port),
+                &AssetRef::new(if port == 443 { "https" } else { "http" }, &host, port),
                 ciborium::Value::Null,
                 vec![],
                 Budget::default(),
@@ -519,8 +589,17 @@ async fn harbor(action: HarborAction) -> Result<()> {
                 (2020, 2026),
                 None,
             );
-            let exec = Exec { cas, cassettes_dir: scratch.path().join("cassettes"), profile: "chrome".to_string() };
-            let transport = Ported { inner: HyperTransport::default(), port };
+            let exec = Exec { cas, cassettes_dir: scratch.path().join("cassettes"), profile: "chrome".to_string(), redact: !no_redact };
+            // Kind decides the transport: a TLS suite-offer probe speaks raw TLS,
+            // port 443 speaks HTTPS, the rest keep the plain-HTTP control transport.
+            let inner: Box<dyn bc_harbor::transport::Transport> = if cat.kind() == bc_harbor::job::JobKind::TlsProbe {
+                Box::new(bc_harbor::transport::tls::TlsProbe::new(bc_harbor::transport::tls::ClientHelloSpec::modern(&host)))
+            } else if port == 443 {
+                Box::new(bc_harbor::transport::https::HyperHttps::default())
+            } else {
+                Box::new(HyperTransport::default())
+            };
+            let transport = Ported { inner, port };
             let run = exec::run_job(&transport, &job, &probes, &exec).await?;
             if run.confirmations.is_empty() {
                 println!("bc: {} exchanges, nothing confirmed for {slug} against {host}:{port}", run.exchanges);

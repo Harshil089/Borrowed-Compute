@@ -107,6 +107,13 @@ impl HarborMode {
         std::fs::write(&self.halted, "halted\n").map_err(|e| Error::data("HALTED", e.to_string()))
     }
 
+    /// Merges extra read-only hosts into the policy (PART 8/9: the CLI's `--read-only`).
+    /// The scope file's `read_only` list is already in force; these are added on top.
+    pub fn with_read_only(mut self, hosts: Vec<String>) -> Self {
+        self.policy.read_only.extend(hosts);
+        self
+    }
+
     /// Resumes: removes the HALTED file. Idempotent.
     pub fn resume(&self) -> Result<()> {
         match std::fs::remove_file(&self.halted) {

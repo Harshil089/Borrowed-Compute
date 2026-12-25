@@ -1,0 +1,27 @@
+# harbor.example.toml — the committed config shape (PART 9). Copy to `harbor.toml`
+# (git-ignored) and edit. Every value here is a default; omitting a key keeps it.
+
+# The scope file the activation reads. Fail-closed: a missing, malformed or empty
+# scope file refuses activation outright.
+scope = "scope.toml"
+
+# The evidence root: CAS, cassettes, the HALTED file and the report land here.
+evidence = "evidence"
+
+# Optional blast ceiling, `R0`..`R4`. Only lowers: a profile may tighten the
+# per-category default, never widen it. Omit for the registry defaults.
+blast_ceiling = "R4"
+
+# Extra read-only hosts, merged with the scope file's `read_only` list. A
+# read-only host caps at R0: GET/HEAD/OPTIONS only.
+read_only = []
+
+# Explicit out-of-scope opt-in (PART 8). An out-of-scope resolved address then
+# passes instead of dropping, and every pass is logged and noted on the finding.
+allow_out_of_scope = false
+
+# Budget defaults (PART 8): throttle → pause → alert, never a silent truncate.
+rps = 5
+concurrent = 10
+bytes_per_day = 209715200
+requests_per_run = 250000

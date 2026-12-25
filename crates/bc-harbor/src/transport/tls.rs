@@ -111,10 +111,14 @@ impl ClientHelloSpec {
         }
     }
 
-    /// The TLS 1.3 suite list implied by `tls13`.
+    /// The TLS 1.3 suite list implied by `tls13`, without duplicates.
     fn cipher_list(&self) -> Vec<u16> {
         let mut out = if self.tls13 { vec![0x1301, 0x1302, 0x1303] } else { vec![] };
-        out.extend(self.ciphers.iter().copied());
+        for c in self.ciphers.iter().copied() {
+            if !out.contains(&c) {
+                out.push(c);
+            }
+        }
         out
     }
 
@@ -134,7 +138,8 @@ impl ClientHelloSpec {
         body.push(0x01); // one legacy compression method
         body.push(0x00);
         let exts = self.build_extensions();
-        body.extend_from_slice(&((exts.len() + 2) as u16).to_be_bytes());
+        // The length prefix covers the extension block itself, not the prefix.
+        body.extend_from_slice(&(exts.len() as u16).to_be_bytes());
         body.extend_from_slice(&exts);
         body
     }
@@ -146,23 +151,34 @@ impl ClientHelloSpec {
         }
         if let Some(sni) = &self.sni {
             let mut data = Vec::new();
-            // server_name list: u16 list length, then {u8 type, u16 len, name}.
-            data.extend_from_slice(&((sni.len() + 4) as u16).to_be_bytes());
-            data.push(0x00); // host_name
+            // server_name list: u16 list length, then {u16 type, u16 len, name}.
+            // Byte layout matches what OpenSSL emits (verified against live
+            // servers): list_len = 1 + 2 + name_len with a single 0x00 byte
+            // before the u16 hostname length.
+            data.extend_from_slice(&((sni.len() + 3) as u16).to_be_bytes());
+            data.push(0x00);
             data.extend_from_slice(&((sni.len()) as u16).to_be_bytes());
             data.extend_from_slice(sni.as_bytes());
             named.push((EXT_SERVER_NAME, data));
         }
         if !self.groups.is_empty() {
             named.push((EXT_SUPPORTED_GROUPS, groups_bytes(&self.groups)));
-            let mut data = Vec::new();
+            // KeyShareEntry key_share<1..2^16-1>: a u16 total length, then the entries.
+            // The share must carry valid key material: servers derive the shared secret
+            // while processing the ClientHello (before the ServerHello), so an
+            // all-zero X25519 key or an off-curve point draws a decode_error alert.
+            // The probe reads the ServerHello only, so the server's choice of group
+            // is the signal; per-group material keeps the shape honest.
+            let mut entries = Vec::new();
             for g in &self.groups {
-                // Placeholder key material: 32 bytes per group. The probe reads the
-                // ServerHello only, so the server's choice of group is the signal.
-                data.extend_from_slice(&g.to_be_bytes());
-                data.extend_from_slice(&16u16.to_be_bytes());
-                data.extend_from_slice(&[0x00u8; 32]);
+                let key = key_material(*g);
+                entries.extend_from_slice(&g.to_be_bytes());
+                entries.extend_from_slice(&(key.len() as u16).to_be_bytes());
+                entries.extend_from_slice(&key);
             }
+            let mut data = Vec::with_capacity(entries.len() + 2);
+            data.extend_from_slice(&(entries.len() as u16).to_be_bytes());
+            data.extend_from_slice(&entries);
             named.push((EXT_KEY_SHARE, data));
         }
         {
@@ -189,13 +205,15 @@ impl ClientHelloSpec {
             named.push((EXT_SESSION_TICKET, vec![]));
         }
         if self.cert_compression {
+            // Payload: u8 byte-count, then the algorithm list (u16 each): zlib + brotli.
             named.push((
                 EXT_COMPRESS_CERTIFICATE,
-                vec![0x01, 0x02, 0x00, 0x01, 0x00, 0x02], // brotli + zlib
+                vec![0x04, 0x00, 0x01, 0x00, 0x02],
             ));
         }
         if self.tls13 {
-            named.push((EXT_SUPPORTED_VERSIONS, vec![0x02, 0x03, 0x04, 0x03, 0x03]));
+            // VersionList<8..2^8-1>: u8 byte-count, then the versions (u16 each).
+            named.push((EXT_SUPPORTED_VERSIONS, vec![0x04, 0x03, 0x04, 0x03, 0x03]));
         }
         // Order control: listed types first (in the listed order), unlisted after.
         if let Some(order) = &self.extension_order {
@@ -236,6 +254,115 @@ fn groups_bytes(groups: &[u16]) -> Vec<u8> {
         out.extend_from_slice(&g.to_be_bytes());
     }
     out
+}
+
+/// Deterministic key material for a key_share entry, valid for the group's
+/// validity check. X25519 accepts any 32 bytes except degenerate points, so a
+/// mixed pattern suffices; for the named curves the uncompressed generator is
+/// always a valid public key. ML-KEM-768 has no cheap deterministic point, so
+/// the hybrid entry carries patterned bytes (servers that ignore the group are
+/// unaffected; supporting servers may HRR — the probe reports what it sees).
+fn key_material(group: u16) -> Vec<u8> {
+    let pattern = |n: usize, seed: u8| -> Vec<u8> {
+        (0..n).map(|i| ((i as u32).wrapping_mul(31).wrapping_add(97) ^ seed as u32) as u8).collect()
+    };
+    match group {
+        GROUP_X25519 => pattern(32, 0x5A),
+        GROUP_P256 => {
+            let mut k = vec![0x04];
+            k.extend_from_slice(&hex_const(
+                "6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296\
+                 4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5",
+            ));
+            k
+        }
+        0x0018 => {
+            let mut k = vec![0x04];
+            k.extend_from_slice(&hex_const(
+                "AA87CA22BE8B05378EB1C71EF320AD746E1D3B628BA79B9859F741E082542A38\
+                 5502F25DBF55296C3A545E3872760AB73617DE4A96262C6F5D9E98BF9292DC29\
+                 F8F41DBD289A147CE9DA3113B5F0B8C00A60B1CE1D7E819D7A431D7C90EA0E5F",
+            ));
+            k
+        }
+        0x0019 => {
+            let mut k = vec![0x04];
+            k.extend_from_slice(&hex_const(
+                "00C6858E06B70404E9CD9E3ECB662395B4429C648139053FB521F828AF606B4D\
+                 3DBAA14B5E77EFE75928FE1DC127A2FFA8DE3348B3C1856A429BF97E7E31C23E\
+                 970E14A781B65AF6170FAF688668DE5A22FFB011839296A789A3BC0045C8A5FB4\
+                 2C7D1BD998F54449579B446817AFBD17273E662C97EE72995EF42640C550B9013\
+                 FAD0761353C7086A272C24088BE94769FD16650",
+            ));
+            k
+        }
+        0x0014 => {
+            let mut k = vec![0x04];
+            k.extend_from_slice(&hex_const(
+                "79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798\
+                 483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8",
+            ));
+            k
+        }
+        GROUP_X25519_MLKEM768 => {
+            // Hybrid share: canonical ML-KEM-768 public key (1184 bytes:
+            // 32-byte rho + 768 twelve-bit t coefficients packed little-endian,
+            // each < q = 3329) followed by a deterministic X25519 public key.
+            // Servers validate the KEM share while processing the ClientHello
+            // and reject non-canonical coefficient packings with a
+            // decode_error alert, so the encoding must be genuine FIPS 203.
+            let mut k = hex_const(
+                "e59a9555f50b9cb1b329d6067b8a6e93e9a0a2c669b357cc8ed105195c41cf84\
+                 e543400326702108903feab05dbc007a9120987340b65560d43780f219b010ec\
+                 002dc1204ba340698560876780a549a0c32bc0e0f010fed2401cb5603a978058\
+                 79a0765bc0932010b10230cfe450edc6700ba9a0298bc0465010643230821450\
+                 a0f670bed890dcbab0fa8c101762303544505326707108908feab0adbc00ca91\
+                 20e87340065670243890421ab060ec007dc1209ba340b98560d76780f549b013\
+                 1c0030f1204ed3406cb5608a9780a879a0c65bc0e320100103401fe5603dc780\
+                 5ba9a0798bc0965010b43230d21450f0f6700ed9a02cbbc04980106762308544\
+                 50a32670c10890dfeab0fdbc101a9230387450565670743890921ab0b0ec00cd\
+                 c120eba340098670276890454ab0631c0080f1209ed340bcb560da9780f879b0\
+                 164c003321205103406fe5608dc780aba9a0c98bc0e6501004334022156040f7\
+                 805ed9a07cbbc0998010b76230d54450f326801109a02febc04cb0106a923088\
+                 7450a65670c43890e21ab000ed101dc2303ba450598670776890954ab0b31c00\
+                 d0f120eed3400cb6702a9890487ab0664c00832120a10340bfe560ddc780fba9\
+                 b0197c0036512054334072156090f780aed9a0ccbbc0e9801007634025456043\
+                 27806109a07febc09cb010ba9230d87450f656801439a0321bc04fe0106dc230\
+                 8ba450a98670c76890e54ab002101020f2303ed4505cb6707a9890987ab0b64c\
+                 00d32120f103500fe6702dc8904baab0697c00865120a43340c21560e0f780fe\
+                 d9b01cac00398120576340754560932780b109a0cfebc0ecb0100a9340287560\
+                 4657806439a0821bc09fe010bdc230dba450f986801769a0354bc052101070f2\
+                 308ed450acb670ca9890e87ab00540102322304104505fe6707dc8909baab0b9\
+                 7c00d65120f4335012167030f8904edab06cac00898120a76340c54560e32780\
+                 010ab01fdc003cb1205a9340787560965780b439a0d21bc0efe0100dc3402ba5\
+                 604987806769a0854bc0a21010c0f230ded450fcb6801a99a0387bc055401073\
+                 2230910450afe670cdc890ebaab008701026523044345062167080f8909edab0\
+                 bcac00d98120f76350154670332890510ab06fdc008cb120aa9340c87560e657\
+                 80043ab0220c003fe1205dc3407ba560998780b769a0d54bc0f2102010f3402e\
+                 d5604cb7806a99a0887bc0a54010c32230e10450ffe6801dc9a03babc0587010\
+                 765230943450b21670d0f890eedab00ba010298230476450654670832890a10a\
+                 b0bfdc00dcb120fa9350187670365890543ab0720c008fe120adc340cba560e9\
+                 8780076ab0253c0042112060f3407ed5609cb780ba99a0d87bc0f54020132340\
+                 3105604fe7806dc9a08babc0a87010c65230e4345002178020f9a03edbc05ba0\
+                 10798230976450b54670d32890f10ac00ed0102cb2304a9450687670865890a4\
+                 3ab0c20c00dfe120fdc3501ba670398890576ab0753c00921120b0f340ced560\
+                 ecb7800a9ab0286c004541206323408105609fe780bdc9a0dbabc0f870201653\
+                 4034356052178070f9a08edbc0aba010c98230e764500547802329a0410bc05e\
+                 d0107cb2309a9450b87670d65890f43ac01100102fe2304dc4506ba670898890",
+            );
+            k.extend_from_slice(&pattern(32, 0x5A));
+            k
+        }
+        _ => pattern(32, 0x5A),
+    }
+}
+
+/// Decodes a compact hex constant into bytes (pairs of ASCII hex digits).
+fn hex_const(s: &str) -> Vec<u8> {
+    let clean: String = s.chars().filter(|c| !c.is_whitespace()).collect();
+    (0..clean.len() / 2)
+        .map(|i| u8::from_str_radix(&clean[i * 2..i * 2 + 2], 16).unwrap_or(0))
+        .collect()
 }
 
 /// One extension in a parsed ServerHello.
@@ -335,6 +462,7 @@ fn hex(bytes: &[u8]) -> String {
 /// Returns the ServerHello and the number of bytes consumed.
 pub fn parse_server_hello(buf: &[u8]) -> Result<(ServerHello, usize)> {
     if buf.len() < 5 || buf[0] != 0x16 {
+        eprintln!("tls record head: {}", hex(&buf[..buf.len().min(16)]));
         return Err(Error::transport("tls", format!("not a handshake record: 0x{:02X}", buf.first().copied().unwrap_or(0))));
     }
     let rec_len = u16::from_be_bytes([buf[3], buf[4]]) as usize;

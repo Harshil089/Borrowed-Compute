@@ -212,15 +212,20 @@ impl Store {
         let baseline = serde_json::to_string(&baseline).map_err(|e| Error::data("finding", e.to_string()))?;
         let control: Vec<String> = finding.control.iter().map(Hash::as_str).map(str::to_string).collect();
         let control = serde_json::to_string(&control).map_err(|e| Error::data("finding", e.to_string()))?;
+        let composed_of = serde_json::to_string(&finding.composed_of).map_err(|e| Error::data("finding", e.to_string()))?;
+        let notes = serde_json::to_string(&finding.notes).map_err(|e| Error::data("finding", e.to_string()))?;
         let created_at = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or_default().to_string();
-        sqlx::query("INSERT INTO findings (id, category, asset_fp, confirmations, baseline, control, created_at) \
-                     VALUES ($1, $2, $3, $4, $5, $6, $7)")
+        sqlx::query("INSERT INTO findings (id, category, asset_fp, confirmations, baseline, control, rung, composed_of_json, notes_json, created_at) \
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)")
             .bind(&finding.id)
             .bind(&finding.category)
             .bind(&finding.asset_fingerprint)
             .bind(&confirmations)
             .bind(&baseline)
             .bind(&control)
+            .bind(finding.rung.as_str())
+            .bind(&composed_of)
+            .bind(&notes)
             .bind(&created_at)
             .execute(&self.pool)
             .await
@@ -230,7 +235,7 @@ impl Store {
 
     /// Every stored finding, oldest first.
     pub async fn findings(&self) -> Result<Vec<Finding>> {
-        let rows = sqlx::query("SELECT id, category, asset_fp, confirmations, baseline, control \
+        let rows = sqlx::query("SELECT id, category, asset_fp, confirmations, baseline, control, rung, composed_of_json, notes_json \
                                 FROM findings ORDER BY created_at")
             .fetch_all(&self.pool)
             .await
@@ -243,7 +248,10 @@ impl Store {
             let control: Vec<String> = serde_json::from_str(&get("control")?).map_err(|e| Error::data("finding row", e.to_string()))?;
             let baseline = baseline.iter().map(|h| Hash::new(h.clone())).collect::<Result<Vec<_>>>()?;
             let control = control.iter().map(|h| Hash::new(h.clone())).collect::<Result<Vec<_>>>()?;
-            out.push(Finding { id: get("id")?, category: get("category")?, asset_fingerprint: get("asset_fp")?, confirmations, baseline, control });
+            let rung: crate::ladder::Rung = get("rung")?.parse().map_err(|e: String| Error::data("finding row", e))?;
+            let composed_of: Vec<String> = serde_json::from_str(&get("composed_of_json")?).map_err(|e| Error::data("finding row", e.to_string()))?;
+            let notes: Vec<String> = serde_json::from_str(&get("notes_json")?).map_err(|e| Error::data("finding row", e.to_string()))?;
+            out.push(Finding { id: get("id")?, category: get("category")?, asset_fingerprint: get("asset_fp")?, confirmations, baseline, control, rung, composed_of, notes });
         }
         Ok(out)
     }
@@ -325,6 +333,8 @@ mod tests {
             }],
             baseline: vec![hash(2)],
             control: vec![hash(3)],
+            notes: vec!["example.com resolved out of scope (allowed)".into()],
+            ..Finding::default()
         };
         store.record_finding(&finding).await.unwrap();
         let all = store.findings().await.unwrap();
@@ -332,6 +342,9 @@ mod tests {
         assert_eq!(all[0].confirmations[0].probe, "error-echo");
         assert_eq!(all[0].baseline, vec![hash(2)]);
         assert_eq!(all[0].control, vec![hash(3)]);
+        assert_eq!(all[0].rung, crate::ladder::Rung::Confirm);
+        // PART 8: the out-of-scope notes travel with the row.
+        assert_eq!(all[0].notes, vec!["example.com resolved out of scope (allowed)".to_string()]);
     }
 
     #[tokio::test]
