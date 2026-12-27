@@ -22,6 +22,10 @@ pub mod exploit;
 pub mod finding;
 pub mod fingerprint;
 pub mod gate;
+#[cfg(feature = "harbor-tools")]
+pub mod harbor;
+#[cfg(feature = "harbor-post")]
+pub mod harbor_post;
 pub mod job;
 pub mod ladder;
 pub mod mode;

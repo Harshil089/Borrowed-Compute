@@ -1,0 +1,9 @@
+# ldapsearch — directory enumeration (§4.8, post-ex).
+id            = "ldapsearch"
+binary        = "ldapsearch"
+version_range = ">=2.4,<3"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["ad_enum"]
+arg_map = { target = ["-H", "{target}", "-b", "{base}", "-s", "{scope}"] }
+probe = ["{binary}", "-?"]

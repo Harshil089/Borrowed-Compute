@@ -251,7 +251,7 @@ impl Store {
             let rung: crate::ladder::Rung = get("rung")?.parse().map_err(|e: String| Error::data("finding row", e))?;
             let composed_of: Vec<String> = serde_json::from_str(&get("composed_of_json")?).map_err(|e| Error::data("finding row", e.to_string()))?;
             let notes: Vec<String> = serde_json::from_str(&get("notes_json")?).map_err(|e| Error::data("finding row", e.to_string()))?;
-            out.push(Finding { id: get("id")?, category: get("category")?, asset_fingerprint: get("asset_fp")?, confirmations, baseline, control, rung, composed_of, notes });
+            out.push(Finding { id: get("id")?, category: get("category")?, asset_fingerprint: get("asset_fp")?, confirmations, baseline, control, rung, composed_of, notes, primitive: None, derived_from: Vec::new() });
         }
         Ok(out)
     }

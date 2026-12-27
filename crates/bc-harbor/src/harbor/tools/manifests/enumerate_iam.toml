@@ -1,0 +1,9 @@
+# enumerate-iam — AWS IAM enumeration (§4.9).
+id            = "enumerate-iam"
+binary        = "enumerate-iam"
+version_range = ">=0.0.0"
+licence       = "GPL-3.0"
+output_format = "lines"
+caps          = ["cloud_enum"]
+arg_map = { target = ["-f", "{target}"] }
+probe = ["{binary}", "--version"]

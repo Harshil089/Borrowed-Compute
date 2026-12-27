@@ -1,0 +1,9 @@
+# aws — read-only verbs only, gated on PE0 (§4.9).
+id            = "aws"
+binary        = "aws"
+version_range = ">=2.0,<3"
+licence       = "Apache-2.0"
+output_format = "lines"
+caps          = ["cloud_enum"]
+arg_map = { verb = ["{verb}"] }
+probe = ["{binary}", "--version"]

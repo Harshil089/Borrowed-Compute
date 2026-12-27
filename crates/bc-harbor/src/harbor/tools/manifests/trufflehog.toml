@@ -1,0 +1,9 @@
+# trufflehog — filesystem and git secret scanning (§4.5).
+id            = "trufflehog"
+binary        = "trufflehog"
+version_range = ">=3.0,<4"
+licence       = "AGPL-3.0"
+output_format = "trufflehog"
+caps          = ["secret_scan"]
+arg_map = { target = ["filesystem", "{target}"], json = ["--json"] }
+probe = ["{binary}", "--version"]

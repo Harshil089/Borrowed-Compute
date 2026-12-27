@@ -41,6 +41,10 @@ pub enum EvidenceKind {
     Poc,
     /// A packet capture.
     Pcap,
+    /// HARBOR POST — one command as the channel framed it, before the wire.
+    ExecSent,
+    /// HARBOR POST — one response as the primitive returned it, before redaction.
+    ExecReceived,
 }
 
 impl EvidenceKind {
@@ -61,6 +65,8 @@ impl EvidenceKind {
             Self::Diff => "diff",
             Self::Poc => "poc",
             Self::Pcap => "pcap",
+            Self::ExecSent => "exec_sent",
+            Self::ExecReceived => "exec_received",
         }
     }
 }
@@ -107,7 +113,32 @@ pub fn redact(text: &str) -> String {
     let out = jwt.replace_all(&out, "<redacted>").into_owned();
     // AWS access key ids anywhere: `AKIA...` becomes `<redacted>`.
     let akia = regex::Regex::new(r"\bAKIA[0-9A-Z]{16}\b").expect("static regex");
-    akia.replace_all(&out, "<redacted>").into_owned()
+    let out = akia.replace_all(&out, "<redacted>").into_owned();
+    // HARBOR POST additions: private-key blocks, cloud credentials, connection strings,
+    // session cookies and key-shaped assignments — every one replaced conservatively.
+    let pem = regex::Regex::new(r"-----BEGIN [A-Z ]*PRIVATE KEY----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----").expect("static regex");
+    let out = pem.replace_all(&out, "<redacted-private-key>").into_owned();
+    let gcp = regex::Regex::new(r"\bAIza[0-9A-Za-z_-]{35}\b").expect("static regex");
+    let out = gcp.replace_all(&out, "<redacted>").into_owned();
+    let sa = regex::Regex::new(r"\bya29\.[0-9A-Za-z_-]{16,}").expect("static regex");
+    let out = sa.replace_all(&out, "<redacted>").into_owned();
+    let conn = regex::Regex::new(r"(?i)\b(postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|redis(?:s)?|amqp(?:s)?)://([^:/\s]+):([^@\s]+)@").expect("static regex");
+    let out = conn.replace_all(&out, "$1://$2:<redacted>@").into_owned();
+    let cookie = regex::Regex::new(r"(?i)\bcookie\s*[:=]\s*([^\r\n]+)").expect("static regex");
+    // A header line the header branch already redacted (`Cookie: <redacted:len=14>`)
+    // is left untouched; a raw cookie value is replaced conservatively.
+    let out = cookie
+        .replace_all(&out, |caps: &regex::Captures| {
+            let value = caps.get(1).map_or("", |m| m.as_str()).trim_start();
+            if value.starts_with("<redacted") {
+                caps[0].to_string()
+            } else {
+                "cookie: <redacted>".to_string()
+            }
+        })
+        .into_owned();
+    let kv = regex::Regex::new(r#"(?i)\b(secret|password|passwd|token|api[_-]?key)([\"']?\s*[:=]\s*)([^\s\"',;]{8,})"#).expect("static regex");
+    kv.replace_all(&out, "$1$2<redacted>").into_owned()
 }
 
 /// The content-addressed store rooted at `root`.

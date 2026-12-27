@@ -1,0 +1,9 @@
+# kiterunner — API route wordlists, only where OpenAPI is suspected (§4.2).
+id            = "kiterunner"
+binary        = "kr"
+version_range = ">=0.0.0"
+licence       = "Apache-2.0"
+output_format = "lines"
+caps          = ["content_discover"]
+arg_map = { target = ["scan", "routes", "{target}"], context = ["-A", "{context}"] }
+probe = ["{binary}", "version"]

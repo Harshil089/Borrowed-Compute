@@ -12,6 +12,7 @@ members = [
     "crates/bc-secrets",
     "apps/bc-desktop",
     "crates/bc-harbor",
+    "crates/bc-harbor-sys",
     "crates/harbor-oob",
 ]
 

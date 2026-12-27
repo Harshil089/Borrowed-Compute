@@ -1,0 +1,11 @@
+# httpx — HTTP probing: status, title, tech, TLS (§4.1). Primary Asset source.
+id            = "httpx"
+binary        = "httpx"
+version_range = ">=1.3,<2"
+licence       = "MIT"
+output_format = "httpx"
+caps          = ["http_probe"]
+arg_map = { target = ["-u", "{target}"], json = ["-json"], title = ["-title"], tech = ["-tech"], follow = ["-follow-redirects"] }
+rate_flag = ["-rate", "{rate}"]
+concurrency_flag = ["-tc", "{concurrency}"]
+probe = ["{binary}", "-version"]

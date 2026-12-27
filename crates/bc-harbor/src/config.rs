@@ -26,6 +26,12 @@ pub struct Config {
     /// Explicit out-of-scope opt-in (PART 8): logged and noted, never silent.
     #[serde(default)]
     pub allow_out_of_scope: bool,
+    /// The registered tool set (HARBOR TOOLS): recorded at activation, never read
+    /// from the file — registration belongs to the run, not the config. `None` when
+    /// the feature is off or activation has not recorded it yet.
+    #[cfg(feature = "harbor-tools")]
+    #[serde(skip)]
+    pub tools: Option<crate::harbor::tools::Registered>,
     /// Requests per second per host; default 5.
     #[serde(default = "default_rps")]
     pub rps: u32,
@@ -146,5 +152,24 @@ requests_per_run = 250000
             let cfg = Config::load(&root).unwrap();
             cfg.validate().unwrap();
         }
+    }
+
+    /// The `tools` field rides the config from activation, never the file: parsing
+    /// leaves it `None`, a `tools` key in the file is ignored rather than an error,
+    /// and the run records the summary afterwards (HARBOR TOOLS).
+    #[cfg(feature = "harbor-tools")]
+    #[test]
+    fn tools_rides_the_config_not_the_file() {
+        let mut cfg = Config::parse(EXAMPLE).unwrap();
+        assert!(cfg.tools.is_none(), "parsing never reads the tools field");
+        let with_key = Config::parse("scope = \"s.toml\"\nevidence = \"ev\"\ntools = { tools = [\"nuclei\"], bwrap = true }\n").unwrap();
+        assert!(with_key.tools.is_none(), "a tools key in the file is ignored, not an error");
+        cfg.tools = Some(crate::harbor::tools::Registered {
+            capabilities: crate::harbor::tools::Capabilities::new(),
+            absent: std::collections::BTreeMap::new(),
+            tools: vec!["nuclei".to_string()],
+            bwrap: false,
+        });
+        assert_eq!(cfg.tools.as_ref().map(|t| t.tools.len()), Some(1), "the run records its summary");
     }
 }

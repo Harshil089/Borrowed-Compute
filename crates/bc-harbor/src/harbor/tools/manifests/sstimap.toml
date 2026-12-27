@@ -1,0 +1,9 @@
+# sstimap — server-side template injection (§4.4, template_scan-adjacent).
+id            = "sstimap"
+binary        = "sstimap"
+version_range = ">=0.0.0"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["template_scan"]
+arg_map = { target = ["{target}"] }
+probe = ["{binary}", "--version"]

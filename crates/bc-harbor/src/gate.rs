@@ -32,6 +32,12 @@ pub struct HarborMode {
     policy: Policy,
     cas: Arc<Cas>,
     halted: PathBuf,
+    /// The registered tool set (HARBOR TOOLS). Registered on its own thread at
+    /// activation: probing spawns 33 children and activation must not pay for them
+    /// serially. A failed registration degrades to an empty registry — never breaks
+    /// activation.
+    #[cfg(feature = "harbor-tools")]
+    tools: crate::harbor::tools::Registry,
 }
 
 impl HarborMode {
@@ -52,6 +58,11 @@ impl HarborMode {
         let cas = Cas::open(evidence_root)?;
         let mut policy = Policy::default_policy();
         policy.configure(ceiling, scope.read_only.clone());
+        #[cfg(feature = "harbor-tools")]
+        // Registration on a spawned thread: `register_default` owns a runtime and
+        // blocks on it, so it cannot run inline here. A panicked thread (it does
+        // not panic, but the join is fallible) degrades to an empty registry.
+        let tools = std::thread::spawn(crate::harbor::tools::register_default).join().unwrap_or_else(|_| crate::harbor::tools::Registry::empty());
         Ok(Self {
             scope_path: scope_path.to_path_buf(),
             evidence_root: evidence_root.to_path_buf(),
@@ -59,6 +70,8 @@ impl HarborMode {
             policy,
             cas: Arc::new(cas),
             halted: evidence_root.join("HALTED"),
+            #[cfg(feature = "harbor-tools")]
+            tools,
         })
     }
 
@@ -85,6 +98,13 @@ impl HarborMode {
     /// The CAS rooted at the evidence root.
     pub fn cas(&self) -> &Arc<Cas> {
         &self.cas
+    }
+
+    /// The registered tool set (HARBOR TOOLS): the resolved capabilities, the typed
+    /// absence list and the adapters in catalog order.
+    #[cfg(feature = "harbor-tools")]
+    pub fn tools(&self) -> &crate::harbor::tools::Registry {
+        &self.tools
     }
 
     /// The HALTED file's path, under the evidence root.

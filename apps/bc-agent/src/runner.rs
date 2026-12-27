@@ -225,7 +225,11 @@ pub async fn job_path() -> Option<std::ffi::OsString> {
 #[cfg(unix)]
 async fn login_shell_path() -> Option<std::ffi::OsString> {
     const MARK: &str = "__BC_PATH__";
-    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/zsh".into());
+    // The user's shell when set and present; otherwise the first system shell that
+    // exists, so an environment without zsh (a container, typically) still resolves
+    // a login shell instead of failing the spawn.
+    let candidates: Vec<String> = [std::env::var("SHELL").ok(), Some("/bin/zsh".into()), Some("/bin/bash".into()), Some("/bin/sh".into())].into_iter().flatten().collect();
+    let shell = candidates.iter().find(|p| std::path::Path::new(p).is_file())?;
     // Interactive and login, so both .zprofile and .zshrc (where nvm and the like live)
     // have run. The marks separate PATH from anything those files print.
     let mut cmd = tokio::process::Command::new(shell);

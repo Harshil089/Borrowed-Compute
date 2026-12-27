@@ -1,0 +1,35 @@
+#!/bin/sh
+# Fixture bwrap for hosts without a namespace-capable kernel (containers under a
+# seccomp profile, no CAP_SYS_ADMIN): it unwraps a `wrap_argv`-shaped argv and
+# execs the inner command, so the harness's wrapped branch — availability probe,
+# argv wrap, spawn, `sandboxed` flag, output parsing — runs exactly as it would
+# against the real binary. Only the kernel's namespace creation is stubbed.
+#
+# Wrapped shape (see sandbox.rs `wrap_argv`):
+#   bwrap --ro-bind / / --bind S S --dev /dev --proc /proc --die-with-parent CMD...
+# and the availability probe's shorter shape:
+#   bwrap --ro-bind / / --dev /dev --proc /proc CMD
+#
+# Run the suite with this directory first on PATH:
+#   PATH="$PWD/crates/bc-harbor/tests/bin:$PATH" cargo test -p bc-harbor --features harbor-tools
+while [ $# -gt 0 ]; do
+    case "$1" in
+        # Boolean bwrap flags: no value follows.
+        --die-with-parent | --disable-pdeathsig | --unshare-user | --unshare-user-try | --unshare-pid | --unshare-net | --unshare-uts | --unshare-ipc | --unshare-cgroup | --unshare-cgroup-try)
+            shift
+            ;;
+        # Source-and-destination flags: --ro-bind SRC DST, --bind SRC DST, --setenv NAME VALUE.
+        --ro-bind | --bind | --dev-bind | --ro-bind-dev | --bind-dev | --bind-ro | --setenv | --chdir | --cap | --info)
+            shift 3
+            ;;
+        # Single-value flags: --dev DEST, --proc DEST, --tmpfs DEST, --dir DEST.
+        --dev | --proc | --tmpfs | --dir | --file | --args)
+            shift 2
+            ;;
+        # First non-flag: the inner argv begins.
+        *)
+            break
+            ;;
+    esac
+done
+exec "$@"

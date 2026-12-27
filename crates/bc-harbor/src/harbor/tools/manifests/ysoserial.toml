@@ -1,0 +1,10 @@
+# ysoserial — gadget generator, not a scanner: the adapter emits a payload path
+# for the parent job (§4.7).
+id            = "ysoserial"
+binary        = "ysoserial"
+version_range = ">=0.0.0"
+licence       = "BSD-2-Clause"
+output_format = "lines"
+caps          = ["deser_gadget"]
+arg_map = { gadget = ["{gadget}"] }
+probe = ["{binary}", "--version"]

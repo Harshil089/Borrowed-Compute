@@ -246,10 +246,12 @@ impl Drop for EndGuard {
     }
 }
 
-/// TCP ports that any process in group `pgid` listens on, from `lsof`.
+/// TCP ports that any process in group `pgid` listens on. From `lsof`, which
+/// std resolves through PATH: `/usr/sbin/lsof` on macOS, `/usr/bin/lsof` on
+/// Linux, where the hard-coded macOS path would not exist.
 #[cfg(not(windows))]
 pub(crate) fn listening_ports(pgid: u32) -> Vec<u16> {
-    let out = std::process::Command::new("/usr/sbin/lsof")
+    let out = std::process::Command::new("lsof")
         .args(["-nP", "-a", "-g", &pgid.to_string(), "-iTCP", "-sTCP:LISTEN", "-Fn"])
         .output();
     let Ok(out) = out else { return Vec::new() };

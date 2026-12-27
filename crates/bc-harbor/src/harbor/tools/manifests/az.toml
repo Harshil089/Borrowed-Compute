@@ -1,0 +1,9 @@
+# az — read-only verbs only, gated on PE0 (§4.9).
+id            = "az"
+binary        = "az"
+version_range = ">=2.0,<3"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["cloud_enum"]
+arg_map = { verb = ["{verb}"] }
+probe = ["{binary}", "version"]

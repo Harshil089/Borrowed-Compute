@@ -1,0 +1,9 @@
+# impacket GetNPUsers — Kerberos pre-auth AS-REP roasting (§4.8, post-ex).
+id            = "GetNPUsers"
+binary        = "GetNPUsers.py"
+version_range = ">=0.0.0"
+licence       = "GPL-3.0"
+output_format = "lines"
+caps          = ["ad_enum"]
+arg_map = { target = ["-request", "-no-bruteforce", "-users", "{users}", "{target}"] }
+probe = ["{binary}", "--version"]

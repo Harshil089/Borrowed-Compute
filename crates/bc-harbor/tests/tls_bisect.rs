@@ -227,7 +227,7 @@ fn build_hybrid_raw(host: &str, group: u16, len: usize) -> Vec<u8> {
     body.push(0x00); // session id
     body.extend_from_slice(&[0x00, 0x06, 0x13, 0x01, 0x13, 0x02, 0x13, 0x03]);
     body.extend_from_slice(&[0x01, 0x00]); // compression
-    let ext_len: usize = exts.iter().map(|(t, p)| 4 + p.len()).sum();
+    let ext_len: usize = exts.iter().map(|(_t, p)| 4 + p.len()).sum();
     body.extend_from_slice(&(ext_len as u16).to_be_bytes());
     for (t, p) in &exts {
         body.extend_from_slice(&t.to_be_bytes());

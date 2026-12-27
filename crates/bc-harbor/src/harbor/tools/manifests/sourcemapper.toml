@@ -1,0 +1,9 @@
+# sourcemapper — source-map recovery (§4.5).
+id            = "sourcemapper"
+binary        = "sourcemapper"
+version_range = ">=0.0.0"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["js_extract"]
+arg_map = { target = ["{target}"] }
+probe = ["{binary}", "--version"]

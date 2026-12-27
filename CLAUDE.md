@@ -39,6 +39,8 @@ Throwaway local Postgres (Homebrew): `initdb -D <dir> -U bc --auth=trust`, then 
 
 Desktop app: `cargo run -p bc-desktop` for development (the UI is static files in `ui/`, no bundler). Bundles: `npx @tauri-apps/cli@2.12.4 build` inside the app's folder (`--debug --bundles app` for a quick macOS `.app`). The UI is embedded at compile time, so rebuild after editing `ui/`. For a `.dmg`, run with `CI=true` so the bundler skips its Finder AppleScript styling, which times out without automation permission. Release builds rely on `[profile.release.build-override] strip = false` in `Cargo.toml`; without it, macOS 27 fails every release build with "mis-aligned LINKEDIT string pool".
 
+Verification scripts (no sudo; everything third-party lives under the workdir): `scripts/bwrap-vm-check.sh [workdir]` builds the bc-harbor test binary, downloads the QEMU + bubblewrap + kernel closure, boots a TCG micro-VM and runs the `harbor_tools` suite with real bwrap kernel namespaces (`== VM check OK ==`). `scripts/desktop-run-check.sh [workdir]` builds bc-desktop against a downloaded sysroot and smoke-runs it headless under Xvfb through an LD_PRELOAD exec shim, asserting the window maps and WebKitWebProcess stays alive (`== desktop check OK ==`).
+
 Run the cloud on its own: `BC_DATABASE_URL=postgres://… or sqlite://<file>?mode=rwc BC_GITHUB_CLIENT_ID=... cargo run -p bc-cloud` (listens on `127.0.0.1:8080`). Normally the Mac app hosts it. A device's cloud address is `BC_CLOUD_URL`, else the `cloud-url` file in its home folder (set by the apps or `bc cloud <address>`), else `http://127.0.0.1:8080`. `BC_HOME` relocates keys, sessions, the cloud address and the Mac app's `cloud/cloud.db`.
 
 ## Releases and updates

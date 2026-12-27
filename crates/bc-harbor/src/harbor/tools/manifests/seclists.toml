@@ -1,0 +1,11 @@
+# seclists — wordlist set resolved by path, versioned by git ref (§4.10). A
+# missing set is Absent on every dependent capability; the probe argv is `test -d`
+# on the resolved path, recorded in the manifest.
+id            = "seclists"
+binary        = "seclists"
+version_range = ">=0.0.0"
+licence       = "Unlicense"
+output_format = "wordlist"
+caps          = []
+arg_map = { wordlist = ["{path}"] }
+probe = ["test", "-d", "{path}"]

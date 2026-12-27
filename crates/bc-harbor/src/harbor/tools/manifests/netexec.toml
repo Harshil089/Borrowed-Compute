@@ -1,0 +1,9 @@
+# netexec — SMB enumeration (§4.8, post-ex).
+id            = "netexec"
+binary        = "netexec"
+version_range = ">=1.0,<2"
+licence       = "BSD-3-Clause"
+output_format = "lines"
+caps          = ["smb_enum"]
+arg_map = { target = ["smb", "{target}"] }
+probe = ["{binary}", "--version"]

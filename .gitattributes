@@ -2,3 +2,5 @@
 crates/bc-infer/src/gpu/cuda.cu text eol=lf
 crates/bc-infer/src/gpu/kernels.h text eol=lf
 crates/bc-infer/src/gpu/kernels.ptx text eol=lf
+# The fixture bwrap is executed on unix hosts; a CR would break its shebang line.
+crates/bc-harbor/tests/bin/bwrap text eol=lf

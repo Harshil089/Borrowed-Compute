@@ -1,0 +1,9 @@
+# dnsx — bulk DNS resolution of candidate lists (§4.1).
+id            = "dnsx"
+binary        = "dnsx"
+version_range = ">=1.0,<2"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["dns_resolve"]
+arg_map = { target = ["-d", "{target}"], silent = ["-silent"] }
+probe = ["{binary}", "-version"]

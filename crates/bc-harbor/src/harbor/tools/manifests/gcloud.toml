@@ -1,0 +1,9 @@
+# gcloud — read-only verbs only, gated on PE0 (§4.9).
+id            = "gcloud"
+binary        = "gcloud"
+version_range = ">=4.0.0"
+licence       = "Apache-2.0"
+output_format = "lines"
+caps          = ["cloud_enum"]
+arg_map = { verb = ["{verb}"] }
+probe = ["{binary}", "version"]

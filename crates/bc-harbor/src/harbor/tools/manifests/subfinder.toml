@@ -1,0 +1,10 @@
+# subfinder — passive subdomain enumeration (§4.1). Wrap: maintained, materially
+# better than 200 lines, JSON/line output, stable flags.
+id            = "subfinder"
+binary        = "subfinder"
+version_range = ">=2.0,<3"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["subdomain_enum"]
+arg_map = { target = ["-d", "{target}"], all = ["-all"], silent = ["-silent"] }
+probe = ["{binary}", "-version"]

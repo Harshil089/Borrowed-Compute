@@ -116,7 +116,7 @@ async fn live_target() {
     req.headers.push(("user-agent".to_string(), "Mozilla/5.0 (probe)".to_string()));
     let r = t.round_trip(&req).await.expect("root, UA");
     eprintln!("B root-UA: {} {}", r.status, r.body.len());
-    let mut req2 = Request::new("GET", "/headers", "sankalp.manifestmantras.in");
+    let req2 = Request::new("GET", "/headers", "sankalp.manifestmantras.in");
     let r = t.round_trip(&req2).await.expect("/headers");
     eprintln!("C headers: {} {}", r.status, r.body.len());
 }

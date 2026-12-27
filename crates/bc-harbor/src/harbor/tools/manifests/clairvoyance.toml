@@ -1,0 +1,9 @@
+# clairvoyance — GraphQL schema recovery when introspection is off (§4.6).
+id            = "clairvoyance"
+binary        = "clairvoyance"
+version_range = ">=0.0.0"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["graphql_enum"]
+arg_map = { target = ["{target}"] }
+probe = ["{binary}", "--version"]

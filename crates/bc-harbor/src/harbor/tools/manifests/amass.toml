@@ -1,0 +1,9 @@
+# amass — passive-mode subdomain enumeration alternative (§4.1).
+id            = "amass"
+binary        = "amass"
+version_range = ">=3.0,<5"
+licence       = "Apache-2.0"
+output_format = "lines"
+caps          = ["subdomain_enum"]
+arg_map = { target = ["enum", "-d", "{target}", "-passive"] }
+probe = ["{binary}", "version"]

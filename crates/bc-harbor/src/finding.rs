@@ -79,6 +79,101 @@ pub struct Finding {
     /// `--allow-out-of-scope` lands here as an explicit, logged note rather than a drop.
     #[serde(default)]
     pub notes: Vec<String>,
+    /// The execution primitive (HARBOR POST PART 1), when the finding carries one.
+    /// `None` for a finding predating the mode.
+    #[serde(default)]
+    pub primitive: Option<Primitive>,
+    /// Finding evidence hashes this one derives from (HARBOR POST PART 9, chain of
+    /// custody): every record a post-exploitation session produced links back here.
+    #[serde(default)]
+    pub derived_from: Vec<Hash>,
+}
+
+/// An execution primitive a confirmed finding carries (HARBOR POST PART 1): the one
+/// thing the post-exploitation mode drives through its
+/// [`Channel`](crate::harbor_post::channel::Channel). Additive on the finding: `None`
+/// means the finding predates HARBOR POST and the mode refuses to activate from it
+/// (fail-closed).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum Primitive {
+    /// A server-side template injection: the primitive renders injected template text.
+    Ssti {
+        /// Where the template is evaluated, e.g. a URL path or a field name.
+        injection_point: String,
+        /// The dialect the template engine speaks (`bash`, `powershell`, …).
+        dialect: String,
+    },
+    /// A deserialization sink: the primitive evaluates a serialized object.
+    Deser {
+        /// Where the serialized object lands.
+        injection_point: String,
+        /// The dialect the sink evaluates in.
+        dialect: String,
+    },
+    /// A command injection: the primitive concatenates the injected string into a shell.
+    CmdInject {
+        /// Where the injected string lands.
+        injection_point: String,
+        /// The shell the injection runs in.
+        dialect: String,
+    },
+    /// An unrestricted upload: the primitive executes a file the mode wrote.
+    Upload {
+        /// The path the uploaded file executes from.
+        path: String,
+        /// The dialect the file speaks.
+        dialect: String,
+    },
+    /// An SSRF into an internal service that evaluates commands (metadata, a queue, a DB).
+    Ssrf {
+        /// The internal target the SSRF reaches.
+        target: String,
+        /// The service that evaluates the payload.
+        service: String,
+        /// The dialect the service speaks (`sh`, `python`, …).
+        dialect: String,
+    },
+    /// A file-write primitive: the mode writes a file, then executes it another way.
+    FileWrite {
+        /// The path the primitive writes to.
+        path: String,
+        /// The dialect the written file speaks.
+        dialect: String,
+    },
+    /// A bare eval primitive: the primitive evaluates the payload directly.
+    Eval {
+        /// The dialect the eval speaks.
+        dialect: String,
+    },
+}
+
+impl Primitive {
+    /// The kind name, for activation checks and the report.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::Ssti { .. } => "ssti",
+            Self::Deser { .. } => "deser",
+            Self::CmdInject { .. } => "cmd_inject",
+            Self::Upload { .. } => "upload",
+            Self::Ssrf { .. } => "ssrf",
+            Self::FileWrite { .. } => "file_write",
+            Self::Eval { .. } => "eval",
+        }
+    }
+
+    /// The dialect string the primitive declares.
+    pub fn dialect(&self) -> &str {
+        match self {
+            Self::Ssti { dialect, .. }
+            | Self::Deser { dialect, .. }
+            | Self::CmdInject { dialect, .. }
+            | Self::Upload { dialect, .. }
+            | Self::Ssrf { dialect, .. }
+            | Self::FileWrite { dialect, .. }
+            | Self::Eval { dialect } => dialect,
+        }
+    }
 }
 
 fn default_rung() -> Rung {
@@ -88,7 +183,7 @@ fn default_rung() -> Rung {
 impl Default for Finding {
     /// An empty finding at the confirm rung; the id is filled by [`Finding::new`].
     fn default() -> Self {
-        Self { id: String::new(), category: String::new(), asset_fingerprint: String::new(), confirmations: Vec::new(), baseline: Vec::new(), control: Vec::new(), rung: Rung::Confirm, composed_of: Vec::new(), notes: Vec::new() }
+        Self { id: String::new(), category: String::new(), asset_fingerprint: String::new(), confirmations: Vec::new(), baseline: Vec::new(), control: Vec::new(), rung: Rung::Confirm, composed_of: Vec::new(), notes: Vec::new(), primitive: None, derived_from: Vec::new() }
     }
 }
 
@@ -111,9 +206,25 @@ impl Finding {
             rung: Rung::Confirm,
             composed_of: Vec::new(),
             notes: Vec::new(),
+            primitive: None,
+            derived_from: Vec::new(),
         };
         f.validate()?;
         Ok(f)
+    }
+
+    /// Attaches an execution primitive (HARBOR POST PART 1), consuming self.
+    #[must_use]
+    pub fn with_primitive(mut self, primitive: Primitive) -> Self {
+        self.primitive = Some(primitive);
+        self
+    }
+
+    /// Records a derivation link (HARBOR POST PART 9), consuming self.
+    #[must_use]
+    pub fn with_derived_from(mut self, derived_from: Vec<Hash>) -> Self {
+        self.derived_from = derived_from;
+        self
     }
 
     /// The distinct families represented.

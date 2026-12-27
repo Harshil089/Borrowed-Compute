@@ -13,6 +13,8 @@ pub mod check;
 pub mod eval;
 pub mod facts;
 pub mod format;
+#[cfg(feature = "harbor-tools")]
+pub mod harbor;
 pub mod http;
 pub mod log;
 pub mod loops;
