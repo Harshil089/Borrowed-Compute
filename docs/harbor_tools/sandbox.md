@@ -21,7 +21,8 @@ silently assumed.
      the child;
    - **rlimits** via `bc_harbor_sys::apply_rlimits`: `RLIMIT_FSIZE` capped at
      64 MiB (a runaway writer cannot fill the disk) and `RLIMIT_NOFILE` capped at
-     1024.
+     1024. POSIX only: Windows inherits no rlimits, so the run there is bounded
+     by the reader caps and the deadline instead.
 3. **Egress (`apply_egress`)** — when nftables is available, an ephemeral rule
    file (`harbor-egress-<ulid>.nft`) restricts what the child may dial and is
    torn down with the run. Without nftables, egress is unrestricted and the run
@@ -36,6 +37,10 @@ deliberately stepped:
 1. `SIGTERM` to the child;
 2. two seconds to exit;
 3. `SIGKILL` if it ignores the term.
+
+On Windows there are no signals: step 1 is a no-op (`bc_harbor_sys::sigterm`)
+and the caller's Windows `terminate` variant kills the child directly
+(`start_kill`, TerminateProcess) — no grace window.
 
 Either way the output read **before** the kill is still parsed and ingested: a
 killed run contributes its partial `Observation`s rather than discarding an hour

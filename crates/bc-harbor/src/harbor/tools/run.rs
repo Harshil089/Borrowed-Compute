@@ -229,7 +229,9 @@ pub async fn run_with(manifest: &Manifest, binary: &str, job: &Job, sink: &mut d
 }
 
 /// Kills the child: SIGTERM, [`KILL_GRACE`] of grace, then SIGKILL. The readers
-/// drain the pipes afterwards, so partial output survives.
+/// drain the pipes afterwards, so partial output survives. On Windows there are
+/// no signals: the `not(unix)` variant below kills immediately
+/// (`start_kill`, TerminateProcess), with no grace window.
 async fn terminate(child: &mut tokio::process::Child) {
     #[cfg(unix)]
     if let Some(pid) = child.id() {
