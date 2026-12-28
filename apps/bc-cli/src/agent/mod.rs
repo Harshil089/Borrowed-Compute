@@ -476,6 +476,7 @@ impl Agent {
         // so a model that would not call web_search still answers from real results.
         // Likewise a reminder asked for with a time: set, whatever the model would do.
         let has_web = self.tools.specs().iter().any(|t| t.name == "web_search");
+        let has_harbor = self.tools.specs().iter().any(|t| t.name == "harbor");
         // What the model said and the person asked before this message, for "yes, do it".
         let before: Vec<&Message> = chat.conv.messages.iter().rev().skip(1).collect();
         let last_answer = before.iter().find(|m| m.role == "assistant").map(|m| format::parse(&m.content).text).unwrap_or_default();
@@ -508,6 +509,12 @@ impl Agent {
         } else if !facts.is_empty() {
             self.harness_calls(chat, &turns, &mut made, facts, Some(&|_| recitation(text)), settings).await;
             Some(Route::Fact)
+        } else if has_harbor && route::exploit_startpoint(text) && route::domain_in(text).is_some() {
+            // Exploit work naming a target: the harness's own checks go to the model
+            // first, so it plans from what the harness has rather than describing one;
+            // it may still probe a check or search the web after this.
+            self.harness_calls(chat, &turns, &mut made, vec![format::Call { name: "harbor".into(), arguments: serde_json::json!({ "action": "categories" }) }], Some(&|_| recitation(text)), settings).await;
+            Some(Route::Harbor)
         } else if has_web && (route::web_query(text).is_some() || route::domain_in(text).is_some() || follow_up || search_asked || (settings.mode == Mode::Auto && route::asks_who(text))) {
             Some(Route::Web)
         } else if route::refers_to_past(text) {
@@ -1637,6 +1644,18 @@ mod tests {
         r.agent.turn(&mut chat, "what's the time in england and what is 15% of 240", Settings::default(), Arc::default()).await.unwrap();
         let tools: Vec<&str> = chat.conv.messages.iter().filter(|m| m.role == "tool").filter_map(|m| m.name.as_deref()).collect();
         assert_eq!(tools, ["clock", "calculate"]);
+    }
+
+    #[cfg(feature = "harbor-tools")]
+    #[tokio::test]
+    async fn an_exploit_work_message_naming_a_target_reaches_the_harbor_harness() {
+        let r = agent(&["ok"], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        r.agent.turn(&mut chat, "plan an attack on example.com using harbour harness", Settings::default(), Arc::default()).await.unwrap();
+        let tools: Vec<&str> = chat.conv.messages.iter().filter(|m| m.role == "tool").filter_map(|m| m.name.as_deref()).collect();
+        assert_eq!(tools, ["harbor"], "the harness's checks reach the model before it answers");
+        let fed = r.brain.tk.decode(r.brain.fed.lock().unwrap().last().unwrap());
+        assert!(fed.contains("xss_reflected"), "{fed}");
     }
 
     #[tokio::test]

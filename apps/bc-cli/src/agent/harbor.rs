@@ -20,7 +20,7 @@ use super::format::ToolSpec;
 pub fn spec() -> ToolSpec {
     ToolSpec {
         name: "harbor".into(),
-        description: "The harbor harness: run authorized web-security checks against a target, or list the checks and the external tools it drives. Use it for any exploit, scan or probe question about a target.".into(),
+        description: "The harbor harness: run authorized web-security checks against a target, or list the checks and the external tools it drives. Use it for any exploit, attack, scan or probe question about a target.".into(),
         parameters: json!({
             "type": "object",
             "properties": {
