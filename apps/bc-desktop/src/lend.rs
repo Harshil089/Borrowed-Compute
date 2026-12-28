@@ -121,6 +121,11 @@ fn hosts_flag(home: &Path) -> PathBuf {
 
 impl LendState {
     pub fn new(home: &Path) -> Self {
+        // Nothing else makes it on a first launch: with the keychain on, the device key
+        // leaves no file behind, and the first sign-in then had nowhere to write.
+        if let Err(e) = std::fs::create_dir_all(home) {
+            log(format_args!("could not create {}: {e}", home.display()));
+        }
         let root = home.parent().unwrap_or(home);
         let lending = match std::fs::read_to_string(lending_flag(home)) {
             Ok(text) => text.trim() == "on",
@@ -651,6 +656,15 @@ fn job_file_text(job: &JobRecord, output: &JobOutput) -> String {
 mod tests {
     use super::*;
     use bc_proto::wire::JobUsage;
+
+    #[test]
+    fn first_launch_creates_the_home_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path().join("BorrowedCompute").join("agent");
+        LendState::new(&home);
+        // The first thing a new user's sign-in does.
+        std::fs::write(hosts_flag(&home), "yes\n").unwrap();
+    }
 
     #[test]
     fn cpu_sample_reads_every_core_as_a_fraction() {
