@@ -134,6 +134,20 @@ async fn duplicate_id_fails_registration() {
     assert!(err.to_string().contains("duplicate"), "unexpected error: {err}");
 }
 
+/// The duplicate-id check is presence-independent: a duplicated id fails even when
+/// the first copy probes absent. This is the Windows fixture case — the `#!`-shebang
+/// fakes cannot be launched by CreateProcess (os error 193), so the probe fails on
+/// every host, yet the hand-built duplicate must still fail registration.
+#[tokio::test]
+async fn duplicate_id_fails_even_when_absent() {
+    let dir = tempfile::tempdir().unwrap();
+    let missing = dir.path().join("definitely-not-here");
+    let m1 = manifest(&missing.display().to_string(), "same", ">=1.0");
+    let m2 = manifest(&missing.display().to_string(), "same", ">=1.0");
+    let err = register(&RegisterOptions { allow_unpinned: false, manifests: Some(vec![m1, m2]) }).await.unwrap_err();
+    assert!(err.to_string().contains("duplicate"), "unexpected error: {err}");
+}
+
 /// 3. A version outside the manifest's range is a typed absence, never an error.
 #[cfg(unix)]
 #[tokio::test]

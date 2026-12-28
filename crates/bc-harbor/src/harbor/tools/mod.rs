@@ -22,6 +22,7 @@ mod run;
 mod sandbox;
 
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -407,16 +408,20 @@ pub struct RegisterOptions {
 
 /// `Tools::register()`: probes every manifest once and yields the [`Registry`].
 /// Deterministic: adapters keep catalog order regardless of probe outcome, and the
-/// duplicate-id check makes a hand-built set fail instead of shadowing.
+/// duplicate-id check makes a hand-built set fail instead of shadowing — presence-
+/// independent, so a duplicated id fails even when the first copy probes absent
+/// (Windows cannot execute the `#!`-shebang test fixtures, and presence alone
+/// must not gate the check).
 pub async fn register(opts: &RegisterOptions) -> crate::error::Result<Registry> {
     let manifests = opts.manifests.clone().unwrap_or_else(|| catalog().iter().map(|a| a.manifest().clone()).collect());
     let mut adapters: Vec<Arc<dyn ToolAdapter>> = Vec::new();
     let mut by_id: BTreeMap<String, usize> = BTreeMap::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut capabilities = Capabilities::new();
     let mut absent: BTreeMap<String, AbsentReason> = BTreeMap::new();
     for manifest in &manifests {
         let id = manifest.id.clone();
-        if by_id.contains_key(&id) {
+        if !seen.insert(id.clone()) {
             return Err(crate::error::Error::data("harbor-tools", format!("duplicate tool id {id}")));
         }
         let adapter: Arc<dyn ToolAdapter> = if manifest.transport.as_deref() == Some("mcp") {

@@ -695,6 +695,7 @@ mod tests {
 
     /// A job reads and writes its workspace but nothing outside it.
     #[cfg(target_os = "macos")]
+    #[cfg(unix)]
     #[tokio::test]
     async fn sandbox_confines_jobs_to_their_workspace() {
         let outside = tempfile::tempdir().unwrap();

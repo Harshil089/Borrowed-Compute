@@ -867,7 +867,6 @@ mod tests {
         let bare = Tools::new(None, Memory::at(dir.path()), "c".into(), None, Vec::new()).unwrap();
         let specs = bare.specs();
         let names: Vec<&str> = specs.iter().map(|s| s.name.as_str()).collect();
-        let mut names = names;
         let mut expected: Vec<&str> = ["read_artifact", "clock", "calculate", "web_search", "fetch_url", "recall", "remind", "remember", "task"].to_vec();
         #[cfg(feature = "harbor-tools")]
         expected.splice(6..6, ["harbor"]); // After recall; the feature adds one spec.
