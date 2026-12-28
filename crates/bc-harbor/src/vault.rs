@@ -124,6 +124,7 @@ mod tests {
     #[test]
     fn the_key_file_is_reused_and_private() {
         let dir = tempfile::tempdir().unwrap();
+        #[cfg(unix)]
         let key_path = dir.path().join("vault.key");
         {
             let vault = Vault::open(dir.path()).unwrap();

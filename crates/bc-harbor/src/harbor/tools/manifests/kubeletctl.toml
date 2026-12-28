@@ -1,0 +1,9 @@
+# kubeletctl — kubelet enumeration (§4.9).
+id            = "kubeletctl"
+binary        = "kubeletctl"
+version_range = ">=1.0.0"
+licence       = "Apache-2.0"
+output_format = "lines"
+caps          = ["k8s_enum"]
+arg_map = { verb = ["scan", "-s", "{target}"] }
+probe = ["{binary}", "--version"]

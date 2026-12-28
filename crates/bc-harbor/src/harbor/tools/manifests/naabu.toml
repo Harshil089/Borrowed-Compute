@@ -1,0 +1,9 @@
+# naabu — top-100 ports by default, full with --full-ports (§4.1).
+id            = "naabu"
+binary        = "naabu"
+version_range = ">=2.0,<3"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["port_scan"]
+arg_map = { target = ["-host", "{target}"], top100 = ["-top-ports", "100"], silent = ["-silent"] }
+probe = ["{binary}", "-version"]

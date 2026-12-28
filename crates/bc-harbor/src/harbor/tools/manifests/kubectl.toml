@@ -1,0 +1,9 @@
+# kubectl — cluster enumeration (§4.9).
+id            = "kubectl"
+binary        = "kubectl"
+version_range = ">=1.20.0"
+licence       = "Apache-2.0"
+output_format = "lines"
+caps          = ["k8s_enum"]
+arg_map = { verb = ["get", "{verb}"] }
+probe = ["{binary}", "version", "--client"]

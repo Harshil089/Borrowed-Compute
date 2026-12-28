@@ -1,0 +1,9 @@
+# certipy — AD CS enumeration and abuse (§4.8, post-ex).
+id            = "certipy"
+binary        = "certipy-ad"
+version_range = ">=0.0.0"
+licence       = "BSD-3-Clause"
+output_format = "lines"
+caps          = ["ad_enum"]
+arg_map = { target = ["certipy", "find", "-u", "{user}", "-p", "{pass}", "{dc}"] }
+probe = ["{binary}", "version"]

@@ -1,0 +1,9 @@
+# commix — command injection probing (§4.4, sqli_probe-adjacent).
+id            = "commix"
+binary        = "commix"
+version_range = ">=3.0,<4"
+licence       = "GPL-3.0"
+output_format = "lines"
+caps          = ["sqli_probe"]
+arg_map = { target = ["--url", "{target}"], batch = ["--batch"] }
+probe = ["{binary}", "--version"]

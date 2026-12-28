@@ -1,0 +1,13 @@
+# ffuf — primary content engine (§4.2). Startup dominates, so it keeps concurrency
+# and receives the rate from the budget bucket (§2.5).
+id            = "ffuf"
+binary        = "ffuf"
+version_range = ">=2.0,<3"
+licence       = "MIT"
+output_format = "ffuf"
+caps          = ["content_discover"]
+arg_map = { target = ["-u", "{target}/FUZZ"], json = ["-json"], ac = ["-ac"], wordlist = ["-w", "{wordlist}"] }
+rate_flag = ["-rate", "{rate}"]
+concurrency_flag = ["-t", "{concurrency}"]
+probe = ["{binary}", "-V"]
+owns_parallelism = true

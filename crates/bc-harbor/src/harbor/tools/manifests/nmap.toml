@@ -1,0 +1,9 @@
+# nmap — -sV on confirmed listeners only (§4.8, post-ex).
+id            = "nmap"
+binary        = "nmap"
+version_range = ">=7.0,<8"
+licence       = "NPS"
+output_format = "lines"
+caps          = ["port_scan"]
+arg_map = { target = ["-sV", "{target}"], service = ["-sV"] }
+probe = ["{binary}", "--version"]

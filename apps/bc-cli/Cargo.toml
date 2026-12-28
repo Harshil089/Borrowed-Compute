@@ -15,6 +15,12 @@ default = []
 # HARBOR MODE: the scoped adversarial-testing harness. A plain build does not
 # compile bc-harbor at all, so the dependency graph and startup are unchanged.
 harbor = ["dep:bc-harbor", "dep:ciborium", "dep:async-trait"]
+# HARBOR POST: the post-exploitation mode over confirmed findings. Pulls the
+# `harbor_post` module of bc-harbor together with `harbor`.
+harbor-post = ["harbor", "bc-harbor/harbor-post"]
+# HARBOR TOOLS: the connector layer over third-party binaries. Pulls the
+# `harbor::tools` module of bc-harbor together with `harbor`.
+harbor-tools = ["harbor", "bc-harbor/harbor-tools"]
 
 [dependencies]
 bc-harbor = { workspace = true, optional = true }

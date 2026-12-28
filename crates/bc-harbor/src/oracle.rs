@@ -74,6 +74,20 @@ pub enum Family {
     ErrorSignature,
     /// PART 5 §5.1 — cache state: a poisoned, stale or keyed-wrong entry.
     CacheState,
+    /// HARBOR POST PART 4 — the nonce-framed slice carries exactly the nonce pair the
+    /// harness sent: the output is the primitive's, not a cache or a reflection.
+    NonceIntegrity,
+    /// HARBOR POST PART 4 — a checksum the harness asked for, computed on the host and
+    /// returned verbatim: the bytes round-tripped through the primitive.
+    ChecksumMatch,
+    /// HARBOR POST PART 9 — a record links to the record it derives from, and the chain
+    /// walks back to the activating finding without a gap.
+    DerivationLink,
+    /// HARBOR TOOLS PART 5 — a signature an external tool's parser found: the
+    /// observation carries [`Confidence::External`](crate::harbor::tools::Confidence::External),
+    /// so it supports a finding but never closes one alone (the family is capped at
+    /// medium rank by design).
+    ExternalSignature,
 }
 
 /// The family-level ranking of PART 5 §5.1. The probe-declared [`Strength`] still
@@ -96,9 +110,9 @@ impl Family {
     pub fn rank(&self) -> Rank {
         match self {
             // Spec §5.1 strong, plus the semantic families that are decisive on their own.
-            Self::ExecutionCanary | Self::OobCallback | Self::StateInvariant | Self::AccessDelta | Self::Injection | Self::AccessControl | Self::Authentication => Rank::Strong,
+            Self::ExecutionCanary | Self::OobCallback | Self::StateInvariant | Self::AccessDelta | Self::Injection | Self::AccessControl | Self::Authentication | Self::NonceIntegrity | Self::ChecksumMatch | Self::DerivationLink => Rank::Strong,
             // Spec §5.1 medium, plus the supporting semantic families.
-            Self::ContentSignature | Self::BooleanPair | Self::ErrorSignature | Self::BrowserState | Self::CrossSite | Self::Configuration | Self::InformationDisclosure | Self::RequestRouting | Self::Protocol | Self::Resource | Self::Integrity | Self::Logic => Rank::Medium,
+            Self::ContentSignature | Self::BooleanPair | Self::ErrorSignature | Self::BrowserState | Self::CrossSite | Self::Configuration | Self::InformationDisclosure | Self::RequestRouting | Self::Protocol | Self::Resource | Self::Integrity | Self::Logic | Self::ExternalSignature => Rank::Medium,
             // Spec §5.1 weak (the delta families), plus the noisy and mechanical ones.
             Self::TimingDelta | Self::LengthDelta | Self::StatusDelta | Self::HeaderDelta | Self::CacheState | Self::Timing | Self::Network | Self::Diff => Rank::Weak,
         }

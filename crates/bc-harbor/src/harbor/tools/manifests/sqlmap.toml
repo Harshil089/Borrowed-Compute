@@ -1,0 +1,10 @@
+# sqlmap — one parameter per run; the parser reads the log, not stdout (§4.4).
+id            = "sqlmap"
+binary        = "sqlmap"
+version_range = ">=1.5,<2"
+licence       = "GPL-2.0"
+output_format = "sqlmap"
+caps          = ["sqli_probe"]
+arg_map = { target = ["-u", "{target}"], batch = ["--batch"], outdir = ["--output-dir", "{outdir}"], param = ["-p", "{param}"], forms_off = ["--forms", "--exclude"] }
+concurrency_flag = ["--threads", "{concurrency}"]
+probe = ["{binary}", "--version"]

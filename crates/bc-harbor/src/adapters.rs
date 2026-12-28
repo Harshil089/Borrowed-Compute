@@ -91,6 +91,8 @@ mod tests {
             rung,
             composed_of: vec![],
             notes: vec![],
+            primitive: None,
+            derived_from: vec![],
         }
     }
 

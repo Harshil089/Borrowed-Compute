@@ -1,0 +1,9 @@
+# jsluice — URLs, paths and secrets from JS bodies (§4.5).
+id            = "jsluice"
+binary        = "jsluice"
+version_range = ">=1.0,<2"
+licence       = "MIT"
+output_format = "lines"
+caps          = ["js_extract"]
+arg_map = { target = ["url", "{target}"] }
+probe = ["{binary}", "--version"]

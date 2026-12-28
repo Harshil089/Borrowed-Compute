@@ -1,0 +1,16 @@
+[package]
+name = "bc-harbor-sys"
+description = "HARBOR TOOLS: the two unsafe primitives the connector layer needs (SIGTERM to a child, rlimits inside it), isolated so bc-harbor keeps unsafe_code = forbid."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+tokio = { workspace = true, features = ["process"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[lints.rust]
+unsafe_code = "allow"

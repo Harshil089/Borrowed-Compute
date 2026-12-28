@@ -667,6 +667,7 @@ dependencies = [
  "async-trait",
  "axum",
  "base64 0.22.1",
+ "bc-harbor-sys",
  "blake3",
  "bytes",
  "ciborium",
@@ -679,10 +680,12 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
+ "libc",
  "quinn",
  "rand 0.8.8",
  "regex",
  "rustls",
+ "semver",
  "serde",
  "serde_json",
  "sha1 0.10.7",
@@ -696,6 +699,14 @@ dependencies = [
  "ulid",
  "url",
  "webpki-roots 0.26.11",
+]
+
+[[package]]
+name = "bc-harbor-sys"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "tokio",
 ]
 
 [[package]]

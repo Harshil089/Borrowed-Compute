@@ -1,0 +1,9 @@
+# arjun — parameter discovery (§4.6).
+id            = "arjun"
+binary        = "arjun"
+version_range = ">=1.0,<3"
+licence       = "MIT"
+output_format = "arjun"
+caps          = ["param_discover"]
+arg_map = { target = ["-u", "{target}"], json = ["-oJ"] }
+probe = ["{binary}", "--version"]

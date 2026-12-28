@@ -1,0 +1,9 @@
+# impacket GetUserSPNs — Kerberoasting (§4.8, post-ex).
+id            = "GetUserSPNs"
+binary        = "GetUserSPNs.py"
+version_range = ">=0.0.0"
+licence       = "GPL-3.0"
+output_format = "lines"
+caps          = ["ad_enum"]
+arg_map = { target = ["-request", "-users", "{users}", "{target}"] }
+probe = ["{binary}", "--version"]

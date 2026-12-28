@@ -12,10 +12,19 @@ default = []
 # Off by default: SQLite (the workspace default) is enough for tests and for the
 # evidence store's local database.
 postgres = ["sqlx/postgres"]
+# The HARBOR POST post-exploitation mode (`harbor_post`): the shell-less execution-
+# primitive harness, its channels, dialects, stages and cleanup manifest. Off by
+# default; bc-cli's `harbor-post` feature turns it on together with `harbor`.
+harbor-post = []
+# The HARBOR TOOLS connector layer (`harbor`): manifests, probing, sandboxed runs and
+# bounded parsers for third-party binaries, plus the MCP adapter. Off by default;
+# bc-cli's `harbor-tools` feature turns it on together with `harbor`.
+harbor-tools = ["dep:bc-harbor-sys"]
 
 [dependencies]
 async-trait = "0.1"
 base64 = "0.22"
+bc-harbor-sys = { path = "../bc-harbor-sys", optional = true }
 blake3 = "1"
 bytes = "1"
 ciborium.workspace = true
@@ -25,6 +34,7 @@ h3 = "0.0.9"
 h3-quinn = "0.0.12"
 hex.workspace = true
 http = "1"
+libc = "0.2"
 http-body-util = "0.1"
 hyper = { version = "1", features = ["client", "http1"] }
 hyper-util = { version = "0.1", features = ["client", "client-legacy", "http1", "tokio"] }
@@ -32,12 +42,13 @@ quinn = "0.11"
 rand.workspace = true
 regex = "1"
 rustls = { version = "0.23", features = ["ring"] }
+semver = "1"
 serde.workspace = true
 serde_json = "1"
 sha1 = "0.10"
 sqlx.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "time", "fs", "io-util", "net", "sync"] }
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "signal", "time", "fs", "io-util", "net", "process", "sync"] }
 tokio-rustls = "0.26"
 toml = "0.8"
 tracing.workspace = true

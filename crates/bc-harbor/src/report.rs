@@ -69,6 +69,56 @@ pub struct FindingRow {
     pub evidence: Vec<String>,
 }
 
+/// The tool-coverage summary the report renders (HARBOR TOOLS PART 6): which tools
+/// were present, which were absent and why, and whether coverage degraded. Absent
+/// tools are a dedicated section, never a silent gap (§0.5.4).
+#[derive(Debug, Clone, Serialize, Default)]
+pub struct ToolSummary {
+    /// The present tool ids, catalog order.
+    pub present: Vec<String>,
+    /// Absent tools: id → typed reason, rendered via `AbsentReason`'s Display.
+    pub absent: BTreeMap<String, String>,
+    /// The capability slugs the present tools provide.
+    pub capabilities: Vec<String>,
+    /// True when at least one capability is absent: the report renders the
+    /// "coverage degraded" banner.
+    pub degraded: bool,
+}
+
+impl ToolSummary {
+    /// Builds the summary from a registration record.
+    #[cfg(feature = "harbor-tools")]
+    pub fn from_registered(reg: &crate::harbor::tools::Registered) -> Self {
+        use crate::harbor::tools::Cap;
+        let absent = reg.absent.iter().map(|(id, reason)| (id.clone(), reason.to_string())).collect();
+        let mut capabilities: Vec<String> = reg.capabilities.enabled().map(|cap| cap.slug().to_string()).collect();
+        capabilities.sort();
+        let degraded = !Cap::ALL.iter().all(|cap| reg.capabilities.has(*cap));
+        Self { present: reg.tools.clone(), absent, capabilities, degraded }
+    }
+
+    /// Renders the section body: the banner when degraded, the absent list, the
+    /// capability line.
+    fn to_markdown(&self) -> String {
+        let mut out = String::new();
+        if self.degraded {
+            out.push_str("> **Coverage degraded** — some tools are absent; findings from the affected capabilities are partial by construction.\n\n");
+        }
+        out.push_str(&format!("Tools present: {}\n\n", if self.present.is_empty() { "none".to_string() } else { self.present.join(", ") }));
+        if !self.capabilities.is_empty() {
+            out.push_str(&format!("Capabilities: {}\n\n", self.capabilities.join(", ")));
+        }
+        if !self.absent.is_empty() {
+            out.push_str("Absent:\n");
+            for (id, reason) in &self.absent {
+                out.push_str(&format!("- `{id}`: {reason}\n"));
+            }
+            out.push('\n');
+        }
+        out
+    }
+}
+
 /// The assembled report.
 #[derive(Debug, Clone, Serialize)]
 pub struct Report {
@@ -81,6 +131,9 @@ pub struct Report {
     /// The full details, when the report was built with `build_full`.
     #[serde(default)]
     pub details: Vec<FindingDetail>,
+    /// The tool-coverage summary (HARBOR TOOLS PART 6), when registration ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tools: Option<ToolSummary>,
 }
 
 impl Report {
@@ -113,7 +166,13 @@ impl Report {
                 }
             })
             .collect();
-        Self { scope: scope.display().to_string(), findings: rows, counts, details: Vec::new() }
+        Self { scope: scope.display().to_string(), findings: rows, counts, details: Vec::new(), tools: None }
+    }
+
+    /// Attaches the tool-coverage summary (HARBOR TOOLS PART 6).
+    pub fn with_tools(mut self, tools: ToolSummary) -> Self {
+        self.tools = Some(tools);
+        self
     }
 
     /// Builds the report with full details attached (PART 7 §7.6): the summary rows as
@@ -149,6 +208,11 @@ impl Report {
         out.push_str("\n## Counts\n\n");
         for (category, count) in &self.counts {
             out.push_str(&format!("- {category}: {count}\n"));
+        }
+        // The tool-coverage section (HARBOR TOOLS PART 6), when registration ran.
+        if let Some(tools) = &self.tools {
+            out.push_str("\n## Tools\n\n");
+            out.push_str(&tools.to_markdown());
         }
         // The expanded sections (PART 7 §7.6), when details were attached.
         if !self.details.is_empty() {
@@ -256,6 +320,10 @@ fn serde_variant_name(family: &crate::oracle::Family) -> String {
         Family::ExecutionCanary => "execution_canary",
         Family::ErrorSignature => "error_signature",
         Family::CacheState => "cache_state",
+        Family::NonceIntegrity => "nonce_integrity",
+        Family::ChecksumMatch => "checksum_match",
+        Family::DerivationLink => "derivation_link",
+        Family::ExternalSignature => "external_signature",
     }
     .to_string()
 }
@@ -301,6 +369,40 @@ mod tests {
         report.write(dir.path()).unwrap();
         assert!(dir.path().join("report.json").exists());
         assert!(dir.path().join("report.md").exists());
+    }
+
+    /// The tools section (HARBOR TOOLS PART 6): the degraded banner, the absent list
+    /// with typed reasons, and the JSON shape.
+    #[cfg(feature = "harbor-tools")]
+    #[test]
+    fn tools_summary_renders_the_degraded_banner_and_absences() {
+        use crate::harbor::tools::{AbsentReason, Capabilities, Registered};
+        let mut absent = std::collections::BTreeMap::new();
+        absent.insert("ffuf".to_string(), AbsentReason::NotFound { binary: "ffuf".into() });
+        absent.insert("httpx".to_string(), AbsentReason::NotFound { binary: "httpx".into() });
+        absent.insert("nuclei".to_string(), AbsentReason::NotFound { binary: "nuclei".into() });
+        let reg = Registered { capabilities: Capabilities::new(), absent, tools: vec!["seclists".into()], bwrap: false };
+        let summary = ToolSummary::from_registered(&reg);
+        assert!(summary.degraded);
+        assert_eq!(summary.absent.len(), 3);
+        let report = Report::build(std::path::Path::new("s.toml"), &[]).with_tools(summary);
+        let md = report.to_markdown();
+        assert!(md.contains("## Tools"));
+        assert!(md.contains("Coverage degraded"));
+        assert!(md.contains("`nuclei`: nuclei not found on PATH"));
+        assert!(md.contains("Tools present: seclists"));
+        let json = report.to_json().unwrap();
+        assert!(json.contains("nuclei"));
+    }
+
+    /// Without a summary the section and the banner never appear.
+    #[test]
+    fn tools_section_is_absent_until_recorded() {
+        let report = Report::build(std::path::Path::new("s.toml"), &[]);
+        assert!(report.tools.is_none());
+        let md = report.to_markdown();
+        assert!(!md.contains("## Tools"));
+        assert!(!md.contains("Coverage degraded"));
     }
 
     /// A finding at the Bound rung with a composed chain, for the gate tests.

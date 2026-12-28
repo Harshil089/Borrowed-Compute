@@ -308,6 +308,11 @@ impl transport::Transport for FixtureTransport {
             }
             buf.extend_from_slice(&chunk[..n]);
         }
-        transport::parse_http_text(&String::from_utf8_lossy(&buf))
+        let mut resp = transport::parse_http_text(&String::from_utf8_lossy(&buf))?;
+        // axum/hyper inserts a wall-clock `date` header the fixture cannot suppress; the
+        // determinism gate compares evidence hashes byte-exact, so the volatile header is
+        // dropped here. No oracle reads `date` (checked against the category data).
+        resp.headers.retain(|(h, _)| !h.eq_ignore_ascii_case("date"));
+        Ok(resp)
     }
 }

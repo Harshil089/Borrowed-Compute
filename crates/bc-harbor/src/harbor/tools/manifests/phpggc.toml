@@ -1,0 +1,9 @@
+# phpggc — PHP gadget generator (§4.7).
+id            = "phpggc"
+binary        = "phpggc"
+version_range = ">=1.0,<3"
+licence       = "GPL-3.0"
+output_format = "lines"
+caps          = ["deser_gadget"]
+arg_map = { gadget = ["{gadget}"] }
+probe = ["{binary}", "--version"]

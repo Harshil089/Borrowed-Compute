@@ -175,6 +175,52 @@ enum HarborAction {
         #[arg(long)]
         evidence: PathBuf,
     },
+    /// Post-exploitation over a confirmed finding that declares an execution primitive:
+    /// activates the post mode, climbs the rung ladder and writes the cleanup manifest.
+    /// Requires the `harbor-post` feature.
+    #[cfg(feature = "harbor-post")]
+    Post {
+        /// The finding id to activate on; resolved from `<evidence>/findings.json`.
+        #[arg(long)]
+        finding: String,
+        /// The harbor scope file the finding belongs to (recorded, not re-gated).
+        #[arg(long)]
+        scope: PathBuf,
+        /// The evidence root: findings.json, post.json, cleanup.* and the CAS live here.
+        #[arg(long)]
+        evidence: PathBuf,
+        /// The ladder rung to climb: P0..P7. Default P1.
+        #[arg(long, default_value = "P1")]
+        rung: String,
+        /// The PE ceiling: PE0..PE4. Default PE1.
+        #[arg(long)]
+        pe_ceiling: Option<String>,
+        /// Lift the ceiling to PE2: local writes admitted.
+        #[arg(long)]
+        allow_write: bool,
+        /// Lift the ceiling to PE3: direct egress admitted.
+        #[arg(long)]
+        allow_direct_egress: bool,
+        /// Lift the ceiling to PE4 and admit unlisted verbs.
+        #[arg(long)]
+        allow_arbitrary: bool,
+        /// The command budget for the session.
+        #[arg(long, default_value_t = 200)]
+        commands: u32,
+        /// The domain declared for bounded DNS exfil; G-10 stays idle without it.
+        #[arg(long)]
+        dns_domain: Option<String>,
+    },
+    /// Register the tool catalog (HARBOR TOOLS): probe every manifest and print the
+    /// resolved capabilities, the present tools and each absence with its typed
+    /// reason. Requires the `harbor-tools` feature.
+    #[cfg(feature = "harbor-tools")]
+    Tools {
+        /// Accept binaries whose checksum misses the pin: the mismatch is recorded as
+        /// a warning instead of marking the tool absent.
+        #[arg(long)]
+        allow_unpinned: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -571,6 +617,56 @@ async fn harbor(action: HarborAction) -> Result<()> {
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => println!("already active: no {}", halted.display()),
                 Err(e) => bail!("removing {}: {e}", halted.display()),
             }
+        }
+        #[cfg(feature = "harbor-tools")]
+        HarborAction::Tools { allow_unpinned } => {
+            use bc_harbor::harbor::tools::{register, RegisterOptions};
+            let registry = register(&RegisterOptions { allow_unpinned, manifests: None }).await.with_context(|| "registering the tool catalog")?;
+            println!("bwrap    {}", if registry.bwrap() { "yes" } else { "no (sandbox degrades: temp dir + scrubbed env + rlimits)" });
+            let caps: Vec<String> = registry.capabilities().enabled().map(|c| c.slug().to_string()).collect();
+            println!("caps     {}", if caps.is_empty() { "-".into() } else { caps.join(", ") });
+            println!("present  {}", registry.ids().collect::<Vec<_>>().join(", "));
+            for (id, reason) in registry.absent() {
+                println!("absent   {id}: {reason}");
+            }
+            if registry.capabilities().is_degraded() {
+                println!("note     coverage degraded — see `bc harbor tools` output and docs/harbor_tools/degradation.md");
+            }
+        }
+        #[cfg(feature = "harbor-post")]
+        HarborAction::Post { finding, scope, evidence, rung, pe_ceiling, allow_write, allow_direct_egress, allow_arbitrary, commands, dns_domain } => {
+            use bc_harbor::harbor_post::pe::PeClass;
+            use bc_harbor::harbor_post::{self, PostOptions, PostRung};
+            let rung = PostRung::parse(&rung).with_context(|| format!("parsing rung {rung:?}"))?;
+            let mut opts = PostOptions::default();
+            if let Some(s) = pe_ceiling.as_deref() {
+                opts.ceiling = PeClass::parse(s).with_context(|| format!("parsing ceiling {s:?}"))?;
+            }
+            if allow_write {
+                opts.allow_write = true;
+                opts.ceiling = opts.ceiling.max(PeClass::Pe2);
+            }
+            if allow_direct_egress {
+                opts.allow_direct_egress = true;
+                opts.ceiling = opts.ceiling.max(PeClass::Pe3);
+            }
+            if allow_arbitrary {
+                opts.allow_arbitrary = true;
+                opts.ceiling = opts.ceiling.max(PeClass::Pe4);
+            }
+            opts.commands = commands;
+            opts.dns_domain = dns_domain;
+            let activation = harbor_post::activate(&finding, &scope, &evidence, opts).with_context(|| format!("activating on {finding:?}"))?;
+            let mut mode = activation.bind(std::sync::Arc::new(harbor_post::LocalWire))?;
+            let report = mode.climb(rung).await?;
+            println!("bc: post session over `{finding}` — rung {}, {} stage(s), {} command(s), {} record(s) verified", report.rung.slug(), report.stages.len(), report.commands_used, report.verified);
+            for s in &report.stages {
+                println!("  stage {s}");
+            }
+            for i in &report.impacts {
+                println!("  impact: {} [{}]", i.claim, i.evidence.join(", "));
+            }
+            println!("  cleanup: {} ({} entries) — {}", evidence.join("cleanup.md").display(), report.manifest.entries.len(), report.manifest.note);
         }
         HarborAction::Probe { slug, host, port, no_redact } => {
             let cat = categories::by_slug(&slug).with_context(|| format!("no category {slug:?}; `bc harbor categories` lists them"))?;

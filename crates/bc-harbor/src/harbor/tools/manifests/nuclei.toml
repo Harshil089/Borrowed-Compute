@@ -1,0 +1,15 @@
+# nuclei — template scanning (§4.3). Startup dominates: keeps concurrency, receives
+# the rate from the budget bucket. Templates pinned by tag set; -update-templates is
+# an explicit operator action, never automatic.
+id            = "nuclei"
+binary        = "nuclei"
+version_range = ">=3.1,<4"
+licence       = "MIT"
+output_format = "nuclei"
+caps          = ["template_scan"]
+arg_map = { target = ["-u", "{target}"], jsonl = ["-jsonl"], type = ["-t", "{type}"], severity = ["-severity", "{severity}"] }
+rate_flag = ["-rate-limit", "{rate}"]
+concurrency_flag = ["-c", "{concurrency}"]
+timeout_flag = ["-timeout", "{timeout}"]
+probe = ["{binary}", "-version"]
+owns_parallelism = true

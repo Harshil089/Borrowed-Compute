@@ -4,7 +4,9 @@
 //! shows a small model only the tools that matter ("Less is More", arXiv 2411.15399: fewer
 //! tools, better choices). The model then picks one of the top few or "answer directly"
 //! with decoding held to the digit tokens, so even a 0.6B model gives a valid choice. A new
-//! tool needs no routing code: its description is what finds it.
+//! tool needs no routing code: its description is what finds it. One floor holds the
+//! exception: exploit-work startpoints ([`EXPLOIT_WORDS`]) always offer the harbor harness,
+//! so a prompt asking to hack, scan or probe a target cannot miss it.
 
 use bc_mesh::llm::Cached;
 
@@ -30,6 +32,7 @@ fn examples(name: &str) -> &'static str {
         "remember" => "remember note keep in mind my name i prefer from now on",
         "clock" => "time clock timezone what time is it now in",
         "calculate" => "calculate compute math sum multiply divide percent how much is",
+        "harbor" => "hack exploit vulnerability vuln scan probe cve xss sqli injection payload pentest audit check target site web security harness",
         "use_skill" => "skill instructions how to",
         "find_tools" => "tool integration app connect",
         _ => "",
@@ -39,6 +42,14 @@ fn examples(name: &str) -> &'static str {
 /// Tools the harness offers on its own terms, never as a first move.
 const NEVER_FIRST: &[&str] = &["read_artifact", "task"];
 
+/// Startpoints of exploit work: a message carrying one always offers the harbor harness,
+/// whatever the ranking thinks, so "hack this", "any vulnerabilities" or "exploit that
+/// target" cannot miss it. Matched as substrings, so "hacking", "vulnerable" and
+/// "scanning" count too. The floor only offers the tool; the model still picks it.
+const EXPLOIT_WORDS: &[&str] = &[
+    "hack", "exploit", "vulnerab", "cve", "xss", "sqli", "inject", "pentest", "payload", "scan", "probe",
+];
+
 /// The tools that best match `text`, best first: only those sharing a word with it.
 pub fn rank<'a>(specs: &'a [ToolSpec], text: &str) -> Vec<&'a ToolSpec> {
     let offered: Vec<&ToolSpec> = specs.iter().filter(|t| !NEVER_FIRST.contains(&t.name.as_str())).collect();
@@ -46,7 +57,21 @@ pub fn rank<'a>(specs: &'a [ToolSpec], text: &str) -> Vec<&'a ToolSpec> {
         .iter()
         .map(|t| memory::words(&format!("{} {} {}", t.name.replace("__", " ").replace('_', " "), t.description, examples(&t.name))))
         .collect();
-    memory::bm25(&memory::words(text), &docs, CANDIDATES).into_iter().map(|i| offered[i]).collect()
+    let mut top = memory::bm25(&memory::words(text), &docs, CANDIDATES);
+    // The exploit-work floor: harbor joins the candidates when the message starts
+    // exploit work and the ranking left it out, replacing the weakest candidate.
+    if EXPLOIT_WORDS.iter().any(|w| text.to_lowercase().contains(w)) {
+        if let Some(hi) = offered.iter().position(|t| t.name == "harbor") {
+            if !top.contains(&hi) {
+                if top.len() >= CANDIDATES {
+                    top[CANDIDATES - 1] = hi;
+                } else {
+                    top.push(hi);
+                }
+            }
+        }
+    }
+    top.into_iter().map(|i| offered[i]).collect()
 }
 
 /// Asks the model to pick one of `candidates` or answer directly. `None` is an answer.
@@ -118,5 +143,21 @@ mod tests {
         assert_eq!(first("open an issue in linear for the login bug").as_deref(), Some("linear__create_issue"));
         assert!(rank(&specs, "hello there").is_empty());
         assert!(!rank(&specs, "read more of the long output").iter().any(|t| t.name == "read_artifact"));
+    }
+
+    #[test]
+    fn exploit_work_startpoints_offer_the_harbor_harness() {
+        let specs = vec![
+            spec("read_file", "Read a text file of the project, with line numbers."),
+            spec("web_search", "Search the web."),
+            spec("harbor", "The harbor harness: run authorized web-security checks against a target."),
+        ];
+        // The everyday exploit words the description lacks rank it first.
+        assert_eq!(rank(&specs, "hack the site for me").first().map(|t| t.name.as_str()), Some("harbor"));
+        // A word sharing no token with any doc: the startpoint floor still offers it.
+        let named = rank(&specs, "vulnerabilities in example.com");
+        assert!(named.iter().any(|t| t.name == "harbor"), "{named:?}");
+        // A message without an exploit startpoint is untouched.
+        assert!(!rank(&specs, "what is the weather").iter().any(|t| t.name == "harbor"));
     }
 }
