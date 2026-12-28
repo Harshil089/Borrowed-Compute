@@ -232,6 +232,7 @@ pub async fn run_with(manifest: &Manifest, binary: &str, job: &Job, sink: &mut d
 /// drain the pipes afterwards, so partial output survives. On Windows there are
 /// no signals: the `not(unix)` variant below kills immediately
 /// (`start_kill`, TerminateProcess), with no grace window.
+#[cfg(unix)]
 async fn terminate(child: &mut tokio::process::Child) {
     #[cfg(unix)]
     if let Some(pid) = child.id() {
