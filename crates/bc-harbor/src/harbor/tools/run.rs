@@ -23,7 +23,9 @@ use super::{Observation, Sink};
 pub const STDOUT_CAP: usize = 8 * 1024 * 1024;
 /// Byte cap on a child's stderr, independently of stdout.
 pub const STDERR_CAP: usize = 1 * 1024 * 1024;
-/// Grace between SIGTERM and SIGKILL on cancel or deadline (§2.6).
+/// Grace between SIGTERM and SIGKILL on cancel or deadline (§2.6). POSIX only:
+/// the Windows variant of `terminate` kills directly, with no grace window.
+#[cfg(unix)]
 pub const KILL_GRACE: Duration = Duration::from_secs(2);
 /// Default deadline when a job sets none.
 pub const DEFAULT_DEADLINE: Duration = Duration::from_secs(300);
@@ -232,6 +234,7 @@ pub async fn run_with(manifest: &Manifest, binary: &str, job: &Job, sink: &mut d
 /// drain the pipes afterwards, so partial output survives. On Windows there are
 /// no signals: the `not(unix)` variant below kills immediately
 /// (`start_kill`, TerminateProcess), with no grace window.
+#[cfg(unix)]
 async fn terminate(child: &mut tokio::process::Child) {
     #[cfg(unix)]
     if let Some(pid) = child.id() {

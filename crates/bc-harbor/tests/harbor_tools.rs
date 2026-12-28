@@ -6,21 +6,33 @@
 //!
 //! The fake tools are shell scripts invoked by absolute path — the prober's
 //! `resolve` accepts a slash-bearing binary, so no test mutates `PATH` and the
-//! suite stays parallel-safe.
+//! suite stays parallel-safe. Windows `CreateProcess` cannot execute a
+//! `#!/bin/sh` script, so the tests whose assertions depend on a fake actually
+//! running are `cfg(unix)`; the manifest-builder, duplicate-id, doc-coverage
+//! and path-escaping tests are platform-neutral and run everywhere.
 
 #![cfg(feature = "harbor-tools")]
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
 
 use bc_harbor::harbor::tools::{
-    bwrap_available, register, Cap, Capabilities, Confidence, Job, Manifest, NullSink, Observation, ProbeOptions, RegisterOptions, Sink,
+    AbsentReason, bwrap_available, register, run_with, Cap, Confidence, Job, Manifest, Observation, RegisterOptions, Sink,
 };
-use bc_harbor::harbor::tools::{probe_manifest, run_with, AbsentReason, ProbedOr};
 
-/// Writes an executable `#!/bin/sh` script into `dir` and returns its path.
+// The fakes are POSIX `#!/bin/sh` scripts (below): Windows `CreateProcess`
+// cannot execute them, so every import used only by a spawn-dependent test is
+// gated with it.
+#[cfg(unix)]
+use std::collections::BTreeMap;
+#[cfg(unix)]
+use std::sync::Arc;
+#[cfg(unix)]
+use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(unix)]
+use bc_harbor::harbor::tools::{probe_manifest, Capabilities, NullSink, ProbeOptions, ProbedOr};
+
+/// Writes a `#!/bin/sh` script into `dir` and returns its path. On Windows the
+/// file exists but cannot run — the spawn-dependent tests are `cfg(unix)`.
 fn fake_script(dir: &Path, name: &str, body: &str) -> PathBuf {
     let path = dir.join(name);
     std::fs::write(&path, format!("#!/bin/sh\n{body}\n")).expect("write fake tool");
@@ -35,7 +47,7 @@ fn fake_script(dir: &Path, name: &str, body: &str) -> PathBuf {
 /// A minimal manifest over `binary`, parsed through the real validator.
 fn manifest(binary: &str, id: &str, range: &str) -> Manifest {
     Manifest::parse(&format!(
-        "id = {id:?}\nbinary = {binary:?}\nversion_range = {range:?}\nlicence = \"MIT\"\noutput_format = \"jsonl\"\nprobe = [\"{binary}\", \"-V\"]\n"
+        "id = {id:?}\nbinary = {binary:?}\nversion_range = {range:?}\nlicence = \"MIT\"\noutput_format = \"jsonl\"\nprobe = [{binary:?}, \"-V\"]\n"
     ))
     .expect("test manifest parses")
 }
@@ -44,12 +56,28 @@ fn manifest(binary: &str, id: &str, range: &str) -> Manifest {
 fn manifest_with_caps(binary: &str, id: &str, range: &str, caps: &[&str]) -> Manifest {
     let caps = caps.iter().map(|c| format!("{c:?}")).collect::<Vec<_>>().join(", ");
     Manifest::parse(&format!(
-        "id = {id:?}\nbinary = {binary:?}\nversion_range = {range:?}\nlicence = \"MIT\"\noutput_format = \"jsonl\"\ncaps = [{caps}]\nprobe = [\"{binary}\", \"-V\"]\n"
+        "id = {id:?}\nbinary = {binary:?}\nversion_range = {range:?}\nlicence = \"MIT\"\noutput_format = \"jsonl\"\ncaps = [{caps}]\nprobe = [{binary:?}, \"-V\"]\n"
     ))
     .expect("caps manifest parses")
 }
 
+/// Windows temp paths carry backslashes: a raw `probe = ["{binary}"]`
+/// interpolation would emit invalid TOML escapes (`\U...`) and every generated
+/// manifest would fail to parse on a Windows runner. The builders Debug-quote
+/// the binary; the TOML parser is platform-neutral, so this pins the escaping
+/// on any host.
+#[test]
+fn manifest_escapes_windows_paths() {
+    let win = r"C:\Users\RUNNER~1\AppData\Local\Temp\.tmpAbCd1234\nmap";
+    let m = manifest(win, "winpath", ">=1.0");
+    assert_eq!(m.binary, win);
+    assert_eq!(m.probe, vec![win.to_string(), "-V".to_string()]);
+    let c = manifest_with_caps(win, "wincaps", ">=1.0", &["port_scan"]);
+    assert_eq!(c.probe[0], win);
+}
+
 /// The `blake3:<hex>` pin of a written file.
+#[cfg(unix)]
 fn pin_of(path: &Path) -> String {
     format!("blake3:{}", blake3::hash(&std::fs::read(path).expect("read fake tool")))
 }
@@ -67,6 +95,7 @@ impl Sink for Collect {
 
 /// 1. Registration is deterministic: 100 rotations of the manifest order yield the
 /// same ids, capabilities and absences every time.
+#[cfg(unix)]
 #[tokio::test]
 async fn registration_is_deterministic_under_shuffling() {
     let dir = tempfile::tempdir().unwrap();
@@ -106,6 +135,7 @@ async fn duplicate_id_fails_registration() {
 }
 
 /// 3. A version outside the manifest's range is a typed absence, never an error.
+#[cfg(unix)]
 #[tokio::test]
 async fn version_out_of_range_is_typed_absence() {
     let dir = tempfile::tempdir().unwrap();
@@ -122,6 +152,7 @@ async fn version_out_of_range_is_typed_absence() {
 
 /// 4. The checksum contract: correct pin present, wrong pin absent, and
 /// `--allow-unpinned` downgrades the mismatch to a recorded warning.
+#[cfg(unix)]
 #[tokio::test]
 async fn checksum_pin_mismatch_and_allow_unpinned() {
     let dir = tempfile::tempdir().unwrap();
@@ -148,6 +179,7 @@ async fn checksum_pin_mismatch_and_allow_unpinned() {
 }
 
 /// 5. A cancelled run is killed and its partial output is still ingested.
+#[cfg(unix)]
 #[tokio::test]
 async fn killed_run_ingests_partial_output() {
     let dir = tempfile::tempdir().unwrap();
@@ -196,6 +228,7 @@ async fn killed_run_ingests_partial_output() {
 
 /// 6. A flag the manifest maps but `--help` does not carry is a typed absence:
 /// an upstream rename never becomes a silent zero-result run.
+#[cfg(unix)]
 #[tokio::test]
 async fn missing_flag_is_typed_absence() {
     let dir = tempfile::tempdir().unwrap();
@@ -243,6 +276,7 @@ fn degradation_doc_covers_every_cap() {
 /// 9. The sandbox degradation record: the outcome's `sandboxed` flag and the
 /// `Registered` record agree, and a host without bwrap records `false` — the
 /// run still happened, the degradation is visible, never silent.
+#[cfg(unix)]
 #[tokio::test]
 async fn sandbox_degradation_is_recorded() {
     let dir = tempfile::tempdir().unwrap();
