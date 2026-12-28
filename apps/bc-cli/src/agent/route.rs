@@ -1,8 +1,9 @@
 //! Shortcuts: what the harness does before the model answers when the message's own words
 //! say it (a reminder with a time, the time somewhere, arithmetic, the web or a named
-//! site, "yes, search it", past conversations, the folder), so a model too small to
-//! choose a tool still answers from real results. Messages no shortcut matches go to
-//! `pick`, which lets the model choose among the tools that fit.
+//! site, exploit work at a named target, "yes, search it", past conversations, the
+//! folder), so a model too small to choose a tool still answers from real results.
+//! Messages no shortcut matches go to `pick`, which lets the model choose among the
+//! tools that fit.
 
 /// What to do first for a message.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -12,6 +13,8 @@ pub enum Route {
     Past,
     /// The time somewhere or arithmetic, worked out by code (`facts`).
     Fact,
+    /// Exploit work naming a target: the harbor harness's checks go to the model first.
+    Harbor,
 }
 
 impl Route {
@@ -21,6 +24,7 @@ impl Route {
             Route::Files => "files",
             Route::Past => "past conversations",
             Route::Fact => "fact",
+            Route::Harbor => "harbor",
         }
     }
 }
@@ -65,6 +69,21 @@ pub fn domain_in(text: &str) -> Option<String> {
         let ok = ENDINGS.contains(&end) && !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.') && !name.starts_with(['-', '.']);
         ok.then_some(w)
     })
+}
+
+/// Startpoints of exploit work: a message carrying one is exploit work, so the harbor
+/// harness joins the offered tools whatever the ranking thinks, and a named target
+/// routes to it before the web shortcut. Matched as substrings, so "hacking",
+/// "vulnerable" and "scanning" count too.
+const EXPLOIT_WORDS: &[&str] = &[
+    "hack", "exploit", "vulnerab", "cve", "xss", "sqli", "inject", "pentest", "payload", "scan", "probe",
+    "attack", "harbour", "harness",
+];
+
+/// Whether the message starts exploit work (a startpoint of the harbor harness).
+pub fn exploit_startpoint(text: &str) -> bool {
+    let lower = text.to_lowercase();
+    EXPLOIT_WORDS.iter().any(|w| lower.contains(w))
 }
 
 /// Whether a short reply says yes to what the model offered last, and the offer was to
@@ -429,6 +448,16 @@ mod tests {
         assert_eq!(reminder_request("Can you remind me in 20 minutes to stretch."), Some(("Can you remind me in 20 minutes to stretch.".into(), "in 20 minutes to stretch".into())));
         assert_eq!(reminder_request("remind me to call ayush"), None);
         assert_eq!(reminder_request("call ayush at 9pm"), None);
+    }
+
+    #[test]
+    fn exploit_startpoints_spot_exploit_work() {
+        assert!(exploit_startpoint("plan an attack on example.com using harbour harness"));
+        assert!(exploit_startpoint("Hack the site for me"));
+        assert!(exploit_startpoint("any vulnerabilities in example.com"));
+        assert!(exploit_startpoint("scanning that host"));
+        assert!(!exploit_startpoint("what is the weather"));
+        assert!(!exploit_startpoint("write me a poem about the sea"));
     }
 
     #[test]

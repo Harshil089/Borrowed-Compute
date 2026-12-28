@@ -5,13 +5,14 @@
 //! tools, better choices). The model then picks one of the top few or "answer directly"
 //! with decoding held to the digit tokens, so even a 0.6B model gives a valid choice. A new
 //! tool needs no routing code: its description is what finds it. One floor holds the
-//! exception: exploit-work startpoints ([`EXPLOIT_WORDS`]) always offer the harbor harness,
-//! so a prompt asking to hack, scan or probe a target cannot miss it.
+//! exception: exploit-work startpoints ([`super::route::exploit_startpoint`]) always offer
+//! the harbor harness, so a prompt asking to hack, attack, scan or probe a target cannot
+//! miss it.
 
 use bc_mesh::llm::Cached;
 
 use super::format::{clip, ToolSpec, Turns};
-use super::{memory, Brain};
+use super::{memory, route, Brain};
 
 /// Tools offered to the model besides answering directly.
 pub const CANDIDATES: usize = 3;
@@ -32,7 +33,7 @@ fn examples(name: &str) -> &'static str {
         "remember" => "remember note keep in mind my name i prefer from now on",
         "clock" => "time clock timezone what time is it now in",
         "calculate" => "calculate compute math sum multiply divide percent how much is",
-        "harbor" => "hack exploit vulnerability vuln scan probe cve xss sqli injection payload pentest audit check target site web security harness",
+        "harbor" => "hack exploit vulnerability vuln scan probe cve xss sqli injection payload pentest audit check target site web security harness harbour attack",
         "use_skill" => "skill instructions how to",
         "find_tools" => "tool integration app connect",
         _ => "",
@@ -41,14 +42,6 @@ fn examples(name: &str) -> &'static str {
 
 /// Tools the harness offers on its own terms, never as a first move.
 const NEVER_FIRST: &[&str] = &["read_artifact", "task"];
-
-/// Startpoints of exploit work: a message carrying one always offers the harbor harness,
-/// whatever the ranking thinks, so "hack this", "any vulnerabilities" or "exploit that
-/// target" cannot miss it. Matched as substrings, so "hacking", "vulnerable" and
-/// "scanning" count too. The floor only offers the tool; the model still picks it.
-const EXPLOIT_WORDS: &[&str] = &[
-    "hack", "exploit", "vulnerab", "cve", "xss", "sqli", "inject", "pentest", "payload", "scan", "probe",
-];
 
 /// The tools that best match `text`, best first: only those sharing a word with it.
 pub fn rank<'a>(specs: &'a [ToolSpec], text: &str) -> Vec<&'a ToolSpec> {
@@ -60,7 +53,7 @@ pub fn rank<'a>(specs: &'a [ToolSpec], text: &str) -> Vec<&'a ToolSpec> {
     let mut top = memory::bm25(&memory::words(text), &docs, CANDIDATES);
     // The exploit-work floor: harbor joins the candidates when the message starts
     // exploit work and the ranking left it out, replacing the weakest candidate.
-    if EXPLOIT_WORDS.iter().any(|w| text.to_lowercase().contains(w)) {
+    if route::exploit_startpoint(text) {
         if let Some(hi) = offered.iter().position(|t| t.name == "harbor") {
             if !top.contains(&hi) {
                 if top.len() >= CANDIDATES {
@@ -157,6 +150,10 @@ mod tests {
         // A word sharing no token with any doc: the startpoint floor still offers it.
         let named = rank(&specs, "vulnerabilities in example.com");
         assert!(named.iter().any(|t| t.name == "harbor"), "{named:?}");
+        // The desktop prompt that missed the harness before the floor grew "attack",
+        // "harbour" and "harness": it offers the harness too.
+        let attacked = rank(&specs, "plan an attack on example.com using harbour harness");
+        assert!(attacked.iter().any(|t| t.name == "harbor"), "{attacked:?}");
         // A message without an exploit startpoint is untouched.
         assert!(!rank(&specs, "what is the weather").iter().any(|t| t.name == "harbor"));
     }
