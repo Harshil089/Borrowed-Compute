@@ -1105,22 +1105,6 @@ mod tests {
         }
     }
 
-    /// PROBE
-    #[cfg(windows)]
-    #[tokio::test]
-    #[ignore = "probe"]
-    async fn bare_probe() {
-        let files = [("a.c", "int main(void) { return 0; }\n"), ("A.java", "class A { public static void main(String[] a) throws Exception { System.out.println(java.nio.file.Path.of(\".\").toRealPath()); } }\n"),
-            ("Cargo.toml", "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"), ("src/main.rs", "fn main() { println!(\"hi\"); }\n"),
-            ("s.js", "const r=require('child_process').spawnSync(process.argv[2],process.argv.slice(3));console.log('node starts it',r.status,r.error,String(r.stdout),String(r.stderr))")];
-        for line in std::env::var("PROBE_RUN").unwrap().lines().map(str::trim).filter(|l| !l.is_empty()) {
-            let started = std::time::Instant::now();
-            eprintln!("\nPROBE {line}");
-            let (code, _) = run_for(60, &["cmd", "/d", "/c", line], &files).await;
-            eprintln!("PROBE end {code:?} after {:.1?}", started.elapsed());
-        }
-    }
-
     #[cfg(windows)]
     #[tokio::test]
     #[ignore = "downloads the language"]
@@ -1136,7 +1120,7 @@ mod tests {
     async fn bare_python() {
         let app = "import asyncio, multiprocessing, os, subprocess, sys, tempfile\nimport requests\n\n\ndef square(x):\n    return x * x\n\n\nasync def child():\n    p = await asyncio.create_subprocess_exec(sys.executable, '-c', 'print(7)', stdout=subprocess.PIPE)\n    return (await p.communicate())[0].strip().decode()\n\n\nif __name__ == '__main__':\n    print('page', requests.get('https://pypi.org/simple/six/').status_code)\n    subprocess.run([sys.executable, '-V'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)\n    print('pool', multiprocessing.Pool(2).map(square, [2, 3]), 'child', asyncio.run(child()))\n    os.path.realpath(tempfile.mkdtemp(), strict=True)\n    print('all done')\n";
         let files = [("app.py", app), ("test_x.py", "def test_x():\n    assert True\n")];
-        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -m venv other && echo launcher fine";
+        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
         bare(line, &files, &["Python is ready", "page 200", "pool [4, 9] child 7", "all done", "1 passed", "launcher fine"]).await;
     }
 

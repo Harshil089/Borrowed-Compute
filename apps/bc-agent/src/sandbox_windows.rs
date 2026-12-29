@@ -1659,6 +1659,14 @@ fn command_line(program: &Path, args: &[String], cwd: &Path, path: Option<&OsStr
         return (wide(&cmd), line);
     }
     quote(program.as_os_str(), &mut line);
+    // cmd.exe reads a script as it stands, between the first quote and the last, and does
+    // not know `\"`, which every other program does.
+    if let (true, Some((script, before))) = (program.file_stem().is_some_and(|n| n.eq_ignore_ascii_case("cmd")), args.split_last()) {
+        if before.last().is_some_and(|a| a.eq_ignore_ascii_case("/c")) {
+            line.extend(format!(" /s {} \"{script}\"\0", before.join(" ")).encode_utf16());
+            return (wide(program.as_os_str()), line);
+        }
+    }
     for arg in args {
         line.push(' ' as u16);
         quote(OsStr::new(arg), &mut line);

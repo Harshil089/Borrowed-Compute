@@ -1,4 +1,14 @@
 {
+  "agent-v0.3.59-16": [
+    "A borrowed Windows PC needs nothing installed: Node, Python, Go, Rust, Java, .NET and C++ are fetched the first time a job needs them.",
+    "Programs in a Windows job can use NUL and named pipes, move between folders and take quoted arguments, which many could not.",
+    "A build or install that starts other programs no longer fails with \"Access is denied\"."
+  ],
+  "client-v0.3.59-16": [
+    "A borrowed Windows PC needs nothing installed: Node, Python, Go, Rust, Java, .NET and C++ are fetched the first time a job needs them.",
+    "Programs in a Windows job can use NUL and named pipes, move between folders and take quoted arguments, which many could not.",
+    "A build or install that starts other programs no longer fails with \"Access is denied\"."
+  ],
   "agent-v0.3.59-15": [
     "Node projects run on a borrowed Windows PC even when Node is in a folder only an administrator can open, or is not on its PATH.",
     "When a run cannot find Node, the message says whether Node is missing on that computer or its Sidle needs an update."

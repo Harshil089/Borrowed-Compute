@@ -84,6 +84,34 @@ jobs:
           if ($LASTEXITCODE -or ($said -match "Node is not installed")) { exit 1 }
           exit 0
 
+  # Each language on a PC that has none of them: fetched, then a real project installed,
+  # built, run and tested in a job.
+  languages:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' && github.event_name != 'push'
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [node, python, go, rust, java, dotnet, cmake]
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Rust (matches rust-toolchain.toml)
+        run: rustup toolchain install 1.91 --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: windows-test
+          save-if: false
+      - name: Compile
+        run: cargo test -p bc-agent --lib --no-run
+      - name: Test
+        timeout-minutes: 20
+        env:
+          SIDLE_TEST_BARE: 1
+        run: cargo test -p bc-agent --lib bare_${{ matrix.language }} -- --ignored --nocapture
+
   installer:
     needs: changes
     if: needs.changes.outputs.app == 'true' && github.event_name != 'push'
@@ -221,7 +249,7 @@ jobs:
 
   # One result to look at: passed only when everything that had to run did.
   build:
-    needs: [changes, test, installer]
+    needs: [changes, test, languages, installer]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -230,10 +258,10 @@ jobs:
           APP: ${{ needs.changes.outputs.app }}
           EVENT: ${{ github.event_name }}
         run: |
-          echo "changes, tests, installer: $RESULTS (app changed: $APP)"
+          echo "changes, tests, languages, installer: $RESULTS (app changed: $APP)"
           case "$APP $EVENT" in
-            "true push") test "$RESULTS" = "success success skipped" ;;
-            "true "*) test "$RESULTS" = "success success success" ;;
-            "false "*) test "$RESULTS" = "success skipped skipped" ;;
+            "true push") test "$RESULTS" = "success success skipped skipped" ;;
+            "true "*) test "$RESULTS" = "success success success success" ;;
+            "false "*) test "$RESULTS" = "success skipped skipped skipped" ;;
             *) exit 1 ;;
           esac
