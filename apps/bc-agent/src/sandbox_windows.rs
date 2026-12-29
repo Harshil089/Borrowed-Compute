@@ -527,7 +527,21 @@ fn launch(
         // SAFETY: valid handles the caller owns.
         check(unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
     }
-    let attributes = AttributeList::new(if container.is_some() { 2 } else { 1 })?;
+    let session = std::env::var("SIDLE_PROBE_NUL").is_ok_and(|v| v == "2").then(probe_session);
+    let stdio = match session {
+        Some(s) => stdio.map(|h| unsafe {
+            use windows_sys::Win32::{Foundation::DuplicateHandle, System::Threading::GetCurrentProcess};
+            let mut there = null_mut();
+            if DuplicateHandle(GetCurrentProcess(), h, s as HANDLE, &mut there, 0, 1, 2) == 0 { println!("PROBE duplicate {}", io::Error::last_os_error()); }
+            there
+        }),
+        None => stdio,
+    };
+    let session = session.map(|s| s as HANDLE);
+    let attributes = AttributeList::new(if container.is_some() { 3 } else { 2 })?;
+    if let Some(s) = &session {
+        attributes.set(0x00020000, s as *const _ as _, size_of::<HANDLE>())?;
+    }
     attributes.set(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, stdio.as_ptr() as _, size_of_val(&stdio))?;
     if container.is_some() {
         attributes.set(PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &security as *const _ as _, size_of_val(&security))?;
@@ -569,7 +583,7 @@ fn launch(
         unsafe { TerminateProcess(process.as_raw_handle(), 1) };
         return Err(e);
     }
-    if std::env::var_os("SIDLE_PROBE_NUL").is_some() {
+    if std::env::var("SIDLE_PROBE_NUL").is_ok_and(|v| v == "1") {
         println!("PROBE device map: {:#x}", probe_device_map(process.as_raw_handle()));
     }
     // SAFETY: the suspended main thread of the process we just made.
@@ -1390,6 +1404,38 @@ unsafe extern "system" {
     fn NtCreateDirectoryObject(handle: *mut HANDLE, access: u32, object: *const NtObject) -> i32;
     fn NtCreateSymbolicLinkObject(handle: *mut HANDLE, access: u32, object: *const NtObject, target: *const NtString) -> i32;
     fn NtSetInformationProcess(process: HANDLE, class: u32, data: *const core::ffi::c_void, length: u32) -> i32;
+}
+
+/// PROBE: a logon session of its own, whose devices are only its own.
+fn probe_session() -> usize {
+    use windows_sys::Win32::Security::{DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf, SecurityImpersonation, TokenImpersonation, TOKEN_ALL_ACCESS};
+    use windows_sys::Win32::Storage::FileSystem::{DefineDosDeviceW, GetFinalPathNameByHandleW};
+    use windows_sys::Win32::System::Threading::{CreateProcessWithLogonW, OpenProcessToken, STARTUPINFOW};
+    static MADE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *MADE.get_or_init(|| unsafe {
+        let file = std::env::temp_dir().join("sidle-probe-nul");
+        let f = File::create(&file).unwrap();
+        let _ = grant(&file, toolchain_capability().unwrap(), FILE_ALL_ACCESS);
+        let mut target = [0u16; 600];
+        GetFinalPathNameByHandleW(f.as_raw_handle(), target.as_mut_ptr(), 600, 2);
+        let w = |s: &str| wide(OsStr::new(s));
+        let mut startup: STARTUPINFOW = zeroed();
+        startup.cb = size_of::<STARTUPINFOW>() as u32;
+        let mut info: PROCESS_INFORMATION = zeroed();
+        let mut line = w("cmd.exe");
+        let ok = CreateProcessWithLogonW(w("sidle").as_ptr(), w(".").as_ptr(), w("x").as_ptr(), 2, w("C:\\Windows\\System32\\cmd.exe").as_ptr(), line.as_mut_ptr(), CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &startup, &mut info);
+        println!("PROBE session {ok} {}", io::Error::last_os_error());
+        let (mut token, mut own) = (null_mut(), null_mut());
+        let ok = OpenProcessToken(info.hProcess, TOKEN_ALL_ACCESS, &mut token);
+        println!("PROBE token {ok} {}", io::Error::last_os_error());
+        let ok = DuplicateTokenEx(token, TOKEN_ALL_ACCESS, null(), SecurityImpersonation, TokenImpersonation, &mut own);
+        println!("PROBE copy {ok} {}", io::Error::last_os_error());
+        println!("PROBE become {} {}", ImpersonateLoggedOnUser(own), io::Error::last_os_error());
+        println!("PROBE nul {} {}", DefineDosDeviceW(9, w("NUL").as_ptr(), target.as_ptr()), io::Error::last_os_error());
+        println!("PROBE pipe {} {}", DefineDosDeviceW(9, w("PIPE").as_ptr(), w("\\Device\\NamedPipe\\LOCAL").as_ptr()), io::Error::last_os_error());
+        RevertToSelf();
+        info.hProcess as usize
+    })
 }
 
 /// PROBE: gives one process a `NUL` of its own.

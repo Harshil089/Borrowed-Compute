@@ -1042,7 +1042,10 @@ mod tests {
         let files: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
         for line in std::env::var("PROBE_RUN").unwrap().lines().map(str::trim).filter(|l| !l.is_empty()) {
             let mut req = request(&["cmd", "/d", "/c", line], Some(200));
-            for name in ["PATH", "JAVA_HOME", "GOROOT", "RUSTUP_HOME", "DOTNET_ROOT"] {
+            if let Ok(v) = std::env::var("PROBE_PATH") {
+                req.env.insert("PATH".into(), format!("{v};{}", std::env::var("PATH").unwrap()));
+            }
+            for name in ["MAVEN_BASEDIR", "GRADLE_OPTS", "CMAKE_GENERATOR", "DOTNET_ROLL_FORWARD", "JAVA_HOME", "GOROOT", "RUSTUP_HOME", "DOTNET_ROOT"] {
                 if let Ok(v) = std::env::var(name) {
                     req.env.insert(name.into(), v);
                 }
