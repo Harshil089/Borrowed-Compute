@@ -142,17 +142,21 @@
             <div class="node to" id="node-to"><span class="node-pc" id="node-to-pc"></span><span class="node-text"><b id="node-to-name">Choose a device</b><small id="node-to-kind"></small></span></div>
           </div>
           <div class="run-fields">
-            <label class="field" for="folder">
-              <span class="label">Project folder</span>
+            <div class="field">
+              <div class="field-head"><label class="label" for="folder">Project folder</label><span id="project-kind" class="hint"></span></div>
               <div class="inline">
                 <input id="folder" type="text" placeholder="Choose the folder to send" spellcheck="false" autocomplete="off">
                 <button id="choose" type="button"><svg class="icon"><use href="#i-folder"/></svg>Choose</button>
               </div>
-            </label>
+            </div>
             <div class="field">
-              <label class="label" for="command">Command</label>
-              <input id="command" class="command-input" type="text" placeholder="cargo test" spellcheck="false" autocomplete="off">
-              <div id="detect" class="detect hidden" role="group" aria-label="Suggested commands"></div>
+              <div class="field-head"><label class="label" for="command">Command</label><div id="tasks" class="segmented hidden" role="group" aria-label="What to do"></div></div>
+              <div class="combo command">
+                <input id="command" class="command-input" type="text" placeholder="cargo test" role="combobox" aria-expanded="false" aria-controls="commands" aria-autocomplete="none" spellcheck="false" autocomplete="off">
+                <button id="commands-open" class="icon-btn hidden" type="button" title="Everything this project can run" aria-label="Everything this project can run" tabindex="-1"><svg class="icon"><use href="#i-chev"/></svg></button>
+                <div id="commands-box" class="combo-box hidden"><ul id="commands" role="listbox" aria-label="Everything this project can run"></ul></div>
+              </div>
+              <p id="first" class="hint"></p>
             </div>
           </div>
 

@@ -288,6 +288,8 @@ async fn execute(
     envs.extend(req.env.iter().map(|(k, v)| (k.into(), v.into())));
     // After the job's own env, so a job cannot point a cache back outside its workspace.
     envs.extend(isolated_env(cache).into_iter().map(|(k, v)| (k.into(), v)));
+    #[cfg(target_os = "macos")]
+    envs.push(("HOME".into(), crate::sandbox::job_home(cache).context("making the job's home folder")?.into_os_string()));
 
     #[cfg(unix)]
     let (t0, pid, group, mut wait, stdout, stderr) = {
@@ -685,6 +687,29 @@ mod tests {
         std::fs::remove_dir_all(root).unwrap();
     }
 
+    /// Tools that save settings at home can, in a home that goes with the job; the owner's
+    /// stays closed, and its toolchains are still found through it.
+    #[cfg(target_os = "macos")]
+    #[tokio::test]
+    async fn a_job_has_a_home_of_its_own() {
+        let owner = std::env::var("HOME").unwrap();
+        let script = format!(
+            "mkdir -p \"$HOME/Library/Preferences/tool\" && echo x > \"$HOME/Library/Preferences/tool/c.json\" && echo \"$HOME\"; \
+             ls \"$HOME\"; touch '{owner}/Library/Preferences/bc-test-escape' && echo ESCAPED"
+        );
+        let (msgs, ws, root) = run(request(&["sh", "-c", &script], None), archive(&[])).await;
+        let printed = output(&msgs, OutputStream::Stdout);
+        let home = printed.lines().next().unwrap_or_default();
+        assert!(Path::new(home).starts_with(&ws), "{home} is outside {}", ws.display());
+        assert!(!printed.contains("ESCAPED") && !Path::new(&owner).join("Library/Preferences/bc-test-escape").exists());
+        assert!(!ws.exists());
+        // Deleting the job's home leaves what its links point to.
+        for tools in [".rustup", ".nvm", ".bun"].iter().map(|t| Path::new(&owner).join(t)).filter(|t| t.is_dir()) {
+            assert!(std::fs::read_dir(&tools).unwrap().next().is_some(), "{}", tools.display());
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[cfg(unix)]
     #[tokio::test]
     async fn jobs_get_the_login_shell_path() {
@@ -705,9 +730,10 @@ mod tests {
             "cat hello.txt && echo inside > made.txt && cat made.txt; \
              cat '{0}' && echo READ-OUTSIDE; \
              echo x > '{1}' && echo WROTE-OUTSIDE; \
-             ls ~ >/dev/null 2>&1 && echo LISTED-HOME; true",
+             ls '{2}' >/dev/null 2>&1 && echo LISTED-HOME; true",
             secret.display(),
-            outside.path().join("escaped.txt").display()
+            outside.path().join("escaped.txt").display(),
+            std::env::var("HOME").unwrap()
         );
         let (msgs, _ws, root) = run(request(&["sh", "-c", &script], None), archive(&[("hello.txt", "hi\n")])).await;
         let out = output(&msgs, OutputStream::Stdout);
