@@ -137,7 +137,7 @@
         <ol>
           <li>Download the app: <a href="/download/mac">BorrowedComputeAgent.dmg</a> for a Mac (drag it to Applications), <a href="/download/windows">BorrowedCompute-setup.exe</a> for a PC. The files keep the app's earlier name.</li>
           <li>The first time, macOS blocks the app because it is not notarized yet: open System Settings, then Privacy &amp; Security, and click <strong>Open Anyway</strong>. On Windows, if SmartScreen warns, choose More info, then Run anyway; Windows then asks once to let the app set up its sandbox and firewall rule.</li>
-          <li>Sign in with GitHub or Google, and choose <strong>Keep the account on this device</strong>. This computer now hosts your account: there is no separate server.</li>
+          <li>Sign in with GitHub, and choose <strong>Keep the account on this device</strong>. This computer now hosts your account: there is no separate server.</li>
           <li>Under This device, turn on <strong>Lend this device</strong> if your other computers should run jobs here. It is on by default on a Mac.</li>
         </ol>
         <h3>On each other computer</h3>
@@ -249,9 +249,9 @@ RUST_LOG = "info"
 
       <section id="cli">
         <h2>Command line</h2>
-        <p>The <code>sidle</code> command sends jobs and runs models like the app does, and shares its device identity on a PC, so pairing once covers both. It is not part of the download yet: it is built from the <a href="https://github.com/Harshil089/Borrowed-Compute">source</a> with <code>cargo install --path apps/bc-cli</code>. Before Sidle it was called <code>bc</code>.</p>
+        <p>The <code>sidle</code> command sends jobs and runs models like the app does, and shares its device identity on a PC, so pairing once covers both. It is not part of the download yet: it is built from the <a href="https://github.com/Harshil089/Sidle">source</a> with <code>cargo install --path apps/bc-cli</code>. Before Sidle it was called <code>bc</code>.</p>
 <pre class="code"><span class="k">sidle cloud</span> &lt;device code&gt;       <span class="c"># where your account lives</span>
-<span class="k">sidle login</span>                     <span class="c"># --google for Google</span>
+<span class="k">sidle login</span>
 <span class="k">sidle pair</span> studio               <span class="c"># shows a code; approve it on studio</span>
 <span class="k">sidle use</span> studio                <span class="c"># default computer for sidle run</span>
 
@@ -279,7 +279,7 @@ RUST_LOG = "info"
           <li><strong>Only your devices.</strong> Only devices signed in to your own account can ask to pair, and only after you approve a code. The built-in sign-in accepts only its owner's account.</li>
           <li><strong>Limits.</strong> One device can run at most four jobs and keep eight servers at once, and refused devices are logged at most every ten minutes.</li>
           <li><strong>Encrypted.</strong> Devices connect over QUIC with their own keys. When a direct path is not possible, a relay forwards traffic it cannot read.</li>
-          <li><strong>Secrets.</strong> Sign-in sessions and device keys live in the system keychain or Windows Credential Manager. GitHub and Google tokens are used once at sign-in and dropped.</li>
+          <li><strong>Secrets.</strong> Sign-in sessions and device keys live in the system keychain or Windows Credential Manager. GitHub tokens are used once at sign-in and dropped.</li>
         </ul>
         <p class="note"><b>Known limits</b>Jobs still run as your own user inside the sandbox; a separate job user is planned. The Mac app is not notarized and the Windows installer is not code-signed yet.</p>
       </section>

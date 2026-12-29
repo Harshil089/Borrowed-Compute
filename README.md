@@ -75,7 +75,7 @@ other computer once the job ends.
    [Mac](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedComputeAgent.dmg) ·
    [Windows](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe).
    > The Mac app is not notarized yet: the first time, open **System Settings › Privacy & Security** and click **Open Anyway**. On Windows, SmartScreen may warn; choose **More info › Run anyway**.
-2. **On your first computer**, sign in with GitHub or Google and choose **Keep the account on this computer**.
+2. **On your first computer**, sign in with GitHub and choose **Keep the account on this computer**.
 3. **On each other computer**, the app asks *Where does your account live?* Pick your first computer from the network list, or paste its code (shown in **Settings**, under **Paired devices**), and sign in with the same account.
 4. **Pair once.** Click **Pair** next to the computer you want to use. It shows a code; type that code into the request on the other computer.
 5. **Run.** Choose a project folder, pick or type a command, and press **Run**.
@@ -188,7 +188,7 @@ them as untrusted.
 | **One owner** | The built-in cloud accepts only its owner's account; anyone else with the code is refused at sign-in. |
 | **Guests by invite only** | Single use, 7 days, still needs your approval. Only a hash of it is stored. |
 | **Encrypted transport** | iroh QUIC with per-device keys. Relays forward traffic they cannot read. |
-| **Secrets** | Sessions and device keys live in the system keychain. GitHub and Google tokens are used once at sign-in and dropped. |
+| **Secrets** | Sessions and device keys live in the system keychain. GitHub tokens are used once at sign-in and dropped. |
 | **Signed updates** | Each app installs only packages signed with the project's update key. |
 
 **Known limits:** jobs run as your own user (a separate job user is planned), the Mac app
@@ -199,7 +199,7 @@ is ad-hoc signed and not notarized, and the Windows installer is not code-signed
 `sidle` does what the app does and shares its device identity.
 
 ```bash
-sidle login                          # --google for Google
+sidle login
 sidle pair studio                    # shows a code; type it on the other computer
 sidle use studio                     # default computer for sidle run
 sidle join <invite>                  # use a computer someone shared with you
