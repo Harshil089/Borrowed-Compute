@@ -1,5 +1,5 @@
-// Borrowed Compute website: theme, header, sliding pills, reveals, the jump-to palette, release
-// history, and the hero, which replays one real measured run in a replica of the app.
+// Sidle website: theme, header, sliding pills, the jump-to palette, release history, and the
+// hero, where the crab carries one real measured run to the other computer and back.
 (() => {
   const root = document.documentElement;
   root.classList.add("js");
@@ -17,7 +17,6 @@
   root.dataset.os = os;
   const isMac = os === "mac";
   $$("[data-mod]").forEach((k) => { k.textContent = isMac ? "⌘K" : "Ctrl K"; });
-  $$("[data-mod-enter]").forEach((k) => { k.textContent = os === "windows" ? "Ctrl ↵" : "⌘↵"; });
   $(`.dl-card[data-os="${os}"]`)?.classList.add("mine");
 
   // ---- Theme: follows the system until you choose, then remembers ----
@@ -74,33 +73,6 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
   }
 
-  // ---- Count-ups: a measured figure rises to its value once ----
-  function countUp(el) {
-    const target = parseFloat(el.dataset.count);
-    const dp = el.dataset.dp != null ? +el.dataset.dp : (el.dataset.count.split(".")[1] || "").length;
-    if (reduced) { el.textContent = target.toFixed(dp); return; }
-    const t0 = performance.now(), dur = 1100;
-    const step = (now) => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 4);
-      el.textContent = (target * e).toFixed(dp);
-      if (k < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  }
-
-  // ---- Reveals: parts settle in once, then stay ----
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      e.target.classList.add("in");
-      $$("[data-on-view]", e.target).forEach(countUp);
-      io.unobserve(e.target);
-      // Once settled, drop the slow arrival transition so hovers on it stay quick.
-      setTimeout(() => e.target.classList.remove("reveal", "d1", "d2", "d3", "d4"), 1600);
-    }
-  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.12 });
-  $$(".reveal").forEach((el) => (reduced ? el.classList.add("in") : io.observe(el)));
-
   // ---- Copy buttons ----
   $$("[data-copy]").forEach((btn) => btn.addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(btn.dataset.copy); } catch (_) { return; }
@@ -134,6 +106,8 @@
   if (versionSlots.length || timeline) {
     const day = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     const unavailable = `<li class="timeline-empty">Release history is unavailable right now. Try again in a minute.</li>`;
+    const PLAIN = "Fixes and improvements.";
+    let drawReleases = () => {};
     fetch("/api/releases")
       .then((r) => r.json())
       .then(({ releases = [] }) => {
@@ -146,19 +120,29 @@
         }
         if (!timeline) return;
         if (!releases.length) { timeline.innerHTML = unavailable; return; }
-        const latest = new Set();
-        timeline.innerHTML = releases.map((r, i) => {
-          const first = !latest.has(r.key);
-          latest.add(r.key);
-          return `
-          <li class="rel${first ? " latest" : ""}" data-app="${r.key}" style="animation-delay:${Math.min(i, 8) * 40}ms">
+        drawReleases = (only) => {
+          const rows = [];
+          for (const r of releases) {
+            if (only !== "all" && r.key !== only) continue;
+            const said = r.notes.join("\n"), prev = rows.at(-1);
+            const twin = rows.find((x) => x.said === said && x.versions.includes(r.version));
+            if (twin) { if (!twin.apps.includes(r.app)) twin.apps.push(r.app); }
+            else if (prev?.said === said && said === PLAIN) { prev.versions.push(r.version); if (!prev.apps.includes(r.app)) prev.apps.push(r.app); }
+            else rows.push({ said, notes: r.notes, versions: [r.version], apps: [r.app], date: r.date });
+          }
+          timeline.innerHTML = rows.map((r, i) => {
+            const newest = r.versions[0], oldest = r.versions.at(-1);
+            return `
+          <li class="rel${i ? "" : " latest"}">
             <div class="rel-when">${day(r.date)}</div>
             <div class="rel-body">
-              <div class="rel-head"><span class="chip">${esc(r.app)}</span><b>${esc(r.version)}</b>${first ? '<span class="chip">Latest</span>' : ""}</div>
+              <div class="rel-head"><b>${esc(newest === oldest ? newest : `${oldest} to ${newest}`)}</b><span>${esc(r.apps.sort().join(" and "))}</span></div>
               <ul>${r.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
             </div>
           </li>`;
-        }).join("");
+          }).join("");
+        };
+        drawReleases("all");
       })
       .catch(() => { if (timeline) timeline.innerHTML = unavailable; });
     const seg = $(".segmented");
@@ -175,24 +159,9 @@
       $$("[data-filter]", seg).forEach((btn) => btn.addEventListener("click", () => {
         $$("[data-filter]", seg).forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
         placeSeg(btn);
-        $$(".rel").forEach((li) => { li.hidden = btn.dataset.filter !== "all" && li.dataset.app !== btn.dataset.filter; });
+        drawReleases(btn.dataset.filter);
       }));
     }
-  }
-
-  // ---- Steps: an ink line runs through them as you scroll ----
-  const steps = $("[data-steps]");
-  if (steps) {
-    const items = $$(".step", steps);
-    const update = () => {
-      const r = steps.getBoundingClientRect(), vh = innerHeight;
-      const p = reduced ? 1 : Math.max(0, Math.min(1, (vh * 0.8 - r.top) / (vh * 0.5)));
-      steps.style.setProperty("--p", p.toFixed(3));
-      items.forEach((el, i) => el.classList.toggle("lit", p >= i / Math.max(1, items.length - 1) - 0.01));
-    };
-    update();
-    addEventListener("scroll", update, { passive: true });
-    addEventListener("resize", update);
   }
 
   // ---- Jump to: ⌘K / Ctrl K, or "/" ----
@@ -273,139 +242,51 @@
     }
   });
 
-  // ---- Hero: one real run, replayed ----
+  // ---- Hero: one real run, carried across ----
   // The figures are a real CPU-heavy Python benchmark's (61.0 s, 324.5 s of CPU, 5.3 cores,
-  // 618 MB). Its 61 seconds play back in about six; the lending computer's cores are shaded
-  // the way the app shades them: ink when light, yellow at medium load, red when heavy.
+  // 618 MB). Its 61 seconds play back in about six. The cores are shaded the way the app
+  // shades them: light, yellow at medium load, red when heavy. The page arrives with the
+  // run finished, which is also all that reduced motion shows.
   const stage = $("[data-replay]");
-  if (stage) {
-    const win = $(".main-win", stage);
-    const lend = $(".lend-win", stage);
-    const typed = $("[data-typed]", win);
-    const legs = $$("[data-leg]", win);
-    const clock = $("[data-clock]", win);
-    const status = $("[data-status]", win);
-    const log = $("[data-log]", win);
-    const wire = $(".wire", win);
-    const from = $(".node.from", win), to = $(".node.to", win);
-    const busy = $("[data-busy]", lend);
-    const coreBox = $("[data-cores]", lend);
-    const N = 8;
-    coreBox.innerHTML = Array.from({ length: N }, () => `<span class="core"><i></i></span>`).join("");
-    const cells = $$(".core i", coreBox);
-    const sidePill = $(".w-pill", win), onDev = $(".w-dev.on", win);
-    const placeSide = () => { if (onDev.offsetParent) sidePill.style.setProperty("--y", `${onDev.offsetTop}px`); };
-    placeSide();
-    addEventListener("resize", placeSide);
-
-    const COMMAND = "python3 heavy_benchmark.py";
-    const RUN = 61.0;
-    const LINES = [
-      [0.0, '<span class="d">connected   studio · direct · 41 ms</span>'],
-      [0.0, '<span class="d">uploaded    18 KB in 0.1 s</span>'],
-      [0.0, '<span class="c">$ python3 heavy_benchmark.py</span>'],
-      [1.2, "workers 8 · matrix 2048 x 2048"],
-      [10.4, "round 1/6   10.2 s"],
-      [20.6, "round 2/6   10.1 s"],
-      [30.8, "round 3/6   10.2 s"],
-      [41.0, "round 4/6   10.1 s"],
-      [51.1, "round 5/6   10.1 s"],
-      [61.0, "round 6/6    9.9 s"],
-      [61.0, '<span class="ok">done · 6 rounds in 61.0 s</span>'],
-    ];
-    let shownLines = 0;
-    const showLog = (secs, animate) => {
-      const n = LINES.filter(([t]) => t <= secs).length;
-      if (n === shownLines) return;
-      if (n < shownLines) { log.innerHTML = ""; shownLines = 0; }
-      for (let i = shownLines; i < n; i++) {
-        const span = document.createElement("span");
-        span.className = `log-line${animate ? " new" : ""}`;
-        span.style.display = "block";
-        span.innerHTML = LINES[i][1];
-        log.appendChild(span);
-      }
-      shownLines = n;
+  if (stage && !reduced) {
+    const RUN = 61.0, legs = $$(".legs li", stage), cores = $$("[data-cores] rect", stage);
+    const clock = $("[data-clock]", stage), busy = $("[data-busy]", stage);
+    const show = (step, leg) => {
+      stage.dataset.step = step;
+      legs.forEach((li, i) => { li.classList.toggle("done", i < leg); li.classList.toggle("now", i === leg); });
     };
-    const setLeg = (at) => legs.forEach((el, i) => { el.classList.toggle("done", i < at); el.classList.toggle("active", i === at); });
     const heat = (loads) => {
-      cells.forEach((c, i) => c.style.setProperty("--l", (0.12 + 0.88 * loads[i]).toFixed(2)));
+      cores.forEach((c, i) => c.style.setProperty("--l", loads[i].toFixed(2)));
       const avg = loads.reduce((a, b) => a + b, 0) / loads.length;
-      lend.dataset.heat = avg > 0.66 ? "high" : avg > 0.4 ? "mid" : "low";
-      lend.toggleAttribute("data-busy", true);
-      busy.textContent = `${Math.round(avg * N)} of ${N} busy`;
+      stage.dataset.heat = avg > 0.6 ? "high" : avg > 0.35 ? "mid" : "low";
+      busy.textContent = avg > 0.05 ? "running" : "idle";
     };
-    const cool = () => {
-      cells.forEach((c) => c.style.setProperty("--l", "0"));
-      lend.dataset.heat = "low";
-      lend.removeAttribute("data-busy");
-      busy.textContent = "idle";
+    const cold = () => heat(cores.map(() => 0));
+    // Spread around the run's real average of 5.3 of 8 cores, warming up at the start.
+    const loadsAt = (secs) => cores.map((_, i) => Math.min(1, secs / 9) * (i < 5 ? 0.9 : i === 5 ? 0.55 : 0.12) + Math.random() * 0.1);
+    // Each part of the trip: its name, the leg it lights, and how long it takes.
+    const TRIP = [["wait", 0, 700], ["pack", 0, 800], ["go", 1, 1600], ["run", 2, RUN * 100], ["back", 3, 1600], ["landed", 4, 9000]];
+    let at = TRIP.length - 1, t = 7000, last = 0, raf = 0, visible = false, lastHeat = 0;
+    show("landed", 4);
+    const tick = (now) => {
+      const dt = Math.min(64, now - last);
+      last = now; t += dt;
+      if (t > TRIP[at][2]) {
+        at = (at + 1) % TRIP.length; t = 0;
+        show(TRIP[at][0], TRIP[at][1]);
+        if (at === 0) clock.textContent = "0.0";
+        if (TRIP[at][0] === "back") { clock.textContent = RUN.toFixed(1); cold(); }
+      }
+      if (TRIP[at][0] === "run") {
+        const secs = Math.min(RUN, t / 100);
+        clock.textContent = secs.toFixed(1);
+        if (now - lastHeat > 420) { lastHeat = now; heat(loadsAt(secs)); }
+      }
+      raf = visible ? requestAnimationFrame(tick) : 0;
     };
-    // A believable spread around the real 5.3-core average: most cores pinned during a
-    // round, a short dip as each round hands off to the next.
-    const loadsAt = (secs) => {
-      const warm = Math.min(1, secs / 2.5);
-      const inRound = (secs % 10.2) / 10.2;
-      const dip = inRound > 0.94 || inRound < 0.03 ? 0.45 : 1;
-      return Array.from({ length: N }, (_, i) => {
-        const base = i < 6 ? 0.9 : 0.42;
-        const wobble = Math.sin(secs * 1.7 + i * 1.3) * 0.08 + (Math.random() - 0.5) * 0.08;
-        return Math.max(0, Math.min(1, (base + wobble) * warm * dip));
-      });
-    };
-    const lit = (a, b) => { from.classList.toggle("lit", a); to.classList.toggle("lit", b); };
-
-    const settle = () => {
-      win.dataset.state = "landed";
-      typed.textContent = COMMAND;
-      setLeg(4);
-      wire.style.setProperty("--w", "1");
-      lit(true, true);
-      showLog(RUN, false);
-      status.textContent = "Done · exit 0";
-      cool();
-    };
-    const landed = () => {
-      settle();
-      $$("[data-count]", win).forEach(countUp);
-    };
-
-    if (reduced) settle();
-    else {
-      let t = 0, step = "typing", visible = false, last = 0, raf = 0, lastHeat = 0;
-      const start = () => {
-        step = "typing"; t = 0; win.dataset.state = "typing"; typed.textContent = "";
-        setLeg(-1); clock.textContent = "0.0 s"; log.innerHTML = ""; shownLines = 0;
-        status.textContent = "Waiting"; wire.style.setProperty("--w", "0"); wire.classList.remove("up", "back");
-        lit(false, false); cool();
-      };
-      start();
-      const tick = (now) => {
-        const dt = Math.min(64, now - last); last = now; t += dt;
-        if (step === "typing") {
-          const n = Math.min(COMMAND.length, Math.floor((t - 600) / 55));
-          typed.textContent = n > 0 ? COMMAND.slice(0, n) : "";
-          if (n >= COMMAND.length && t > 600 + COMMAND.length * 55 + 500) { step = "pressed"; t = 0; win.dataset.state = "pressed"; }
-        } else if (step === "pressed" && t > 180) {
-          step = "pack"; t = 0; win.dataset.state = "running"; setLeg(0); lit(true, false); status.textContent = "Packing";
-        } else if (step === "pack" && t > 500) {
-          step = "upload"; t = 0; setLeg(1); wire.classList.add("up"); wire.style.setProperty("--w", "0.5"); status.textContent = "Uploading";
-        } else if (step === "upload" && t > 650) {
-          step = "run"; t = 0; setLeg(2); lit(true, true); wire.style.setProperty("--w", "1"); status.textContent = "Running on studio";
-        } else if (step === "run") {
-          const secs = Math.min(RUN, t / 100);
-          clock.textContent = `${secs.toFixed(1)} s`;
-          showLog(secs, true);
-          if (now - lastHeat > 380) { lastHeat = now; heat(loadsAt(secs)); }
-          if (secs >= RUN) { step = "return"; t = 0; setLeg(3); wire.classList.remove("up"); void wire.offsetWidth; wire.classList.add("back"); status.textContent = "Returning"; cool(); }
-        } else if (step === "return" && t > 520) { step = "landed"; t = 0; landed(); }
-        else if (step === "landed" && t > 7000) start();
-        raf = visible ? requestAnimationFrame(tick) : 0;
-      };
-      new IntersectionObserver(([e]) => {
-        visible = e.isIntersecting;
-        if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
-      }).observe(stage);
-    }
-  }
+    new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    }, { threshold: 0.3 }).observe(stage);
+  } else if (stage) $$(".legs li", stage).forEach((li) => li.classList.add("done"));
 })();

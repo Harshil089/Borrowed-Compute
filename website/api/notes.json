@@ -1,4 +1,26 @@
 {
+  "agent-v0.3.59-9": [
+    "Borrowed Compute is now called Sidle, with a hermit crab for an icon. Your sign-in, paired devices and settings stay as they are."
+  ],
+  "client-v0.3.59-9": [
+    "Borrowed Compute is now called Sidle, with a hermit crab for an icon. Your sign-in, paired devices and settings stay as they are."
+  ],
+  "agent-v0.3.59-8": [
+    "The log no longer reports a failed sign-in when a relay answers late."
+  ],
+  "client-v0.3.59-8": [
+    "The log no longer reports a failed sign-in when a relay answers late."
+  ],
+  "agent-v0.3.59-7": [
+    "The Mesh page draws your computers with their maker's mark. They connect themselves, or you drag a plug from one to another.",
+    "The Agent page reads like a work log: each step it took, and what came of it.",
+    "A calmer sidebar, with sharing, paired devices and logs moved into Settings."
+  ],
+  "client-v0.3.59-7": [
+    "The Mesh page draws your computers with their maker's mark. They connect themselves, or you drag a plug from one to another.",
+    "The Agent page reads like a work log: each step it took, and what came of it.",
+    "A calmer sidebar, with sharing, paired devices and logs moved into Settings."
+  ],
   "agent-v0.3.49": [
     "The Mesh page works when the Mac that holds your account is closed or asleep: it runs on this computer and shared ones, and says to open Borrowed Compute on the Mac."
   ],
