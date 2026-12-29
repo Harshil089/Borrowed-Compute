@@ -136,6 +136,8 @@ pub struct Spawned {
     pub stdout: File,
     pub stderr: File,
     pub group: Group,
+    /// Why the job has no Node, when it has none.
+    pub no_node: Option<String>,
 }
 
 /// The job's Job Object and AppContainer. Dropping it kills every process of the job;
@@ -415,18 +417,27 @@ pub fn spawn(
     let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;
     let mut preload = None;
+    let mut no_node = None;
     let mut env = env.to_vec();
     let mut program = program.to_path_buf();
     if let Some(toolchains) = toolchain_capability() {
         let work_root = workspace.parent().unwrap_or(workspace);
         grant_toolchains(toolchains, work_root);
         let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
-        let node = path.as_deref().filter(|_| confinement != Confinement::Off).and_then(|p| crate::job_node::folder(work_root, p, share));
+        let node = match path.as_deref().filter(|_| confinement != Confinement::Off).map(|p| crate::job_node::folder(work_root, p, share)) {
+            Some(Err(why)) => {
+                no_node = Some(why);
+                None
+            }
+            found => found.and_then(Result::ok),
+        };
         if let (Some(node), Some(old)) = (node, &path) {
             let first = std::iter::once(node.clone()).chain(std::env::split_paths(old));
             if let Ok(new) = std::env::join_paths(first) {
-                if program.file_name().is_some_and(|n| n.eq_ignore_ascii_case("node.exe")) {
-                    program = node.join("node.exe");
+                // `node`, `npm` and the rest of Node's folder, found in the installed one.
+                let from_node = program.parent().is_some_and(|d| d.join("node.exe").is_file());
+                if let Some(own) = program.file_name().map(|n| node.join(n)).filter(|p| from_node && p.is_file()) {
+                    program = own;
                 }
                 env.push(("PATH".into(), new.clone()));
                 path = Some(new);
@@ -462,6 +473,7 @@ pub fn spawn(
         stdout: File::from(stdout_read),
         stderr: File::from(stderr_read),
         group: Group { shared },
+        no_node,
     })
 }
 
@@ -671,6 +683,10 @@ pub fn current_path() -> Option<OsString> {
         if dir.is_absolute() && !dirs.contains(&dir) {
             dirs.push(dir);
         }
+    }
+    if !dirs.iter().any(|d| d.join("node.exe").is_file()) {
+        let stored = |n: &str| [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE].iter().find_map(|root| environment_value(*root, n, true));
+        dirs.extend(crate::job_node::installed(|n| stored(n).map(OsString::from).or_else(|| std::env::var_os(n))));
     }
     std::env::join_paths(dirs).ok()
 }

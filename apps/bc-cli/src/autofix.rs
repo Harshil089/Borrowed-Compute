@@ -281,6 +281,13 @@ pub fn after_failure(project: &Path, argv: &[String], output: &str, os: Os) -> O
 
 /// Says which language's tools the other computer lacks, when that is why a run failed.
 pub fn missing_tool(output: &str) -> Option<String> {
+    // A borrowed Windows PC says for itself why it has no Node (`uses_node` in bc-agent).
+    if output.contains("Sidle: Node.js is not installed") {
+        return Some("Node.js is not installed on the other computer. Install it there from nodejs.org, then run again; Sidle need not be restarted.".into());
+    }
+    if output.contains("Sidle: Node.js") {
+        return None;
+    }
     let unknown = |tool: &str| [format!("'{tool}' is not recognized"), format!("{tool}: command not found"), format!("{tool}: not found")].iter().any(|m| output.contains(m));
     let (name, site) = [
         (&["npm", "npx", "node"][..], "Node.js", "nodejs.org"),
@@ -288,7 +295,11 @@ pub fn missing_tool(output: &str) -> Option<String> {
         (&["cargo", "rustc"], "Rust", "rustup.rs"),
         (&["go"], "Go", "go.dev"),
     ].into_iter().find(|(tools, ..)| tools.iter().any(|t| unknown(t))).map(|(_, name, site)| (name, site))?;
-    Some(format!("{name} was not found on the other computer. Install it there from {site} and run again. If it is already installed there, update Sidle on that computer."))
+    // A Windows PC that says nothing about a missing Node runs a Sidle from before it could.
+    if name == "Node.js" && output.contains("is not recognized") {
+        return Some("The other computer runs an older Sidle, which may not find Node.js. Open Sidle there, press Check for updates in Settings, and run again.".into());
+    }
+    Some(format!("{name} was not found on the other computer. Install it there from {site} and run again."))
 }
 
 /// The command as shell steps, without the shell around it.
@@ -697,7 +708,11 @@ mod tests {
     #[test]
     fn a_missing_language_is_named() {
         let said = missing_tool("'npm' is not recognized as an internal or external command,").unwrap();
-        assert!(said.starts_with("Node.js was not found") && said.contains("nodejs.org"), "{said}");
+        assert!(said.contains("older Sidle"), "{said}");
+        let said = missing_tool("Sidle: Node.js is not installed on this computer.\r\n'npm' is not recognized as an internal").unwrap();
+        assert!(said.contains("nodejs.org"), "{said}");
+        assert_eq!(missing_tool("Sidle: Node.js at C:\\n could not be prepared for jobs: x.\n'npm' is not recognized"), None, "said already");
+        assert!(missing_tool("sh: npm: command not found").unwrap().contains("nodejs.org"));
         assert!(missing_tool("sh: python3: command not found").unwrap().contains("Python"));
         assert_eq!(missing_tool("'vite' is not recognized as an internal or external command,"), None, "a package, not a language");
     }

@@ -63,6 +63,23 @@ jobs:
       # (the agent runner and end-to-end run) are compiled out.
       - name: Test
         run: cargo test --workspace
+      # Node where jobs may not open it and the app cannot change that, then in a version
+      # manager's folder with nothing on the PATH.
+      - name: Test Node in awkward places
+        shell: pwsh
+        run: |
+          $node = "C:\Program Files\nodejs"
+          icacls $node /deny "*S-1-15-2-1:(OI)(CI)(RX)" "*S-1-15-2-2:(OI)(CI)(RX)" /Q
+          cargo test -p bc-agent --lib windows_installs
+          if ($LASTEXITCODE) { exit 1 }
+          icacls $node /reset /T /Q | Out-Null
+          New-Item -ItemType Directory "$env:LOCALAPPDATA\nvm" -Force | Out-Null
+          robocopy $node "$env:LOCALAPPDATA\nvm\v22.0.0" /E /NFL /NDL /NJH /NJS /NP
+          Rename-Item $node nodejs-away
+          $env:PATH = ($env:PATH -split ';' | Where-Object { -not (Test-Path "$_\node.exe") }) -join ';'
+          cargo test -p bc-agent --lib -- windows_node windows_installs --nocapture 2>&1 | Tee-Object -Variable said
+          if ($LASTEXITCODE -or ($said -match "Node is not installed")) { exit 1 }
+          exit 0
 
   installer:
     needs: changes

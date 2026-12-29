@@ -1,4 +1,12 @@
 {
+  "agent-v0.3.59-15": [
+    "Node projects run on a borrowed Windows PC even when Node is in a folder only an administrator can open, or is not on its PATH.",
+    "When a run cannot find Node, the message says whether Node is missing on that computer or its Sidle needs an update."
+  ],
+  "client-v0.3.59-15": [
+    "Node projects run on a borrowed Windows PC even when Node is in a folder only an administrator can open, or is not on its PATH.",
+    "When a run cannot find Node, the message says whether Node is missing on that computer or its Sidle needs an update."
+  ],
   "agent-v0.3.59-14": [
     "Node projects run on a Windows PC you borrow: npm install, Vite and Next.js work, wherever Node is installed there.",
     "When Node, Python, Rust or Go is missing on the other computer, the run says so and where to get it."
