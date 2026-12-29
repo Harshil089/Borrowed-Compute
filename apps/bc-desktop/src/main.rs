@@ -1,6 +1,6 @@
 //! Sidle: the desktop app, on Mac and Windows. It both uses other devices
 //! (sends a project and a command to a paired device and streams the output back, the
-//! same flows as the `bc` command) and lends this one (`lend.rs`).
+//! same flows as the `sidle` command) and lends this one (`lend.rs`).
 //!
 //! It is a normal app with a Dock icon or taskbar button. With "Run in background" on,
 //! quitting only hides it: it keeps lending and shows a menu-bar or tray icon to reopen it
@@ -52,7 +52,7 @@ use tokio::sync::oneshot;
 
 impl AppState {
     /// A client for the saved cloud address and session. Read from disk each time, so a
-    /// sign-in with the `bc` command shows up here too.
+    /// sign-in with the `sidle` command shows up here too.
     fn cloud(&self) -> CloudClient {
         CloudClient::from_home(cloud_url_for(&self.home), &self.home)
     }
@@ -358,7 +358,7 @@ async fn sign_out_locally(state: &AppState, lend: &LendState) {
     lend.signed_in_or_out().await;
 }
 
-/// Normalizes a device code. The app pairs by code only; web addresses stay a `bc` option.
+/// Normalizes a device code. The app pairs by code only; web addresses stay a `sidle` option.
 fn device_code(input: &str) -> CmdResult<String> {
     let url = bc_auth::normalize_cloud_url(input).map_err(err_chain)?;
     if !url.starts_with("iroh://") {
@@ -998,7 +998,7 @@ impl Write for EmitWriter {
 }
 
 /// One home per device, so lending and using share one key, one session and one account:
-/// on a Mac the folder the Mac app used, elsewhere the PC app's, which `bc` shares. Each
+/// on a Mac the folder the Mac app used, elsewhere the PC app's, which `sidle` shares. Each
 /// device keeps what it had before the two apps merged.
 fn device_home() -> PathBuf {
     let home = if cfg!(target_os = "macos") {

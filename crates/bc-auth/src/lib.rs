@@ -1,4 +1,4 @@
-//! Client for the cloud API, shared by `bc` and `bc-agent`.
+//! Client for the cloud API, shared by `sidle` and `bc-agent`.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};

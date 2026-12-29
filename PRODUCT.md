@@ -25,7 +25,7 @@ Not pixels (remote desktop, cloud streaming) and not infrastructure (SSH build f
 - One app, **Sidle**, on Mac and Windows, borrowing in any direction (PC to Mac, Mac to PC, PC to PC, Mac to Mac):
   - **Use**: pick a paired device, pick a project folder, type a command or use the folder's `bc.toml`, watch live output, see timings (connect, upload, first output, total, direct vs relay) and what the other computer used (CPU time, cores, peak memory, run time). Each run's log is saved locally.
   - **This device**: Lend this device (on by default on a Mac, off on a PC), approve pairing requests by typing the requester's code, paired devices, the code other devices sign in with when the account lives here, sharing with guests, recent jobs with compute usage, logs, Run in background.
-- A `bc` command-line tool does the same as the client app; both share one device identity.
+- A `sidle` command-line tool does the same as the client app; both share one device identity.
 - Sign-in is GitHub device flow: the app shows a code, the user enters it on github.com.
 - Jobs are batch only: no remote shells, debuggers or language servers.
 - Typical jobs: `cargo test`, `npm run build`, `python train.py`, benchmarks lasting seconds to an hour.

@@ -1,6 +1,6 @@
 [package]
 name = "bc-cli"
-description = "The `bc` command: send jobs to a paired Mac and stream the results."
+description = "The `sidle` command: send jobs to a paired Mac and stream the results."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

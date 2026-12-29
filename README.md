@@ -195,7 +195,7 @@ is ad-hoc signed and not notarized, and the Windows installer is not code-signed
 
 ## Command line
 
-`bc` does what the app does and shares its device identity.
+`sidle` does what the app does and shares its device identity.
 
 ```bash
 sidle login                          # --google for Google
@@ -225,7 +225,7 @@ sidle agent list | log | eval
 | `crates/bc-infer` | The inference engine: GGUF, quantized kernels, Llama/Qwen, tokenizers, Metal and CUDA |
 | `crates/bc-mesh` | Several devices as one: probing, planning, pipelines, speculative decoding |
 | `apps/bc-agent` | Lending: job runner, sandboxes, services, port forwarding, guests |
-| `apps/bc-cli` | `bc`: packing, running, detection, auto-fix, forwarding, mesh, OpenAI endpoint, the agent |
+| `apps/bc-cli` | `sidle`: packing, running, detection, auto-fix, forwarding, mesh, OpenAI endpoint, the agent |
 | `apps/bc-cloud` | Cloud API: sign-in, devices, pairing, presence (axum; SQLite or Postgres) |
 | `apps/bc-desktop` | The app "Sidle" for Mac and Windows (Tauri 2, plain HTML/CSS/JS) |
 | `docs/` | `mesh.md` (the Mesh design), `harness.md` (the agent), `frontier.md` (faster decoding), agent evals |

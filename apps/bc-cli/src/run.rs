@@ -37,7 +37,7 @@ pub enum Exit {
 }
 
 impl Exit {
-    /// Exit status for the local `bc` process. 124 matches the `timeout` command.
+    /// Exit status for the local `sidle` process. 124 matches the `timeout` command.
     pub fn status(&self) -> i32 {
         match self {
             Exit::Code(c) => *c,
