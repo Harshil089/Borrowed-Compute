@@ -26,17 +26,9 @@ jobs:
         timeout-minutes: 20
         env:
           PROBE_RUN: |
-            cmake --version & where clang-23 & clang-23.exe --version
-            cmake --version & clang --version
-            cmake --version & clang-23.exe --config-system-dir=x -v -c a.c & echo done %errorlevel%
-            node s.js clang-23.exe --version & rem cmake
-            node s.js clang.exe -v -c a.c & rem cmake
-            java -version
+            cmake --version & clang -v -c a.c
             java A.java
-            mvn -v
-            gradle --version
-            rustc -vV
-            cargo build -v
+            cargo run
           SIDLE_TEST_BARE: ${{ startsWith(matrix.tool, 'bare') && '1' || '' }}
         shell: pwsh
         run: |

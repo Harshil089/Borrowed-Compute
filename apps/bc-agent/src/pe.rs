@@ -1,4 +1,4 @@
-//! Points one function a Windows program imports at another DLL.
+//! Points functions a Windows program imports at another DLL.
 //!
 //! A program's import table lists, for each DLL, the functions it wants and where to put
 //! their addresses. This adds a table entry for the new DLL, after the others, that fills
@@ -29,9 +29,10 @@ fn name_at(file: &[u8], at: usize) -> Option<&[u8]> {
     file.get(at..)?.split(|b| *b == 0).next()
 }
 
-/// `file` with every import of `function` taken from `export` of `dll` instead. `None` when
-/// it is not a 64-bit program, does not import it, or has no room for one more section.
-pub fn redirect(file: &[u8], function: &str, dll: &str, export: &str) -> Option<Vec<u8>> {
+/// `file` with each function of `changes` it imports taken from `dll` instead, under the
+/// name given beside it. `None` when it is not a 64-bit program, imports none of them, or
+/// has no room for one more section.
+pub fn redirect(file: &[u8], dll: &str, changes: &[(&str, &str)]) -> Option<Vec<u8>> {
     let pe = u32_at(file, 0x3c)?;
     if file.get(..2)? != b"MZ" || file.get(pe..pe + 4)? != b"PE\0\0" || u16_at(file, pe + 24)? != 0x20b {
         return None;
@@ -67,8 +68,11 @@ pub fn redirect(file: &[u8], function: &str, dll: &str, export: &str) -> Option<
                 break;
             }
             // The top bit marks an import by number. A name follows a two-byte hint.
-            if high >> 31 == 0 && name_at(file, offset(low)? + 2)? == function.as_bytes() {
-                places.push(addresses + i * 8);
+            if high >> 31 == 0 {
+                let name = name_at(file, offset(low)? + 2)?;
+                if let Some((_, export)) = changes.iter().find(|(function, _)| function.as_bytes() == name) {
+                    places.push((addresses + i * 8, *export));
+                }
             }
             thunk += 8;
         }
@@ -95,21 +99,23 @@ pub fn redirect(file: &[u8], function: &str, dll: &str, export: &str) -> Option<
     let mut added = file.get(table..table + entries * DESCRIPTOR)?.to_vec();
     let after = added.len() + (places.len() + 1) * DESCRIPTOR;
     let thunks = align(after, 8);
-    let hint = thunks + 16;
-    let dll_name = hint + 2 + export.len() + 1;
-    for place in &places {
-        for value in [start + thunks, 0, 0, start + dll_name, *place] {
+    let names = thunks + places.len() * 16;
+    let (mut lists, mut texts) = (Vec::new(), dll.as_bytes().to_vec());
+    texts.push(0);
+    for (i, (place, export)) in places.iter().enumerate() {
+        for value in [start + thunks + i * 16, 0, 0, start + names, *place] {
             added.extend((value as u32).to_le_bytes());
         }
+        texts.resize(align(texts.len(), 2), 0);
+        lists.extend(((start + names + texts.len()) as u64).to_le_bytes());
+        lists.extend([0; 8]);
+        texts.extend([0, 0]);
+        texts.extend(export.as_bytes());
+        texts.push(0);
     }
     added.resize(thunks, 0);
-    added.extend((start as u64 + hint as u64).to_le_bytes());
-    added.extend([0; 8]);
-    added.extend([0, 0]);
-    added.extend(export.as_bytes());
-    added.push(0);
-    added.extend(dll.as_bytes());
-    added.push(0);
+    added.extend(lists);
+    added.extend(texts);
 
     let mut out = file.to_vec();
     out.resize(align(file.len(), file_step), 0);
@@ -140,8 +146,8 @@ mod tests {
 
     #[test]
     fn only_programs_that_import_it_change() {
-        assert!(redirect(b"not a program", "F", "a.dll", "f").is_none());
-        assert!(redirect(&[], "F", "a.dll", "f").is_none());
+        assert!(redirect(b"not a program", "a.dll", &[("F", "f")]).is_none());
+        assert!(redirect(&[], "a.dll", &[("F", "f")]).is_none());
     }
 
     /// This test program asks for a file's path itself, so it is a real one to change.
@@ -150,8 +156,8 @@ mod tests {
     fn a_redirected_program_still_runs() {
         let dir = tempfile::tempdir().unwrap();
         let own = std::fs::read(std::env::current_exe().unwrap()).unwrap();
-        let changed = redirect(&own, "GetFinalPathNameByHandleW", crate::tools::PATH_DLL, "sidle_final_path").expect("imports it");
-        assert!(redirect(&changed, "GetFinalPathNameByHandleW", "a.dll", "f").is_some(), "still a well-formed program");
+        let changed = redirect(&own, crate::tools::PATH_DLL, &crate::tools::PATH_FUNCTIONS).expect("imports them");
+        assert!(redirect(&changed, "a.dll", &[("GetFinalPathNameByHandleW", "f")]).is_some(), "still a well-formed program");
         std::fs::write(dir.path().join("t.exe"), changed).unwrap();
         let run = || std::process::Command::new(dir.path().join("t.exe")).args(["--list", "pe::"]).env("PATH", "").output().unwrap();
         assert!(!run().status.success(), "it needs the DLL now");

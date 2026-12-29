@@ -17,6 +17,15 @@ pub const PATH_DLL: &str = "sidle-path.dll";
 #[cfg(windows)]
 pub const PATH_DLL_BYTES: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/sidle-path.dll"));
 
+/// What it answers in place of Windows, and under which name.
+#[cfg(windows)]
+pub const PATH_FUNCTIONS: [(&str, &str); 4] = [
+    ("GetFinalPathNameByHandleW", "sidle_final_path"),
+    ("GetLongPathNameW", "sidle_long_path"),
+    ("FindFirstFileW", "sidle_find_first"),
+    ("GetVolumePathNameW", "sidle_volume_path"),
+];
+
 /// One archive of a tool.
 struct Part {
     url: &'static str,
@@ -224,7 +233,7 @@ mod imp {
     use sha2::{Digest, Sha256};
     use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
-    use super::{Part, Tool, PATH_DLL, PATH_DLL_BYTES};
+    use super::{Part, Tool, PATH_DLL, PATH_DLL_BYTES, PATH_FUNCTIONS};
     use crate::sandbox_windows::{open_for_jobs, spawn, wait, Confinement};
 
     /// What a job gets for its tools: folders to put first on its PATH, and variables.
@@ -429,7 +438,7 @@ mod imp {
             if path.is_dir() {
                 redirect(&path)?;
             } else if path.extension().is_some_and(|e| ["exe", "dll", "pyd"].iter().any(|n| e.eq_ignore_ascii_case(n))) {
-                if let Some(new) = crate::pe::redirect(&std::fs::read(&path)?, "GetFinalPathNameByHandleW", PATH_DLL, "sidle_final_path") {
+                if let Some(new) = crate::pe::redirect(&std::fs::read(&path)?, PATH_DLL, &PATH_FUNCTIONS) {
                     std::fs::write(&path, new)?;
                     changed = true;
                 }

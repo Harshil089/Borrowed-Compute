@@ -610,11 +610,15 @@ mod tests {
             denied_ports: Vec::new(), guest: false,
         };
         let (tx, mut rx) = mpsc::channel(64);
-        let ws = run_job(&config, &req, archive, tx).await;
-        let mut msgs = Vec::new();
-        while let Some(m) = rx.recv().await {
-            msgs.push(m);
-        }
+        // Read while the job runs, or one that prints a lot waits for ever.
+        let read = async {
+            let mut msgs = Vec::new();
+            while let Some(m) = rx.recv().await {
+                msgs.push(m);
+            }
+            msgs
+        };
+        let (ws, msgs) = tokio::join!(run_job(&config, &req, archive, tx), read);
         (msgs, ws, root.keep())
     }
 
@@ -1122,7 +1126,7 @@ mod tests {
     async fn bare_python() {
         let app = "import asyncio, multiprocessing, os, subprocess, sys, tempfile\nimport requests\n\n\ndef square(x):\n    return x * x\n\n\nasync def child():\n    p = await asyncio.create_subprocess_exec(sys.executable, '-c', 'print(7)', stdout=subprocess.PIPE)\n    return (await p.communicate())[0].strip().decode()\n\n\nif __name__ == '__main__':\n    print('page', requests.get('https://pypi.org/simple/six/').status_code)\n    subprocess.run([sys.executable, '-V'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)\n    print('pool', multiprocessing.Pool(2).map(square, [2, 3]), 'child', asyncio.run(child()))\n    os.path.realpath(tempfile.mkdtemp(), strict=True)\n    print('all done')\n";
         let files = [("app.py", app), ("test_x.py", "def test_x():\n    assert True\n")];
-        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
+        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -m venv other && echo launcher fine";
         bare(line, &files, &["Python is ready", "page 200", "pool [4, 9] child 7", "all done", "1 passed", "launcher fine"]).await;
     }
 
