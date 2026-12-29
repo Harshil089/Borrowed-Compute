@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [node, python, go, rust, java, dotnet, cmake]
+        language: [node, python, go, rust, java, dotnet, cmake, as an ordinary user]
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -107,10 +107,40 @@ jobs:
       - name: Compile
         run: cargo test -p bc-agent --lib --no-run
       - name: Test
+        if: matrix.language != 'as an ordinary user'
         timeout-minutes: 20
         env:
           SIDLE_TEST_BARE: 1
         run: cargo test -p bc-agent --lib bare_${{ matrix.language }} -- --ignored --nocapture
+      # The rest runs as an administrator, which most people who lend a PC are not, and may
+      # do more: this account may not, and no setup has run for it.
+      - name: Test as someone who is not an administrator
+        if: matrix.language == 'as an ordinary user'
+        timeout-minutes: 25
+        shell: pwsh
+        run: |
+          $built = cargo test -p bc-agent --lib --no-run --message-format=json | ConvertFrom-Json | Where-Object executable
+          New-Item -ItemType Directory C:\ordinary | Out-Null
+          Copy-Item $built.executable C:\ordinary\t.exe
+          $password = "aA1!" + [guid]::NewGuid()
+          net user ordinary $password /add | Out-Null
+          icacls C:\ordinary /grant "ordinary:(OI)(CI)F" /Q
+          Set-Content C:\ordinary\run.cmd @'
+          whoami /groups | findstr /c:"S-1-5-32-544" && echo THIS IS AN ADMINISTRATOR
+          C:\ordinary\t.exe windows_jobs --nocapture
+          if errorlevel 1 set failed=1
+          set SIDLE_TEST_BARE=1
+          for %%t in (go cmake node python java) do (
+            C:\ordinary\t.exe bare_%%t --ignored --nocapture
+            if errorlevel 1 set failed=1
+          )
+          if defined failed (echo FAILED) else echo ALL PASSED
+          '@
+          $who = [pscredential]::new("$env:COMPUTERNAME\ordinary", (ConvertTo-SecureString $password -AsPlainText -Force))
+          Start-Process cmd.exe -ArgumentList '/c C:\ordinary\run.cmd > C:\ordinary\out.txt 2>&1' -Credential $who -LoadUserProfile -WorkingDirectory C:\ordinary -Wait
+          Get-Content C:\ordinary\out.txt
+          $out = Get-Content C:\ordinary\out.txt -Raw
+          if ($out -notmatch 'ALL PASSED' -or $out -match 'THIS IS AN ADMINISTRATOR|no devices of its own') { exit 1 }
 
   installer:
     needs: changes

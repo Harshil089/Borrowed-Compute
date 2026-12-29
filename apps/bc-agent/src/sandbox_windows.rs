@@ -232,7 +232,7 @@ impl JobDrives {
                     if whole {
                         out.extend(drive.letter.encode_utf16());
                         // `W:` alone is the folder last used there, not its top.
-                        if !after.is_some_and(|c| plain(c) == b'\\' as u16) {
+                        if after.is_none_or(|c| plain(c) != b'\\' as u16) {
                             out.push(b'\\' as u16);
                         }
                         at += folder.len();
