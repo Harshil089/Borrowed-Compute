@@ -292,6 +292,7 @@ async fn execute(
             let (tx, seq) = (tx.clone(), seq.clone());
             async move {
                 while let Some(line) = said.recv().await {
+                    eprintln!("{line}");
                     let data = format!("Sidle: {line}\r\n").into_bytes();
                     let _ = tx.send(AgentMsg::Output { stream: OutputStream::Stderr, seq: seq.fetch_add(1, Ordering::Relaxed), data }).await;
                 }
@@ -1102,7 +1103,7 @@ mod tests {
     async fn bare_python() {
         let app = "import asyncio, multiprocessing, os, subprocess, sys, tempfile\nimport requests\n\n\ndef square(x):\n    return x * x\n\n\nasync def child():\n    p = await asyncio.create_subprocess_exec(sys.executable, '-c', 'print(7)', stdout=subprocess.PIPE)\n    return (await p.communicate())[0].strip().decode()\n\n\nif __name__ == '__main__':\n    print('page', requests.get('https://pypi.org/simple/six/').status_code)\n    subprocess.run([sys.executable, '-V'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)\n    print('pool', multiprocessing.Pool(2).map(square, [2, 3]), 'child', asyncio.run(child()))\n    os.path.realpath(tempfile.mkdtemp(), strict=True)\n    print('all done')\n";
         let files = [("app.py", app), ("test_x.py", "def test_x():\n    assert True\n")];
-        let line = "(python -m venv --without-pip v2 & v2\\Scripts\\python -m ensurepip) & python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
+        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
         bare(line, &files, &["Python is ready", "page 200", "pool [4, 9] child 7", "all done", "1 passed", "launcher fine"]).await;
     }
 

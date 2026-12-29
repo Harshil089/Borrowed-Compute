@@ -84,6 +84,9 @@ static PYTHON: Tool = Tool {
     paths: true,
     env: &[],
     scripts: &[
+        // Python 3.13 makes temporary folders only their owner may open, which leaves out
+        // the job that made them. `site` runs this in every virtualenv too.
+        ("Lib/sitecustomize.py", "import os\n\n_mkdir = os.mkdir\n\n\ndef mkdir(path, mode=0o777, **more):\n    return _mkdir(path, 0o777 if mode == 0o700 else mode, **more)\n\n\nos.mkdir = mkdir\n"),
         // The launcher's `-3.12` asks for a version there is no second one of here.
         ("py.cmd", "@echo off\r\nset \"a=%~1\"\r\nif \"%a:~0,2%\"==\"-3\" (for /f \"tokens=1*\" %%i in (\"%*\") do \"%~dp0python.exe\" %%j) else \"%~dp0python.exe\" %*\r\n"),
         ("python3.cmd", "@\"%~dp0python.exe\" %*\r\n"),

@@ -38,7 +38,7 @@ use std::sync::Arc;
 
 use windows_sys::core::BOOL;
 use windows_sys::Win32::Foundation::{
-    DuplicateHandle, LocalFree, RtlNtStatusToDosError, SetHandleInformation, DUPLICATE_CLOSE_SOURCE, DUPLICATE_SAME_ACCESS, HANDLE, HANDLE_FLAG_INHERIT,
+    DuplicateHandle, LocalFree, RtlNtStatusToDosError, SetHandleInformation, DUPLICATE_SAME_ACCESS, STILL_ACTIVE, HANDLE, HANDLE_FLAG_INHERIT,
 };
 use windows_sys::Win32::Security::Authorization::{
     ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
@@ -51,7 +51,7 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows_sys::Win32::Security::{
     CreateWellKnownSid, DeriveCapabilitySidsFromName, DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf,
-    GetTokenInformation, SecurityImpersonation, TokenImpersonation, TokenStatistics, TOKEN_STATISTICS, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
+    GetLengthSid, GetTokenInformation, SecurityImpersonation, TokenImpersonation, TokenStatistics, TOKEN_STATISTICS, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
     InitializeSecurityDescriptor, SetFileSecurityW, SetSecurityDescriptorControl, SetSecurityDescriptorDacl,
     WinBuiltinAnyPackageSid, WinCapabilityInternetClientSid, WinCapabilityPrivateNetworkClientServerSid,
     ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_CAPABILITIES,
@@ -73,11 +73,11 @@ use windows_sys::Win32::System::Registry::{
     RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
 };
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, CreateProcessWithLogonW, DeleteProcThreadAttributeList, GetCurrentProcess, GetExitCodeProcess, InitializeProcThreadAttributeList,
+    CreateProcessW, CreateProcessWithLogonW, DeleteProcThreadAttributeList, GetCurrentProcess, GetExitCodeProcess, GetProcessId, InitializeProcThreadAttributeList,
     OpenProcessToken, ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
     CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, INFINITE,
     LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, LOGON_NETCREDENTIALS_ONLY,
-    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+    PROCESS_DUP_HANDLE, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
     STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
 };
 
@@ -95,6 +95,9 @@ const GENERIC_READ: u32 = 0x8000_0000;
 
 /// The argument that makes the agent's own program a relay ([`relay_main`]).
 pub const RELAY_ARG: &str = "--bc-relay";
+/// The argument that makes it a job's launcher ([`Devices`]), and where its order is.
+pub const LAUNCH_ARG: &str = "--bc-launch";
+const LAUNCH_ORDER: &str = "SIDLE_LAUNCH_ORDER";
 /// The arguments for the one-time setup that needs an administrator ([`setup`]).
 pub const SETUP_ARG: &str = "--bc-setup";
 pub const SETUP_CHECK_ARG: &str = "--bc-setup-check";
@@ -168,68 +171,137 @@ struct Shared {
 /// session of its own, in which `NUL` is a file in its workspace and `pipe` is the place it
 /// may use. Every program the job starts is in that session; no other program is.
 ///
-/// The session is that of a stand-in process, started with "network credentials only" (the
-/// same user, made-up credentials for other computers), never resumed, and named as the
-/// job's parent. It ends with the job.
+/// The session is made by starting this program again with "network credentials only" (the
+/// same user, made-up credentials for other computers). That copy, the launcher, starts the
+/// job's program, which is how the program gets into the session, and exits. The session
+/// lasts as long as the job has a process in it.
 struct Devices {
-    parent: OwnedHandle,
     nul: File,
     /// The names, which last as long as these are open.
     _links: Vec<OwnedHandle>,
 }
 
-impl Devices {
+/// The launcher, waiting to be told what to start.
+struct Launcher {
+    process: OwnedHandle,
+    thread: OwnedHandle,
+    order: PathBuf,
+}
+
+impl Launcher {
     fn new(job: &OwnedHandle, workspace: &Path) -> io::Result<Self> {
-        let system = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
-        let program = wide(Path::new(&system).join("System32").join("cmd.exe").as_os_str());
-        let mut line = wide(OsStr::new("cmd.exe"));
+        let order = workspace.join("launch-order");
+        let program = relay_program()?;
+        let mut line = Vec::new();
+        quote(program.as_os_str(), &mut line);
+        // The program of the unit tests runs a test that does the same.
+        let arguments = if cfg!(test) { "--exact sandbox_windows::tests::launcher" } else { LAUNCH_ARG };
+        line.extend(format!(" {arguments}\0").encode_utf16());
+        let program = wide(program.as_os_str());
+        let environment = environment_block(&[(LAUNCH_ORDER.into(), order.clone().into_os_string())]);
         let [user, domain, password] = ["sidle", ".", "none"].map(|s| wide(OsStr::new(s)));
         // SAFETY: plain data, with its size set below.
-        let (mut startup, mut info): (STARTUPINFOW, PROCESS_INFORMATION) = unsafe { (zeroed(), zeroed()) };
+        let mut startup: STARTUPINFOW = unsafe { zeroed() };
         startup.cb = size_of::<STARTUPINFOW>() as u32;
-        let mut start = || {
-            // SAFETY: NUL-terminated strings, a mutable command line, and output space.
-            check(unsafe {
-                CreateProcessWithLogonW(
-                    user.as_ptr(), domain.as_ptr(), password.as_ptr(), LOGON_NETCREDENTIALS_ONLY, program.as_ptr(), line.as_mut_ptr(),
-                    CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &startup, &mut info,
-                )
-            })
-        };
         // Windows starts its service for this on first use, and turns away whoever asks
         // while it does.
-        for _ in 0..20 {
-            if start().is_ok() {
-                break;
+        let mut tries = 0;
+        let info = loop {
+            // SAFETY: plain data for output.
+            let mut info: PROCESS_INFORMATION = unsafe { zeroed() };
+            // SAFETY: NUL-terminated strings, a mutable command line, a double-NUL-terminated
+            // environment, and output space.
+            let started = check(unsafe {
+                CreateProcessWithLogonW(
+                    user.as_ptr(), domain.as_ptr(), password.as_ptr(), LOGON_NETCREDENTIALS_ONLY, program.as_ptr(), line.as_mut_ptr(),
+                    CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, environment.as_ptr() as _, null(), &startup, &mut info,
+                )
+            });
+            match started {
+                Ok(()) => break info,
+                Err(e) if tries == 20 => return Err(e),
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
             }
-            std::thread::sleep(std::time::Duration::from_millis(100));
-        }
-        if info.hProcess.is_null() {
-            return Err(io::Error::other("Windows would not start a session for it"));
-        }
+            tries += 1;
+        };
         // SAFETY: fresh handles that we now own.
-        let (parent, _thread) = unsafe { (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) };
-        let made = Self::define(job, &parent, workspace);
-        if made.is_err() {
-            // SAFETY: a valid process handle.
-            unsafe { TerminateProcess(parent.as_raw_handle(), 1) };
-        }
-        let (nul, links) = made?;
-        Ok(Devices { nul, parent, _links: links })
+        let (process, thread) = unsafe { (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) };
+        let launcher = Launcher { process, thread, order };
+        // It and what it starts die with the job, even if the agent crashes.
+        // SAFETY: valid handles.
+        check(unsafe { AssignProcessToJobObject(job.as_raw_handle(), launcher.process.as_raw_handle()) })?;
+        Ok(launcher)
     }
 
-    fn define(job: &OwnedHandle, parent: &OwnedHandle, workspace: &Path) -> io::Result<(File, Vec<OwnedHandle>)> {
-        // It dies with the job, even if the agent crashes.
+    /// Has `program` started, not yet running, in the launcher's session.
+    fn start(&self, mut program: Program) -> io::Result<OwnedHandle> {
+        let there = |handle: HANDLE, access: u32, inherit: bool, options: u32| -> io::Result<usize> {
+            let mut copy = null_mut();
+            // SAFETY: valid handles and output space.
+            check(unsafe { DuplicateHandle(GetCurrentProcess(), handle, self.process.as_raw_handle(), &mut copy, access, inherit as BOOL, options) })?;
+            Ok(copy as usize)
+        };
+        for h in &mut program.stdio {
+            *h = there(*h as HANDLE, 0, true, DUPLICATE_SAME_ACCESS)?;
+        }
+        // SAFETY: this process's own handle, always valid.
+        program.agent = there(unsafe { GetCurrentProcess() }, PROCESS_DUP_HANDLE, false, 0)?;
+        std::fs::write(&self.order, serde_json::to_vec(&program)?)?;
         // SAFETY: valid handles.
-        check(unsafe { AssignProcessToJobObject(job.as_raw_handle(), parent.as_raw_handle()) })?;
+        let code = unsafe {
+            ResumeThread(self.thread.as_raw_handle());
+            WaitForSingleObject(self.process.as_raw_handle(), 30_000);
+            let mut code = 0;
+            check(GetExitCodeProcess(self.process.as_raw_handle(), &mut code))?;
+            code
+        };
+        // It holds this process's environment, which is not the job's to read.
+        let _ = std::fs::remove_file(&self.order);
+        match code {
+            0 => Err(io::Error::other("the launcher started nothing")),
+            // SAFETY: a handle the launcher put in this process for us.
+            c if c % 4 == 0 => Ok(unsafe { OwnedHandle::from_raw_handle(c as usize as HANDLE) }),
+            c if c == STILL_ACTIVE as u32 => Err(io::Error::other("the launcher did not answer")),
+            c => Err(io::Error::from_raw_os_error((c >> 1) as i32)),
+        }
+    }
+}
+
+impl Drop for Launcher {
+    fn drop(&mut self) {
+        // SAFETY: a valid process handle; it has normally exited by now.
+        unsafe { TerminateProcess(self.process.as_raw_handle(), 0) };
+    }
+}
+
+/// The launcher's side: starts what the order names and exits with the number of a handle
+/// to it in the agent (always a multiple of 4), or with an odd number that says what
+/// Windows refused.
+fn launcher_main() -> i32 {
+    let run = || -> io::Result<i32> {
+        let order = std::env::var_os(LAUNCH_ORDER).ok_or_else(|| io::Error::other("no order"))?;
+        let program: Program = serde_json::from_slice(&std::fs::read(order)?)?;
+        let agent = program.agent as HANDLE;
+        let (_, process, _thread) = create(program)?;
+        let mut there = null_mut();
+        // SAFETY: valid handles and output space.
+        check(unsafe { DuplicateHandle(GetCurrentProcess(), process.as_raw_handle(), agent, &mut there, 0, 0, DUPLICATE_SAME_ACCESS) })?;
+        Ok(there as usize as i32)
+    };
+    run().unwrap_or_else(|e| e.raw_os_error().unwrap_or(1) << 1 | 1)
+}
+
+impl Devices {
+    fn new(launcher: &Launcher, workspace: &Path) -> io::Result<Self> {
         let nul = File::options().read(true).write(true).create(true).truncate(true).open(workspace.join("null-device"))?;
         let mut target = vec![0u16; 32768];
         // SAFETY: a buffer of the size passed.
         check(unsafe { GetFinalPathNameByHandleW(nul.as_raw_handle(), target.as_mut_ptr(), target.len() as u32, VOLUME_NAME_NT) } as BOOL)?;
         let end = target.iter().position(|c| *c == 0).unwrap_or(target.len());
-        let names = session_names(parent)?;
-        let links = vec![link(&names, "NUL", &target[..end])?, link(&names, "PIPE", &"\\Device\\NamedPipe\\LOCAL".encode_utf16().collect::<Vec<_>>())?];
-        Ok((nul, links))
+        let names = session_names(&launcher.process)?;
+        let pipes: Vec<u16> = "\\Device\\NamedPipe\\LOCAL".encode_utf16().collect();
+        let links = vec![link(&names, "NUL", &target[..end])?, link(&names, "PIPE", &pipes)?];
+        Ok(Devices { nul, _links: links })
     }
 
     /// Reads of `NUL` find nothing, so what was written to it goes away again and again.
@@ -244,13 +316,6 @@ impl Devices {
                 std::thread::sleep(std::time::Duration::from_millis(100));
             }
         });
-    }
-}
-
-impl Drop for Devices {
-    fn drop(&mut self) {
-        // SAFETY: a valid process handle.
-        unsafe { TerminateProcess(self.parent.as_raw_handle(), 0) };
     }
 }
 
@@ -286,6 +351,7 @@ const SYMBOLIC_LINK_QUERY: u32 = 1;
 
 #[link(name = "ntdll")]
 unsafe extern "system" {
+    fn NtResumeProcess(process: HANDLE) -> i32;
     fn NtOpenDirectoryObject(handle: *mut HANDLE, access: u32, object: *const NtObject) -> i32;
     fn NtCreateSymbolicLinkObject(handle: *mut HANDLE, access: u32, object: *const NtObject, target: *const NtName) -> i32;
 }
@@ -487,10 +553,11 @@ impl JobHandle {
         let cwd = std::env::temp_dir();
         let (_, process) = launch(
             &self.0,
-            &wide(program.as_os_str()),
+            None,
+            wide(program.as_os_str()),
             line,
             &cwd,
-            &environment_block(&[]),
+            environment_block(&[]),
             [input_read.as_raw_handle(), output_write.as_raw_handle(), errors.as_raw_handle()],
         )?;
         // Only the relay holds these ends now, so its exit closes the pipes.
@@ -648,9 +715,18 @@ pub fn spawn(
         let name = String::from_utf16_lossy(&container.name);
         std::fs::create_dir_all(Path::new(local).join("Packages").join(name.trim_end_matches('\0')).join("AC").join("Temp"))?;
     }
-    let devices = container.as_ref().and_then(|_| {
-        Devices::new(&job, workspace).inspect_err(|e| eprintln!("the job shares this PC's devices: {e}")).ok()
+    let session = container.as_ref().map(|_| {
+        let launcher = Launcher::new(&job, workspace)?;
+        Devices::new(&launcher, workspace).map(|devices| (launcher, devices))
     });
+    let (launcher, devices) = match session {
+        Some(Ok((launcher, devices))) => (Some(launcher), Some(devices)),
+        Some(Err(e)) => {
+            eprintln!("the job has no devices of its own: {e}");
+            (None, None)
+        }
+        None => (None, None),
+    };
     let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false), devices });
     if shared.devices.is_some() {
         Devices::keep_empty(&shared);
@@ -704,10 +780,11 @@ pub fn spawn(
     }
     let (pid, process) = launch(
         &shared,
-        &application,
+        launcher,
+        application,
         command_line,
         cwd,
-        &environment_block(&env),
+        environment_block(&env),
         [stdin.as_raw_handle(), stdout_write.as_raw_handle(), stderr_write.as_raw_handle()],
     )?;
     Ok(Spawned {
@@ -725,16 +802,73 @@ pub fn spawn(
 /// is stdin, stdout and stderr; only these handles are inherited.
 fn launch(
     shared: &Shared,
-    application: &[u16],
-    mut command_line: Vec<u16>,
+    launcher: Option<Launcher>,
+    application: Vec<u16>,
+    line: Vec<u16>,
     cwd: &Path,
-    environment: &[u16],
+    environment: Vec<u16>,
     stdio: [HANDLE; 3],
 ) -> io::Result<(u32, OwnedHandle)> {
+    // SAFETY: a valid SID, of the length Windows says it has.
+    let container = shared.container.as_ref().map(|c| unsafe { std::slice::from_raw_parts(c.sid as *const u8, GetLengthSid(c.sid) as usize).to_vec() });
+    let program = Program {
+        application, line, cwd: wide(cwd.as_os_str()), environment, container, stdio: stdio.map(|h| h as usize),
+        local_network: shared.confinement == Confinement::Owner, agent: 0,
+    };
+    let (pid, process) = match launcher {
+        Some(launcher) => {
+            let process = launcher.start(program)?;
+            // SAFETY: a valid process handle.
+            (unsafe { GetProcessId(process.as_raw_handle()) }, process)
+        }
+        None => {
+            for h in stdio {
+                // SAFETY: valid handles the caller owns.
+                check(unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
+            }
+            let (pid, process, _thread) = create(program)?;
+            (pid, process)
+        }
+    };
+    // What a program in the job starts is in it already.
+    let mut inside = 0;
+    // SAFETY: valid handles; the process has not run yet.
+    let ready = unsafe {
+        IsProcessInJob(process.as_raw_handle(), shared.job.as_raw_handle(), &mut inside);
+        let joined = if inside != 0 { Ok(()) } else { check(AssignProcessToJobObject(shared.job.as_raw_handle(), process.as_raw_handle())) };
+        joined.and_then(|()| check_nt(NtResumeProcess(process.as_raw_handle())))
+    };
+    if let Err(e) = ready {
+        // SAFETY: a valid process handle.
+        unsafe { TerminateProcess(process.as_raw_handle(), 1) };
+        return Err(e);
+    }
+    Ok((pid, process))
+}
+
+/// What to start, as the agent tells the launcher. Strings are Windows' own, with their
+/// ending; handles are numbers in the process that starts it.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Program {
+    application: Vec<u16>,
+    line: Vec<u16>,
+    cwd: Vec<u16>,
+    environment: Vec<u16>,
+    /// The AppContainer's SID.
+    container: Option<Vec<u8>>,
+    local_network: bool,
+    stdio: [usize; 3],
+    /// The agent's own process, for the launcher to answer to.
+    agent: usize,
+}
+
+/// Creates the program in its AppContainer, suspended.
+fn create(mut program: Program) -> io::Result<(u32, OwnedHandle, OwnedHandle)> {
+    let stdio = program.stdio.map(|h| h as HANDLE);
     // Capabilities, as SIDs in buffers that live until the process has started.
     let mut sid_buffers: Vec<[u8; SECURITY_MAX_SID_SIZE as usize]> = Vec::new();
     sid_buffers.push(well_known_sid(WinCapabilityInternetClientSid)?);
-    if shared.confinement == Confinement::Owner {
+    if program.local_network {
         sid_buffers.push(well_known_sid(WinCapabilityPrivateNetworkClientServerSid)?);
     }
     let mut capabilities: Vec<SID_AND_ATTRIBUTES> = sid_buffers
@@ -744,31 +878,16 @@ fn launch(
     if let Some(toolchains) = toolchain_capability() {
         capabilities.push(SID_AND_ATTRIBUTES { Sid: toolchains, Attributes: SE_GROUP_ENABLED });
     }
-    let container = shared.container.as_ref();
     let security = SECURITY_CAPABILITIES {
-        AppContainerSid: container.map_or(null_mut(), |c| c.sid),
+        AppContainerSid: program.container.as_mut().map_or(null_mut(), |c| c.as_mut_ptr() as PSID),
         Capabilities: capabilities.as_mut_ptr(),
         CapabilityCount: capabilities.len() as u32,
         Reserved: 0,
     };
 
-    // The program inherits from the process named as its parent, so that one needs copies.
-    let parent = shared.devices.as_ref().map(|d| d.parent.as_raw_handle());
-    let copies = match parent {
-        Some(parent) => Copies::new(parent, stdio)?,
-        None => Copies { parent: null_mut(), handles: Vec::new() },
-    };
-    for h in stdio.iter().filter(|_| parent.is_none()) {
-        // SAFETY: valid handles the caller owns.
-        check(unsafe { SetHandleInformation(*h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
-    }
-    let stdio: [HANDLE; 3] = copies.handles.as_slice().try_into().unwrap_or(stdio);
-    let attributes = AttributeList::new(1 + container.is_some() as u32 + parent.is_some() as u32)?;
-    if let Some(parent) = &parent {
-        attributes.set(PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, parent as *const _ as _, size_of::<HANDLE>())?;
-    }
+    let attributes = AttributeList::new(1 + program.container.is_some() as u32)?;
     attributes.set(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, stdio.as_ptr() as _, size_of_val(&stdio))?;
-    if container.is_some() {
+    if program.container.is_some() {
         attributes.set(PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &security as *const _ as _, size_of_val(&security))?;
     }
 
@@ -781,42 +900,26 @@ fn launch(
     startup.StartupInfo.hStdError = stdio[2];
     startup.lpAttributeList = attributes.ptr();
 
-    let cwd = wide(cwd.as_os_str());
     // SAFETY: zeroed PROCESS_INFORMATION is valid output space.
     let mut info: PROCESS_INFORMATION = unsafe { zeroed() };
-    // SAFETY: all strings are NUL-terminated wide strings, `command_line` is mutable as
+    // SAFETY: all strings are NUL-terminated wide strings, `line` is mutable as
     // CreateProcessW requires, and the environment block is double-NUL-terminated.
     check(unsafe {
         CreateProcessW(
-            application.as_ptr(),
-            command_line.as_mut_ptr(),
+            program.application.as_ptr(),
+            program.line.as_mut_ptr(),
             null(),
             null(),
             1,
             CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
-            environment.as_ptr() as _,
-            cwd.as_ptr(),
+            program.environment.as_ptr() as _,
+            program.cwd.as_ptr(),
             &startup.StartupInfo,
             &mut info,
         )
     })?;
     // SAFETY: CreateProcessW returned fresh handles that we now own.
-    let process = unsafe { OwnedHandle::from_raw_handle(info.hProcess) };
-    let thread = unsafe { OwnedHandle::from_raw_handle(info.hThread) };
-    // Out of the stand-in, where they would keep the job's output open after it ends.
-    drop(copies);
-    // A program whose parent is in the job is in it already.
-    let mut inside = 0;
-    // SAFETY: valid handles.
-    unsafe { IsProcessInJob(process.as_raw_handle(), shared.job.as_raw_handle(), &mut inside) };
-    // SAFETY: valid handles.
-    if let Err(e) = if inside != 0 { Ok(()) } else { check(unsafe { AssignProcessToJobObject(shared.job.as_raw_handle(), process.as_raw_handle()) }) } {
-        unsafe { TerminateProcess(process.as_raw_handle(), 1) };
-        return Err(e);
-    }
-    // SAFETY: the suspended main thread of the process we just made.
-    unsafe { ResumeThread(thread.as_raw_handle()) };
-    Ok((info.dwProcessId, process))
+    Ok(unsafe { (info.dwProcessId, OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) })
 }
 
 /// A Job Object that kills its processes when its last handle closes.
@@ -1309,6 +1412,7 @@ pub fn helper_main() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).take(2).collect();
     match args.first().map(String::as_str) {
         Some(RELAY_ARG) => Some(args.get(1).and_then(|p| p.parse().ok()).map_or(2, relay_main)),
+        Some(LAUNCH_ARG) => Some(launcher_main()),
         Some(SETUP_ARG) => Some(match setup() {
             Ok(()) => 0,
             Err(e) => {
@@ -1337,34 +1441,6 @@ fn pipe() -> io::Result<(OwnedHandle, OwnedHandle)> {
 }
 
 /// A process-thread attribute list, deleted when dropped.
-/// Copies of a program's three standard handles inside the process it inherits from.
-struct Copies {
-    parent: HANDLE,
-    handles: Vec<HANDLE>,
-}
-
-impl Copies {
-    fn new(parent: HANDLE, stdio: [HANDLE; 3]) -> io::Result<Self> {
-        let mut copies = Copies { parent, handles: Vec::new() };
-        for h in stdio {
-            let mut there = null_mut();
-            // SAFETY: valid handles and output space; the copy is inheritable.
-            check(unsafe { DuplicateHandle(GetCurrentProcess(), h, parent, &mut there, 0, 1, DUPLICATE_SAME_ACCESS) })?;
-            copies.handles.push(there);
-        }
-        Ok(copies)
-    }
-}
-
-impl Drop for Copies {
-    fn drop(&mut self) {
-        for h in &self.handles {
-            // SAFETY: closes a handle this made in `parent`, and makes no new one.
-            unsafe { DuplicateHandle(self.parent, *h, null_mut(), null_mut(), 0, 0, DUPLICATE_CLOSE_SOURCE) };
-        }
-    }
-}
-
 struct AttributeList(Vec<usize>);
 
 impl AttributeList {
@@ -1599,6 +1675,14 @@ pub(crate) fn command_line_for_tests(program: &Path, args: &[String], cwd: &Path
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Not a test: what [`Launcher`] starts when the unit tests run a job.
+    #[test]
+    fn launcher() {
+        if std::env::var_os(LAUNCH_ORDER).is_some() {
+            std::process::exit(launcher_main());
+        }
+    }
 
     fn quoted(arg: &str) -> String {
         let mut out = Vec::new();
