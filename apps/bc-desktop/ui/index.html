@@ -66,7 +66,9 @@
           <span class="label">Enter this code on the sign-in page</span>
           <div id="user-code" class="code"></div>
           <div class="row muted"><span class="spinner"></span><span>Waiting for sign-in…</span></div>
-          <button id="reopen" class="link">Open the page again</button>
+          <p class="join-note">Page did not open? Click this link to open it in your default browser:</p>
+          <button id="reopen" class="link"></button>
+          <div id="reopen-error" class="banner bad selectable hidden" role="alert"></div>
         </div>
         <ol class="signin-steps">
           <li><b>Install Borrowed Compute on each computer</b><span>Your account lives on one of them; the others sign in through it.</span></li>

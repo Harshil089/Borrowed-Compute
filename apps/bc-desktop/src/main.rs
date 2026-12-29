@@ -314,7 +314,10 @@ async fn login(
     let (token, login) = client
         .login_with(provider, |start| {
             let _ = emitter.emit("login-code", start);
-            let _ = emitter.opener().open_url(&start.verification_uri, None::<&str>);
+            // The window shows the same page as a link, so sign-in goes on without this.
+            if let Err(e) = open_url(emitter.clone(), start.verification_uri.clone()) {
+                log(format_args!("could not open the sign-in page: {e}"));
+            }
         })
         .await
         .map_err(err_chain)?;

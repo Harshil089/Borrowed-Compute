@@ -554,14 +554,24 @@ async function signIn(provider) {
   }
 }
 
-$("reopen").addEventListener("click", () => {
-  if (verificationUri) invoke("open_url", { url: verificationUri });
+$("reopen").addEventListener("click", async () => {
+  $("reopen-error").classList.add("hidden");
+  try {
+    await invoke("open_url", { url: verificationUri });
+  } catch {
+    $("reopen-error").textContent = `Your browser could not be opened. Type this address into it: ${verificationUri}`;
+    $("reopen-error").classList.remove("hidden");
+  }
 });
 
 listen("login-code", (event) => {
   verificationUri = event.payload.verification_uri;
   $("user-code").textContent = event.payload.user_code;
+  $("reopen").textContent = verificationUri;
+  $("reopen-error").classList.add("hidden");
   $("signin-code").classList.remove("hidden");
+  // In a narrow window the code sits below the form, out of sight.
+  $("signin-code").scrollIntoView({ block: "nearest" });
 });
 
 $("settings").addEventListener("click", () => {
