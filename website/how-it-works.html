@@ -3,30 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How it works · Borrowed Compute</title>
-  <meta name="description" content="Set up Borrowed Compute in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.">
+  <title>How it works · Sidle</title>
+  <meta name="description" content="Set up Sidle in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.">
   <link rel="canonical" href="https://borrowed-compute.vercel.app/how-it-works">
   <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="How it works · Borrowed Compute">
-  <meta property="og:description" content="Set up Borrowed Compute in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.">
+  <meta property="og:title" content="How it works · Sidle">
+  <meta property="og:description" content="Set up Sidle in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.">
   <meta property="og:url" content="https://borrowed-compute.vercel.app/how-it-works">
-  <meta name="twitter:card" content="summary">
+  <meta property="og:image" content="https://borrowed-compute.vercel.app/img/card.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon.png">
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/styles.css">
   <script src="/site.js" defer></script>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="mark" viewBox="0 0 32 32">
-    <rect width="32" height="32" rx="8" fill="var(--mark-bg, #111216)"/>
-    <rect x="9.5" y="9.5" width="13" height="13" rx="2.5" fill="none" stroke="var(--mark-fg, #fff)" stroke-width="2"/>
-    <path d="M13 6.5v3M19 6.5v3M13 22.5v3M19 22.5v3M6.5 13h3M6.5 19h3M22.5 13h3M22.5 19h3" stroke="var(--mark-fg, #fff)" stroke-width="2" stroke-linecap="round"/>
-    <rect x="13.5" y="13.5" width="5" height="5" rx="1" fill="var(--mark-fg, #fff)"/>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <symbol id="mark" viewBox="1 1 30 30">
+    <rect x="1" y="1" width="30" height="30" rx="7" fill="#17181c"/>
+    <path d="M7.4 21.2C5.4 21 5 19.6 5 18M24.6 21.2C26.6 21 27 19.6 27 18" fill="none" stroke="#f5a524" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="5.6" cy="15.6" r="3.1" fill="#f5a524"/><circle cx="26.4" cy="15.6" r="3.1" fill="#f5a524"/>
+    <path d="M5.6 16.2L4.2 11.4H8zM26.4 16.2L27.8 11.4H24z" fill="#17181c"/>
+    <rect x="7" y="16" width="18" height="10.6" rx="5.3" fill="#f5a524"/>
+    <rect x="8" y="4.4" width="16" height="14.6" rx="5" fill="#f3f3f0"/>
+    <rect x="13" y="8.6" width="6" height="6" rx="1.7" fill="#f5a524"/>
+    <circle cx="12.6" cy="22.2" r="1.7" fill="#17181c"/><circle cx="19.4" cy="22.2" r="1.7" fill="#17181c"/>
   </symbol>
+  <defs><g id="shell"><rect class="c-white" x="304" y="196" width="416" height="410" rx="136"/><path class="c-line" d="M402 492V376A78 78 0 0 1 480 298H544A78 78 0 0 1 622 376V428A78 78 0 0 1 544 506H512"/><rect class="c-hollow" x="464" y="358" width="96" height="96" rx="28"/></g></defs>
+  <defs><g id="bare-crab"><g class="c-legs c-legs-a"><path d="M392 724L344 806"/><path d="M632 724L680 806"/></g>
+  <g class="c-legs c-legs-b"><path d="M464 744L446 824"/><path d="M560 744L578 824"/></g>
+  <g class="c-body">
+    <g class="c-claw c-claw-l"><path class="c-arm" d="M352 660H300A62 62 0 0 1 238 598V580"/><circle class="c-flesh" cx="238" cy="536" r="82"/><path class="c-notch" d="M238 548L206 430H300z"/></g>
+    <g class="c-claw c-claw-r"><path class="c-arm" d="M672 660H724A62 62 0 0 0 786 598V580"/><circle class="c-flesh" cx="786" cy="536" r="82"/><path class="c-notch" d="M786 548L818 430H724z"/></g>
+    <rect class="c-flesh" x="308" y="548" width="408" height="206" rx="100"/>
+    <g class="c-dark"><circle cx="436" cy="650" r="34"/><circle cx="588" cy="650" r="34"/></g>
+    <g class="c-white c-pupils"><circle cx="448" cy="638" r="11"/><circle cx="600" cy="638" r="11"/></g>
+  </g></g></defs>
   <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></symbol>
   <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3.5v10M5.5 9.5 10 14l4.5-4.5M4 16.5h12"/></symbol>
   <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
@@ -55,7 +71,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar" id="bar">
   <div class="wrap bar-in">
-    <a class="brand" href="/" aria-label="Borrowed Compute home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Borrowed Compute</span></a>
+    <a class="brand" href="/" aria-label="Sidle home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
     <nav class="nav" id="nav" aria-label="Main">
       <span class="nav-pill" aria-hidden="true"></span>
       <a href="/how-it-works" aria-current="page">How it works</a>
@@ -79,9 +95,8 @@
 <main id="main">
   <section class="page-head">
     <div class="wrap">
-      <p class="eyebrow reveal">Guide</p>
-      <h1 class="display reveal d1">How it works</h1>
-      <p class="lede reveal d2">Everything from the first install to a dev server running on another computer of yours at this one's localhost. About ten minutes the first time, a single click every time after.</p>
+      <h1 class="display">How it works</h1>
+      <p class="lede">Everything from the first install to a dev server running on another computer of yours at this one's localhost. About ten minutes the first time, a single click every time after.</p>
     </div>
   </section>
 
@@ -106,7 +121,7 @@
     <article class="doc">
       <section id="overview">
         <h2>Overview</h2>
-        <p>Borrowed Compute is one app, the same on a Mac and a PC. Under <strong>Use</strong> you choose a project folder, type a command and watch the output while it runs on another computer of yours. Under <strong>This device</strong> you lend this computer to your others: approve devices, see what ran, and turn lending on or off. It works in every direction: PC to Mac, Mac to PC, Mac to Mac and PC to PC.</p>
+        <p>Sidle is one app, the same on a Mac and a PC. Pick a computer under <strong>Run on</strong>, choose a project folder, type a command and watch the output while it runs there. <strong>This device</strong> is for lending this computer to your others: turn it on or off, approve requests and see what ran. It works in every direction: PC to Mac, Mac to PC, Mac to Mac and PC to PC.</p>
         <p>For every run, your computer packs the project and sends it with the command over an encrypted connection. The computer that lends runs it with its own native toolchain in a fresh, sandboxed workspace. Output streams back as it is printed. When the job ends, the workspace and every dependency it downloaded are deleted. No program built on one system ever runs on the other, and nothing from your project stays behind.</p>
         <div class="strip">
           <div><span class="num">1</span><b>Install</b><span>The app on each computer.</span></div>
@@ -120,7 +135,7 @@
         <h2>Set up</h2>
         <h3>On the first computer</h3>
         <ol>
-          <li>Download the app: <a href="/download/mac">BorrowedComputeAgent.dmg</a> for a Mac (drag it to Applications), <a href="/download/windows">BorrowedCompute-setup.exe</a> for a PC.</li>
+          <li>Download the app: <a href="/download/mac">BorrowedComputeAgent.dmg</a> for a Mac (drag it to Applications), <a href="/download/windows">BorrowedCompute-setup.exe</a> for a PC. The files keep the app's earlier name.</li>
           <li>The first time, macOS blocks the app because it is not notarized yet: open System Settings, then Privacy &amp; Security, and click <strong>Open Anyway</strong>. On Windows, if SmartScreen warns, choose More info, then Run anyway; Windows then asks once to let the app set up its sandbox and firewall rule.</li>
           <li>Sign in with GitHub or Google, and choose <strong>Keep the account on this device</strong>. This computer now hosts your account: there is no separate server.</li>
           <li>Under This device, turn on <strong>Lend this device</strong> if your other computers should run jobs here. It is on by default on a Mac.</li>
@@ -128,7 +143,7 @@
         <h3>On each other computer</h3>
         <ol>
           <li>Install the same app and open it.</li>
-          <li>When it asks where your account lives, pick the first computer from the list of devices on this network, or paste its code from that computer's This device page. Then sign in with the <strong>same account</strong>.</li>
+          <li>When it asks where your account lives, pick the first computer from the list of devices on this network, or paste the code it shows in Settings, under Paired devices. Then sign in with the <strong>same account</strong>.</li>
           <li>Click <strong>Pair</strong> next to the computer you want to run on. Your screen shows an eight-character code.</li>
           <li>On that computer, type the code into the request and click Approve.</li>
         </ol>
@@ -190,7 +205,7 @@ RUST_LOG = "info"
         <p>You can let people on other accounts run jobs on one of your computers, one invite per person. A guest needs no account of their own.</p>
         <h3>If someone invited you</h3>
         <ol>
-          <li>Install <a href="/download">Borrowed Compute</a>.</li>
+          <li>Install <a href="/download">Sidle</a>.</li>
           <li>Open it and choose <strong>Use a shared device</strong>, or Join shared once you are signed in.</li>
           <li>Paste the whole invite, starting with <code>bc-invite:</code>, and click Join.</li>
           <li>Your screen shows a code. Read it to the person who invited you; they type it on their computer.</li>
@@ -207,9 +222,10 @@ RUST_LOG = "info"
 
       <section id="mesh">
         <h2>Mesh</h2>
-        <p>The <strong>Mesh</strong> page runs one language model across your paired computers at once, with no cloud. Pick a model and the planner measures every device and link, then gives each computer a contiguous range of layers. This computer is part of its own mesh and always takes the first layers, so a model that fits here never touches the network.</p>
+        <p>The <strong>Mesh</strong> page runs one language model across your paired computers at once, with no cloud. Paste a model's link from Hugging Face. Sidle keeps measuring every computer and link while the page is open, and gives each computer that helps its own range of layers. This computer always takes the first ones, so a model that fits here never touches the network.</p>
         <ul>
-          <li><strong>Models.</strong> Llama 3, Qwen 2.5, Qwen 3, Qwen 3.5 and 3.6 (mixtures of experts included) in GGUF, from Qwen 2.5 0.5B to Hermes 3 405B, run by Borrowed Compute's own engine. Any https address of a <code>.gguf</code> file works too.</li>
+          <li><strong>Connections.</strong> Your computers stand on a desk, drawn with their maker's mark. Set to Interconnected, they plug themselves in, in the order the planner runs them. Set to Manual, you drag a plug from one to another, and the split is worked out again each time.</li>
+          <li><strong>Models.</strong> Llama 3, Qwen 2.5, Qwen 3, Qwen 3.5 and 3.6 (mixtures of experts included) in GGUF, from Qwen 2.5 0.5B to Hermes 3 405B, run by Sidle's own engine. Any https address of a <code>.gguf</code> file works too.</li>
           <li><strong>GPUs.</strong> Metal on a Mac and CUDA on an NVIDIA card are used automatically. A card takes the layers that fit; memory takes the rest.</li>
           <li><strong>Exact.</strong> Values cross between computers exactly, so a split model writes what the whole model writes. A small draft model guesses ahead where that pays.</li>
           <li><strong>Memory only.</strong> Each computer downloads only its own layers, straight into memory, never to disk, and drops them two minutes after the model stops. The context is capped at what the devices can hold.</li>
@@ -228,29 +244,29 @@ RUST_LOG = "info"
           <li><strong>Checked answers.</strong> Small models are made dependable by the harness: it picks the tool, fills in and checks every call, and checks each answer against what the tools returned. An answer that still fails says what is unconfirmed.</li>
           <li><strong>Yours to extend.</strong> Add MCP servers and skills, or set a model server that writes the answer when the checks still fail.</li>
         </ul>
-        <p>Conversations, run logs, notes, skills and settings stay on the computer that runs them. <code>bc agent list</code> and <code>bc agent log</code> show them from the command line.</p>
+        <p>Conversations, run logs, notes, skills and settings stay on the computer that runs them. <code>sidle agent list</code> and <code>sidle agent log</code> show them from the command line.</p>
       </section>
 
       <section id="cli">
         <h2>Command line</h2>
-        <p>The <code>bc</code> command does everything the app's Use pages do and shares its device identity, so pairing once covers both.</p>
-<pre class="code"><span class="k">bc cloud</span> &lt;device code&gt;       <span class="c"># where your account lives</span>
-<span class="k">bc login</span>                     <span class="c"># --google for Google</span>
-<span class="k">bc pair</span> studio               <span class="c"># shows a code; approve it on studio</span>
-<span class="k">bc use</span> studio                <span class="c"># default computer for bc run</span>
+        <p>The <code>sidle</code> command sends jobs and runs models like the app does, and shares its device identity on a PC, so pairing once covers both. It is not part of the download yet: it is built from the <a href="https://github.com/Harshil089/Borrowed-Compute">source</a> with <code>cargo install --path apps/bc-cli</code>. Before Sidle it was called <code>bc</code>.</p>
+<pre class="code"><span class="k">sidle cloud</span> &lt;device code&gt;       <span class="c"># where your account lives</span>
+<span class="k">sidle login</span>                     <span class="c"># --google for Google</span>
+<span class="k">sidle pair</span> studio               <span class="c"># shows a code; approve it on studio</span>
+<span class="k">sidle use</span> studio                <span class="c"># default computer for sidle run</span>
 
-<span class="k">bc run</span> -- cargo test         <span class="c"># --timings, --relay-only</span>
-<span class="k">bc run</span> --service -- npm run dev
-<span class="k">bc services</span>                  <span class="c"># servers this device started</span>
-<span class="k">bc attach</span> &lt;id&gt;               <span class="c"># watch one; Ctrl+C stops watching only</span>
-<span class="k">bc forward</span>                   <span class="c"># forward their ports to localhost</span>
-<span class="k">bc stop</span> &lt;id&gt;
+<span class="k">sidle run</span> -- cargo test         <span class="c"># --timings, --relay-only</span>
+<span class="k">sidle run</span> --service -- npm run dev
+<span class="k">sidle services</span>                  <span class="c"># servers this device started</span>
+<span class="k">sidle attach</span> &lt;id&gt;               <span class="c"># watch one; Ctrl+C stops watching only</span>
+<span class="k">sidle forward</span>                   <span class="c"># forward their ports to localhost</span>
+<span class="k">sidle stop</span> &lt;id&gt;
 
-<span class="k">bc mesh probe</span>                <span class="c"># measure your devices</span>
-<span class="k">bc mesh plan</span> qwen3-8b        <span class="c"># where each layer would run</span>
-<span class="k">bc mesh run</span> qwen3-8b "Hi"    <span class="c"># answer one prompt</span>
-<span class="k">bc mesh serve</span> qwen3-8b       <span class="c"># OpenAI-compatible, port 8484</span>
-<span class="k">bc agent list</span>                <span class="c"># the Agent page's conversations</span></pre>
+<span class="k">sidle mesh probe</span>                <span class="c"># measure your devices</span>
+<span class="k">sidle mesh plan</span> qwen3-8b        <span class="c"># where each layer would run</span>
+<span class="k">sidle mesh run</span> qwen3-8b "Hi"    <span class="c"># answer one prompt</span>
+<span class="k">sidle mesh serve</span> qwen3-8b       <span class="c"># OpenAI-compatible, port 8484</span>
+<span class="k">sidle agent list</span>                <span class="c"># the Agent page's conversations</span></pre>
       </section>
 
       <section id="security">
@@ -270,18 +286,19 @@ RUST_LOG = "info"
 
       <section id="updates">
         <h2>Updates</h2>
-        <p>The app checks for a newer release when it starts and install it, so an older installer always ends up on the latest version. Check for updates does the same on demand. Every update is verified against the project's signing key before it installs, and dropped downloads are retried.</p>
+        <p>The app checks for a newer release when it starts and installs it, so an older installer always ends up on the latest version. Check for updates does the same on demand. Every update is verified against the project's signing key before it installs, and dropped downloads are retried.</p>
+        <p>If you had Borrowed Compute, it becomes Sidle by an ordinary update. Your sign-in, paired devices and settings stay as they are, and so do invites and <code>bc.toml</code> files. If the Dock keeps a question mark where the old icon was, drag it out and add Sidle again.</p>
       </section>
 
       <section id="troubleshooting">
         <h2>Troubleshooting</h2>
         <h3>macOS says the app is damaged or can't be opened</h3>
         <p>Open System Settings, then Privacy &amp; Security, and click Open Anyway. If macOS still refuses, clear the download flag in Terminal:</p>
-        <div class="cmd"><code>xattr -dr com.apple.quarantine "/Applications/Borrowed Compute Agent.app"</code><button type="button" data-copy='xattr -dr com.apple.quarantine "/Applications/Borrowed Compute Agent.app"'>Copy</button></div>
+        <div class="cmd"><code>xattr -dr com.apple.quarantine "/Applications/Sidle.app"</code><button type="button" data-copy='xattr -dr com.apple.quarantine "/Applications/Sidle.app"'>Copy</button></div>
         <h3>Windows SmartScreen blocks the installer</h3>
         <p>Choose More info, then Run anyway. The installer is not code-signed yet.</p>
         <h3>Your computer can't find the other one</h3>
-        <p>Check that Borrowed Compute is open on the other computer, or that Run in background is on there, that Lend this device is on, and that the code you entered matches the one on its This device page. On strict networks the connection goes through a relay automatically.</p>
+        <p>Check that Sidle is open on the other computer, or that Run in background is on there, that Lend this device is on, and that the code you entered matches the one in its Settings, under Paired devices. On strict networks the connection goes through a relay automatically.</p>
         <h3>A tool works in a terminal but not in a job</h3>
         <p>Jobs use your own PATH and can read your toolchains, but not the rest of your home folder. If a tool keeps its files elsewhere in your home folder, it cannot see them from the sandbox.</p>
       </section>
@@ -292,14 +309,14 @@ RUST_LOG = "info"
   <div class="wrap">
     <div class="foot-in">
       <div class="foot-brand">
-        <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark"/></svg><span>Borrowed Compute</span></a>
+        <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
         <p>Run builds, tests and scripts on your other computers, Mac or PC, and lend yours to them.</p>
       </div>
       <nav aria-label="Product"><h4>Product</h4><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
       <nav aria-label="Learn"><h4>Learn</h4><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
       <nav aria-label="Project"><h4>Project</h4><a href="/about">About</a><a href="/changelog">What's new</a></nav>
     </div>
-    <div class="foot-base"><span>Borrowed Compute. Not affiliated with Apple or Microsoft.</span><span>Apple Silicon · Windows 10 and 11</span></div>
+    <div class="foot-base"><span>Sidle was called Borrowed Compute until December 2026. Not affiliated with Apple or Microsoft.</span><span>Apple Silicon · Windows 10 and 11</span></div>
   </div>
 </footer>
 
