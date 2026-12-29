@@ -1052,17 +1052,39 @@ mod tests {
         assert!(code == Some(0) && said.contains("built in") && said.contains("all done"), "{code:?} {said}");
     }
 
+    /// What `create-next-app` makes and most Next.js apps still are: TypeScript, Tailwind 4,
+    /// a Google font, an image made smaller, and `standalone`, with Turbopack configured.
+    /// Tailwind, the compiler and the image library are native Windows code.
+    #[cfg(windows)]
+    const NEXT_APP: [(&str, &str); 9] = [
+        ("package.json", r#"{"private":true,"scripts":{"build":"next build","start":"next start"},"dependencies":{"next":"16.3.8","react":"19.2.8","react-dom":"19.2.8"},"devDependencies":{"@tailwindcss/postcss":"^4","tailwindcss":"^4","typescript":"^5","@types/node":"^20","@types/react":"^19","@types/react-dom":"^19"}}"#),
+        ("next.config.ts", "import type { NextConfig } from \"next\";\nconst config: NextConfig = { output: \"standalone\", turbopack: { root: __dirname } };\nexport default config;\n"),
+        ("postcss.config.mjs", "export default { plugins: { \"@tailwindcss/postcss\": {} } };\n"),
+        ("tsconfig.json", r#"{"compilerOptions":{"target":"ES2017","lib":["dom","dom.iterable","esnext"],"allowJs":true,"skipLibCheck":true,"strict":true,"noEmit":true,"esModuleInterop":true,"module":"esnext","moduleResolution":"bundler","resolveJsonModule":true,"isolatedModules":true,"jsx":"react-jsx","incremental":true,"plugins":[{"name":"next"}],"paths":{"@/*":["./src/*"]}},"include":["next-env.d.ts","**/*.ts","**/*.tsx",".next/types/**/*.ts"],"exclude":["node_modules"]}"#),
+        ("src/app/globals.css", "@import \"tailwindcss\";\n"),
+        ("src/app/layout.tsx", "import { Geist } from \"next/font/google\";\nimport \"./globals.css\";\nconst geist = Geist({ subsets: [\"latin\"] });\nexport default function Layout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"en\"><body className={geist.className}>{children}</body></html>;\n}\n"),
+        ("src/app/page.tsx", "import Image from \"next/image\";\nimport { words } from \"@/words\";\nexport default function Page() {\n  return <main className=\"p-[13px]\"><p>{words}</p><Image src=\"/a.png\" alt=\"\" width={64} height={64} /></main>;\n}\n"),
+        ("src/words.ts", "export const words: string = \"served from a job\";\n"),
+        ("ask.js", "const fs = require('fs');\nif (process.argv[2] === 'picture') {\n  fs.mkdirSync('public', { recursive: true });\n  fs.writeFileSync('public/a.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));\n} else {\n  const c = require('child_process').spawn('npm run start', { shell: true });\n  const get = (path) => fetch('http://localhost:3000' + path);\n  c.stderr.pipe(process.stderr);\n  c.stdout.on('data', async (d) => {\n    process.stdout.write(d);\n    if (!/Ready/.test(d)) return;\n    const page = await (await get('/')).text();\n    const css = await Promise.all([...page.matchAll(/href=\"([^\"]+\\.css[^\"]*)\"/g)].map(async (m) => (await get(m[1])).text()));\n    const picture = await get('/_next/image?url=%2Fa.png&w=64&q=75');\n    console.log('page', page.includes('served from a job'), 'styles', css.join('').includes('13px'), 'picture', picture.status);\n    process.exit(0);\n  });\n  setTimeout(() => process.exit(3), 90000);\n}\n"),
+    ];
+    #[cfg(windows)]
+    const NEXT_LINE: &str = "node ask.js picture && npm install --no-audit --no-fund && npm run build && node ask.js";
+    #[cfg(windows)]
+    const NEXT_SAYS: &str = "page true styles true picture 200";
+
     #[cfg(windows)]
     #[tokio::test]
     async fn windows_builds_and_serves_a_next_app() {
-        let package = r#"{"private":true,"scripts":{"build":"next build","start":"next start -p 38123"},"dependencies":{"next":"16.3.8","react":"19.2.0","react-dom":"19.2.0"}}"#;
-        let files = [
-            ("package.json", package), ("app/layout.js", "export default ({children}) => <html><body>{children}</body></html>"), ("app/page.js", "export default () => <p>hi</p>"),
-            ("ask.js", "const c=require('child_process').spawn('npm run start',{shell:true});c.stdout.on('data',d=>{process.stdout.write(d);if(/Ready/.test(d))fetch('http://localhost:38123').then(r=>r.text()).then(t=>{console.log('page says',/<p>hi/.test(t));process.exit(0)})});c.stderr.pipe(process.stderr);setTimeout(()=>process.exit(3),60000)"),
-        ];
-        let (code, said) = run_for(400, &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build && node ask.js"], &files).await;
+        let (code, said) = run_for(500, &["cmd", "/d", "/c", NEXT_LINE], &NEXT_APP).await;
         println!("{said}");
-        assert!(code == Some(0) && said.contains("page says true"), "{code:?}");
+        assert!(code == Some(0) && said.contains(NEXT_SAYS), "{code:?}");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_next() {
+        bare(NEXT_LINE, &NEXT_APP, &["Node.js is ready", NEXT_SAYS]).await;
     }
 
     /// The job's own `NUL` and pipes work in every program it starts, reads of `NUL` find
@@ -1098,7 +1120,7 @@ mod tests {
     #[cfg(windows)]
     async fn bare(line: &str, files: &[(&str, &str)], wants: &[&str]) {
         assert!(std::env::var_os("SIDLE_TEST_BARE").is_some(), "run with SIDLE_TEST_BARE=1");
-        let (code, said) = run_for(420, &["cmd", "/d", "/c", line], files).await;
+        let (code, said) = run_for(600, &["cmd", "/d", "/c", line], files).await;
         assert!(code == Some(0), "{code:?}");
         for want in wants {
             assert!(said.contains(want), "no {want:?}");

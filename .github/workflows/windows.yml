@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [node, python, go, rust, java, dotnet, cmake, as an ordinary user]
+        language: [node, next, python, go, rust, java, dotnet, cmake, as an ordinary user]
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -139,7 +139,7 @@ jobs:
           C:\ordinary\t.exe windows_jobs --nocapture
           if errorlevel 1 set failed=1
           set SIDLE_TEST_BARE=1
-          for %%t in (go cmake node python java) do (
+          for %%t in (next go cmake node python java) do (
             C:\ordinary\t.exe bare_%%t --ignored --nocapture
             if errorlevel 1 set failed=1
           )
