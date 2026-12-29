@@ -12,8 +12,9 @@ name: release
 # repo's latest release, so every release carries both: the new one for the app it ships,
 # and the other app's current one, copied from the previous latest release. Each release
 # also carries both installers, the other one copied from its own release, so the stable
-# links `releases/latest/download/BorrowedCompute-setup.exe` and `…/BorrowedComputeAgent.dmg`
-# always give the newest of each.
+# links `releases/latest/download/Sidle-setup.exe` and `…/Sidle.dmg` always give the newest
+# of each. Links made before the app was called Sidle name BorrowedCompute-setup.exe and
+# BorrowedComputeAgent.dmg, so the same files are there under those names too.
 #
 # The update-signing key reaches only the two build steps that sign, never the other
 # actions or their post-steps, and every action is pinned to a commit SHA, so a moved tag
@@ -226,6 +227,11 @@ jobs:
             curl -fsSL "$base/client-v$v/BorrowedCompute-setup.exe" -o dist/BorrowedCompute-setup.exe
           fi
 
+      - name: Name the installers after the app
+        run: |
+          cp dist/BorrowedComputeAgent.dmg dist/Sidle.dmg
+          cp dist/BorrowedCompute-setup.exe dist/Sidle-setup.exe
+
       # The client goes last when both ship, so the newest release (the one Check for
       # updates reads) holds both new manifests.
       - name: Publish releases
@@ -236,14 +242,14 @@ jobs:
           if [ "$AGENT" = true ]; then
             gh release create "agent-v$AGENT_VERSION" --repo "$RELEASES_REPO" \
               --title "Sidle $(shown "$AGENT_VERSION") (Mac)" \
-              --notes "Mac app, built from $short. Install BorrowedComputeAgent.dmg; installed apps update themselves. BorrowedCompute-setup.exe is the current Windows app." \
-              dist/BorrowedComputeAgent.dmg dist/BorrowedComputeAgent.app.tar.gz dist/BorrowedCompute-setup.exe dist/agent.json dist/client.json
+              --notes "Mac app, built from $short. Install Sidle.dmg; installed apps update themselves. Sidle-setup.exe is the current Windows app. The BorrowedCompute files are the same ones under their old names." \
+              dist/Sidle.dmg dist/Sidle-setup.exe dist/BorrowedComputeAgent.dmg dist/BorrowedComputeAgent.app.tar.gz dist/BorrowedCompute-setup.exe dist/agent.json dist/client.json
           fi
           if [ "$CLIENT" = true ]; then
             gh release create "client-v$CLIENT_VERSION" --repo "$RELEASES_REPO" \
               --title "Sidle $(shown "$CLIENT_VERSION") (Windows)" \
-              --notes "Windows app, built from $short. Install BorrowedCompute-setup.exe; installed apps update themselves. BorrowedComputeAgent.dmg is the current Mac app." \
-              dist/BorrowedCompute-setup.exe dist/BorrowedComputeAgent.dmg dist/agent.json dist/client.json
+              --notes "Windows app, built from $short. Install Sidle-setup.exe; installed apps update themselves. Sidle.dmg is the current Mac app. The BorrowedCompute files are the same ones under their old names." \
+              dist/Sidle-setup.exe dist/Sidle.dmg dist/BorrowedCompute-setup.exe dist/BorrowedComputeAgent.dmg dist/agent.json dist/client.json
           fi
 
       - name: Tag this repo
