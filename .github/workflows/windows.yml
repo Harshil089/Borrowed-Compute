@@ -1,55 +1,96 @@
 name: windows
 
-# Builds `sidle.exe` and the desktop app installers on real Windows, and runs the tests that
+# Builds the desktop app's installer on real Windows and tries it, and runs the tests that
 # can run there. Cross-compiling from macOS does not work because `ring` needs the Windows
 # SDK headers.
-
-# Runs on pull requests; merges to main are built by release.yml.
+#
+# The tests and the installer share no compiled code (one is a debug build, the other a
+# release build), so they run side by side. Dependencies come from caches saved on main,
+# the only ones every pull request can read: the installer's by release.yml, the tests' by
+# this workflow when a push to main changes them.
 on:
   pull_request:
+  push:
+    branches: [main]
+    paths: [Cargo.lock, .github/workflows/windows.yml]
   workflow_dispatch:
+
+# A newer push to a pull request makes the run for the older one pointless.
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  build:
+  # The website, docs and icon sources are in neither the tests nor the installer.
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.look.outputs.app }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          app=true
+          if [ -n "$PR" ]; then
+            files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[] | .filename, (.previous_filename // empty)')
+            printf '%s\n' "$files"
+            if ! printf '%s\n' "$files" | grep -qvE '^(website/|docs/|design/|[^/]+\.md$)'; then app=false; fi
+          fi
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: windows-latest
+    env:
+      # Enough for file and line in a backtrace, and much less to write and link.
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install Rust (matches rust-toolchain.toml)
-        run: rustup toolchain install 1.91 --profile minimal --component clippy,rustfmt
-
+        run: rustup toolchain install 1.91 --profile minimal
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - name: Build sidle.exe
-        run: cargo build --release -p bc-cli
-
+        with:
+          shared-key: windows-test
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Cloud API tests skip themselves without BC_TEST_DATABASE_URL; Unix-only tests
       # (the agent runner and end-to-end run) are compiled out.
       - name: Test
         run: cargo test --workspace
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+  installer:
+    needs: changes
+    if: needs.changes.outputs.app == 'true' && github.event_name != 'push'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Install Rust (matches rust-toolchain.toml)
+        run: rustup toolchain install 1.91 --profile minimal
+      # Saved by the Windows release build, which compiles the same thing.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
-          name: bc-windows-x86_64
-          path: target/release/sidle.exe
-          if-no-files-found: error
+          shared-key: windows-release
+          save-if: false
 
-      # The desktop app's Windows installers. The Tauri CLI downloads NSIS and WiX itself.
+      # The Tauri CLI downloads NSIS itself.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
-      - name: Build Sidle installers
+      - name: Build the Sidle installer
         working-directory: apps/bc-desktop
-        run: npx --yes @tauri-apps/cli@2.12.4 build --bundles nsis,msi
+        run: npx --yes @tauri-apps/cli@2.12.4 build --bundles nsis
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: borrowed-compute-windows-installers
-          path: |
-            target/release/bundle/nsis/*.exe
-            target/release/bundle/msi/*.msi
+          name: sidle-windows-installer
+          path: target/release/bundle/nsis/*.exe
           if-no-files-found: error
 
       # The app was called Borrowed Compute until 0.3.59-7. An update from it must take that
@@ -157,3 +198,22 @@ jobs:
           $holder | Stop-Process -Force -ErrorAction SilentlyContinue
           if ($un.ExitCode -ne 0) { throw "the uninstaller exited with $($un.ExitCode)" }
           if (Test-Path $exe.FullName) { throw "the app is still installed" }
+
+  # One result to look at: passed only when everything that had to run did.
+  build:
+    needs: [changes, test, installer]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          APP: ${{ needs.changes.outputs.app }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          echo "changes, tests, installer: $RESULTS (app changed: $APP)"
+          case "$APP $EVENT" in
+            "true push") test "$RESULTS" = "success success skipped" ;;
+            "true "*) test "$RESULTS" = "success success success" ;;
+            "false "*) test "$RESULTS" = "success skipped skipped" ;;
+            *) exit 1 ;;
+          esac

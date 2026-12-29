@@ -96,7 +96,7 @@ Every merge to `main` runs `.github/workflows/release.yml`. The app's Mac build 
 
 ## Known gaps (Phase one)
 
-- `sidle` cannot cross-compile for Windows from macOS (`ring` needs Windows SDK headers). `.github/workflows/windows.yml` builds `sidle.exe` and runs the Windows-capable tests on `windows-latest`. A real job from a Windows PC to a Mac is still untested.
+- `sidle` cannot cross-compile for Windows from macOS (`ring` needs Windows SDK headers). `.github/workflows/windows.yml` runs the Windows-capable tests and, beside them, builds the installer and tries it on `windows-latest`; its `build` job is the one result to wait for, and passes at once when only the website, docs or icon sources changed. A real job from a Windows PC to a Mac is still untested.
 - Jobs run inside a Seatbelt sandbox but still as the agent's user; the separate `_bcjob` user needs a root helper and Developer ID signing (Phase two, Q4).
 - The whole project is uploaded per run (up to 20 GiB, `MAX_ARCHIVE_BYTES`; `.git` and `node_modules` are never sent), by design: the owner decided the Mac stores zero project data, so there is no Mac-side cache or chunked sync (Foundation doc, 2026-10-25). Both sides hold the archive in a temporary file, never in memory. Compressed uploads (zstd) are the planned speed-up.
 - **Route memory** (`apps/bc-cli/src/route.rs`): when a direct path to a Mac fails, the client records it in `route-memory.json` and starts that Mac's runs on the relay for an hour (dialing only its relay address, so iroh can still move the connection to a direct path once one works; the fallback is the relay alone), or until the Mac's IP addresses change, or until a direct run succeeds.
