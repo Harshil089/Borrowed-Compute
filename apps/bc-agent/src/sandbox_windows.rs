@@ -41,7 +41,7 @@ use windows_sys::Win32::Foundation::{
     DuplicateHandle, LocalFree, RtlNtStatusToDosError, SetHandleInformation, DUPLICATE_SAME_ACCESS, STILL_ACTIVE, HANDLE, HANDLE_FLAG_INHERIT,
 };
 use windows_sys::Win32::Security::Authorization::{
-    ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
     NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_WELL_KNOWN_GROUP, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::Isolation::{CreateAppContainerProfile, DeleteAppContainerProfile};
@@ -54,12 +54,12 @@ use windows_sys::Win32::Security::{
     GetLengthSid, GetTokenInformation, SecurityImpersonation, TokenImpersonation, TokenStatistics, TOKEN_STATISTICS, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
     InitializeSecurityDescriptor, SetFileSecurityW, SetSecurityDescriptorControl, SetSecurityDescriptorDacl,
     WinBuiltinAnyPackageSid, WinCapabilityInternetClientSid, WinCapabilityPrivateNetworkClientServerSid,
-    ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_CAPABILITIES,
+    ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
     SECURITY_DESCRIPTOR, SECURITY_MAX_SID_SIZE, SID_AND_ATTRIBUTES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
     WELL_KNOWN_SID_TYPE,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    GetFinalPathNameByHandleW, QueryDosDeviceW, VOLUME_NAME_NT,
+    QueryDosDeviceW,
     FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES,
 };
 use windows_sys::Win32::System::JobObjects::{
@@ -168,15 +168,16 @@ struct Shared {
 /// Many Windows versions close `NUL` to every AppContainer, and allow one pipes only under
 /// `\\.\pipe\LOCAL\`. Go, Python, cargo, ninja and cmd.exe use both by their usual names
 /// and fail. Windows looks device names up per logon session first, so the job gets a
-/// session of its own, in which `NUL` is a file in its workspace and `pipe` is the place it
-/// may use. Every program the job starts is in that session; no other program is.
+/// session of its own, in which `NUL` is a pipe to the agent, which reads what is written
+/// and drops it, and `pipe` is the place it may use. (A file would do for `NUL` but for one
+/// thing: cmd.exe opens it so that nobody else can at the same time.) Every program the job starts is in that session; no other program is.
 ///
 /// The session is made by starting this program again with "network credentials only" (the
 /// same user, made-up credentials for other computers). That copy, the launcher, starts the
 /// job's program, which is how the program gets into the session, and exits. The session
 /// lasts as long as the job has a process in it.
 struct Devices {
-    nul: File,
+    nul: Vec<tokio::task::AbortHandle>,
     /// The names, which last as long as these are open.
     _links: Vec<OwnedHandle>,
 }
@@ -292,30 +293,83 @@ fn launcher_main() -> i32 {
 }
 
 impl Devices {
-    fn new(launcher: &Launcher, workspace: &Path) -> io::Result<Self> {
-        let nul = File::options().read(true).write(true).create(true).truncate(true).open(workspace.join("null-device"))?;
-        let mut target = vec![0u16; 32768];
-        // SAFETY: a buffer of the size passed.
-        check(unsafe { GetFinalPathNameByHandleW(nul.as_raw_handle(), target.as_mut_ptr(), target.len() as u32, VOLUME_NAME_NT) } as BOOL)?;
-        let end = target.iter().position(|c| *c == 0).unwrap_or(target.len());
+    fn new(launcher: &Launcher, container: &Container) -> io::Result<Self> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let name = format!("sidle-null-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+        let nul = Self::null_device(&name, container)?;
+        // Dropped with everything it holds if a name cannot be made.
+        let mut devices = Devices { nul, _links: Vec::new() };
         let names = session_names(&launcher.process)?;
-        let pipes: Vec<u16> = "\\Device\\NamedPipe\\LOCAL".encode_utf16().collect();
-        let links = vec![link(&names, "NUL", &target[..end])?, link(&names, "PIPE", &pipes)?];
-        Ok(Devices { nul, _links: links })
+        devices._links.push(link(&names, "NUL", &format!("\\Device\\NamedPipe\\{name}"))?);
+        devices._links.push(link(&names, "PIPE", "\\Device\\NamedPipe\\LOCAL")?);
+        Ok(devices)
     }
 
-    /// Reads of `NUL` find nothing, so what was written to it goes away again and again.
-    fn keep_empty(shared: &Arc<Shared>) {
-        let shared = Arc::downgrade(shared);
-        std::thread::spawn(move || {
-            while let Some(shared) = shared.upgrade() {
-                if let Some(nul) = shared.devices.as_ref().map(|d| &d.nul).filter(|n| n.metadata().is_ok_and(|m| m.len() > 0)) {
-                    let _ = nul.set_len(0);
+    /// Answers whoever opens the pipe: writes are read and dropped, reads find the end.
+    fn null_device(name: &str, container: &Container) -> io::Result<Vec<tokio::task::AbortHandle>> {
+        use tokio::net::windows::named_pipe::{NamedPipeServer, PipeMode, ServerOptions};
+        /// Programs that can open it in the same moment; each is replaced at once.
+        const WAITING: usize = 24;
+
+        let runtime = tokio::runtime::Handle::try_current().map_err(io::Error::other)?;
+        let _inside = runtime.enter();
+        let path = format!("\\\\.\\pipe\\{name}");
+        let mut text = null_mut();
+        // SAFETY: a valid SID and output space; the string is copied and freed.
+        let sid = unsafe {
+            check(ConvertSidToStringSidW(container.sid, &mut text))?;
+            let length = (0..).take_while(|i| *text.add(*i) != 0).count();
+            let sid = String::from_utf16_lossy(std::slice::from_raw_parts(text, length));
+            LocalFree(text as _);
+            sid
+        };
+        // The owner and this job, which runs at low integrity.
+        let sddl = format!("D:(A;;FA;;;OW)(A;;FRFW;;;{sid})S:(ML;;NW;;;LW)");
+        let open = move |first: bool| -> io::Result<NamedPipeServer> {
+            let mut security = null_mut();
+            let sddl = wide(OsStr::new(&sddl));
+            // SAFETY: a NUL-terminated string and output space; freed below.
+            check(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SECURITY_DESCRIPTOR_REVISION, &mut security, null_mut()) })?;
+            let mut attributes = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: security, bInheritHandle: 0 };
+            // SAFETY: valid attributes for the length of the call.
+            let made = unsafe {
+                ServerOptions::new().pipe_mode(PipeMode::Message).first_pipe_instance(first).in_buffer_size(4096).out_buffer_size(64)
+                    .create_with_security_attributes_raw(&path, &mut attributes as *mut _ as _)
+            };
+            unsafe { LocalFree(security as _) };
+            made
+        };
+        let serve = |mut pipe: NamedPipeServer, open: std::sync::Arc<dyn Fn(bool) -> io::Result<NamedPipeServer> + Send + Sync>| async move {
+            loop {
+                if pipe.connect().await.is_ok() {
+                    // The next one waits before this one is served.
+                    let next = open(false);
+                    let mut one = std::mem::replace(&mut pipe, match next {
+                        Ok(next) => next,
+                        Err(_) => return,
+                    });
+                    tokio::spawn(async move {
+                        // An empty message is how a pipe says "end of file", once per read.
+                        for _ in 0..8 {
+                            let _ = one.try_write(&[]);
+                        }
+                        let mut buffer = [0u8; 4096];
+                        while tokio::io::AsyncReadExt::read(&mut one, &mut buffer).await.is_ok_and(|n| n > 0) {}
+                    });
+                } else {
+                    let _ = pipe.disconnect();
                 }
-                drop(shared);
-                std::thread::sleep(std::time::Duration::from_millis(100));
             }
-        });
+        };
+        let open: std::sync::Arc<dyn Fn(bool) -> io::Result<NamedPipeServer> + Send + Sync> = Arc::new(open);
+        let pipes = (0..WAITING).map(|i| open(i == 0)).collect::<io::Result<Vec<_>>>()?;
+        Ok(pipes.into_iter().map(|p| runtime.spawn(serve(p, open.clone())).abort_handle()).collect())
+    }
+}
+
+impl Drop for Devices {
+    fn drop(&mut self) {
+        self.nul.iter().for_each(|t| t.abort());
     }
 }
 
@@ -404,13 +458,14 @@ fn session_names(process: &OwnedHandle) -> io::Result<OwnedHandle> {
 }
 
 /// Makes `name` in `directory` stand for `target`, for every program that may look there.
-fn link(directory: &OwnedHandle, name: &str, target: &[u16]) -> io::Result<OwnedHandle> {
+fn link(directory: &OwnedHandle, name: &str, target: &str) -> io::Result<OwnedHandle> {
     let sddl = wide(OsStr::new("D:(A;;GA;;;OW)(A;;GR;;;WD)(A;;GR;;;AC)"));
     let mut security = null_mut();
     // SAFETY: a NUL-terminated string and output space; freed below.
     check(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SECURITY_DESCRIPTOR_REVISION, &mut security, null_mut()) })?;
     let text: Vec<u16> = name.encode_utf16().collect();
-    let (name, target) = (NtName::new(&text), NtName::new(target));
+    let target: Vec<u16> = target.encode_utf16().collect();
+    let (name, target) = (NtName::new(&text), NtName::new(&target));
     let object = NtObject { size: size_of::<NtObject>() as u32, root: directory.as_raw_handle(), name: &name, attributes: OBJ_CASE_INSENSITIVE, security, quality: null() };
     let mut handle = null_mut();
     // SAFETY: output space, and an object description whose pointers outlive the call.
@@ -715,9 +770,9 @@ pub fn spawn(
         let name = String::from_utf16_lossy(&container.name);
         std::fs::create_dir_all(Path::new(local).join("Packages").join(name.trim_end_matches('\0')).join("AC").join("Temp"))?;
     }
-    let session = container.as_ref().map(|_| {
+    let session = container.as_ref().map(|container| {
         let launcher = Launcher::new(&job, workspace)?;
-        Devices::new(&launcher, workspace).map(|devices| (launcher, devices))
+        Devices::new(&launcher, container).map(|devices| (launcher, devices))
     });
     let (launcher, devices) = match session {
         Some(Ok((launcher, devices))) => (Some(launcher), Some(devices)),
@@ -728,9 +783,6 @@ pub fn spawn(
         None => (None, None),
     };
     let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false), devices });
-    if shared.devices.is_some() {
-        Devices::keep_empty(&shared);
-    }
 
     let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;

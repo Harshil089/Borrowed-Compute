@@ -88,7 +88,8 @@ static PYTHON: Tool = Tool {
         // the job that made them. `site` runs this in every virtualenv too.
         ("Lib/sitecustomize.py", "import os\n\n_mkdir = os.mkdir\n\n\ndef mkdir(path, mode=0o777, **more):\n    return _mkdir(path, 0o777 if mode == 0o700 else mode, **more)\n\n\nos.mkdir = mkdir\n"),
         // The launcher's `-3.12` asks for a version there is no second one of here.
-        ("py.cmd", "@echo off\r\nset \"a=%~1\"\r\nif \"%a:~0,2%\"==\"-3\" (for /f \"tokens=1*\" %%i in (\"%*\") do \"%~dp0python.exe\" %%j) else \"%~dp0python.exe\" %*\r\n"),
+        ("py.cmd", "@\"%~dp0python.exe\" \"%~dp0py-launcher.py\" %*\r\n"),
+        ("py-launcher.py", "import subprocess, sys\n\nargs = sys.argv[1:]\nsys.exit(subprocess.call([sys.executable, *(args[1:] if args and args[0].startswith('-3') else args)]))\n"),
         ("python3.cmd", "@\"%~dp0python.exe\" %*\r\n"),
         ("pip.cmd", "@\"%~dp0python.exe\" -m pip %*\r\n"),
         ("pip3.cmd", "@\"%~dp0python.exe\" -m pip %*\r\n"),

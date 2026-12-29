@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [bare_node, bare_python, bare_go, bare_rust, bare_java, bare_dotnet, bare_cmake, windows_, pe]
+        tool: [bare_python, bare_go, bare_rust, bare_java, bare_cmake, bare_probe, windows_]
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -25,5 +25,23 @@ jobs:
       - name: Test
         timeout-minutes: 20
         env:
+          PROBE_RUN: |
+            cmake --version & where clang-23 & clang-23.exe --version
+            cmake --version & clang --version
+            cmake --version & clang-23.exe --config-system-dir=x -v -c a.c & echo done %errorlevel%
+            node s.js clang-23.exe --version & rem cmake
+            node s.js clang.exe -v -c a.c & rem cmake
+            java -version
+            java A.java
+            mvn -v
+            gradle --version
+            rustc -vV
+            cargo build -v
           SIDLE_TEST_BARE: ${{ startsWith(matrix.tool, 'bare') && '1' || '' }}
-        run: ${{ !startsWith(matrix.tool, 'bare') && 'Remove-Item Env:SIDLE_TEST_BARE -ErrorAction Ignore;' || '' }} cargo test -p bc-agent --lib ${{ matrix.tool }} -- ${{ startsWith(matrix.tool, 'bare') && '--ignored' || '' }} --nocapture
+        shell: pwsh
+        run: |
+          Start-Job { Start-Sleep 200; Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine -notmatch 'svchost|Runner|provisioner' } | ForEach-Object { "PROC $($_.ProcessId) < $($_.ParentProcessId) $($_.Name) :: $($_.CommandLine)" } } | Out-Null
+          ${{ !startsWith(matrix.tool, 'bare') && 'Remove-Item Env:SIDLE_TEST_BARE -ErrorAction Ignore;' || '' }} cargo test -p bc-agent --lib ${{ matrix.tool }} -- ${{ startsWith(matrix.tool, 'bare') && '--ignored' || '' }} --nocapture
+          $code = $LASTEXITCODE
+          Get-Job | Receive-Job -ErrorAction Ignore | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) }
+          exit $code

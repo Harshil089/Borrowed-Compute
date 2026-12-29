@@ -427,8 +427,8 @@ async fn execute(
     });
     // Background processes left by the job would keep its output pipes open.
     drop(group);
-    let _ = stdout.await;
-    let _ = stderr.await;
+    // Nothing of the job is left to write; a pipe someone else still holds is not waited for.
+    let _ = tokio::time::timeout(Duration::from_secs(10), async { (stdout.await, stderr.await) }).await;
 
     Ok(AgentMsg::Exited {
         code: if timed_out { None } else { status.code() },
@@ -488,6 +488,10 @@ async fn pump(
         match reader.read(&mut buf).await {
             Ok(0) | Err(_) => return,
             Ok(n) => {
+                #[cfg(test)]
+                if std::env::var_os("SIDLE_TEST_BARE").is_some() {
+                    eprint!("{}", String::from_utf8_lossy(&buf[..n]));
+                }
                 let msg = AgentMsg::Output {
                     stream,
                     seq: seq.fetch_add(1, Ordering::Relaxed),
@@ -1081,10 +1085,25 @@ mod tests {
     async fn bare(line: &str, files: &[(&str, &str)], wants: &[&str]) {
         assert!(std::env::var_os("SIDLE_TEST_BARE").is_some(), "run with SIDLE_TEST_BARE=1");
         let (code, said) = run_for(420, &["cmd", "/d", "/c", line], files).await;
-        println!("{said}");
         assert!(code == Some(0), "{code:?}");
         for want in wants {
             assert!(said.contains(want), "no {want:?}");
+        }
+    }
+
+    /// PROBE
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "probe"]
+    async fn bare_probe() {
+        let files = [("a.c", "int main(void) { return 0; }\n"), ("A.java", "class A { public static void main(String[] a) throws Exception { System.out.println(java.nio.file.Path.of(\".\").toRealPath()); } }\n"),
+            ("Cargo.toml", "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n"), ("src/main.rs", "fn main() { println!(\"hi\"); }\n"),
+            ("s.js", "const r=require('child_process').spawnSync(process.argv[2],process.argv.slice(3));console.log('node starts it',r.status,r.error,String(r.stdout),String(r.stderr))")];
+        for line in std::env::var("PROBE_RUN").unwrap().lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let started = std::time::Instant::now();
+            eprintln!("\nPROBE {line}");
+            let (code, _) = run_for(60, &["cmd", "/d", "/c", line], &files).await;
+            eprintln!("PROBE end {code:?} after {:.1?}", started.elapsed());
         }
     }
 
