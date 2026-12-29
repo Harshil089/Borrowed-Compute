@@ -949,6 +949,32 @@ mod tests {
     }
 
     #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_shell_probe() {
+        let pkg = r#"{"name":"p","version":"1.0.0","scripts":{"hello":"node -e \"console.log('npm script ran')\"","tool":"tool a b","two":"tool a && tool b"}}"#;
+        let shim = "@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\nIF EXIST \"%dp0%\\node.exe\" (\r\n  SET \"_prog=%dp0%\\node.exe\"\r\n) ELSE (\r\n  SET \"_prog=node\"\r\n  SET PATHEXT=%PATHEXT:;.JS;=;%\r\n)\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & \"%_prog%\"  \"%dp0%\\..\\tool\\cli.js\" %*\r\n";
+        let files = [
+            ("package.json", pkg), ("node_modules/.bin/tool.cmd", shim), ("node_modules/tool/cli.js", "console.log('tool ran', process.argv.slice(2).join(' '))"),
+            ("local.cmd", "@echo local batch ran\r\n"), ("sub/inner.cmd", "@echo inner batch ran\r\n"),
+        ];
+        for argv in [
+            &["cmd", "/d", "/c", "where node & where npm"][..],
+            &["cmd", "/d", "/c", "node --version"],
+            &["cmd", "/d", "/c", "npm --version"],
+            &["cmd", "/d", "/c", "npm.cmd --version"],
+            &["cmd", "/d", "/c", "local & .\\local.cmd & sub\\inner.cmd"],
+            &["cmd", "/d", "/c", "set PATH=%CD%\\sub;%PATH%& inner"],
+            &["cmd", "/d", "/c", "set PATH=.\\sub;%PATH%& inner"],
+            &["cmd", "/d", "/c", "set PATH=node_modules\\.bin;%PATH%& tool x"],
+            &["cmd", "/d", "/c", "dir /b C:\\ & dir /b \"%CD%\" & cd"],
+            &["npm", "--version"], &["npm", "run", "hello"], &["npm", "run", "tool"], &["npm", "run", "two"],
+        ] {
+            let msgs = run_within(request(argv, Some(40)), archive(&files)).await;
+            println!("\nPROBE {argv:?}\n  end {:?}\n  out {:?}\n  err {:?}", exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
+        }
+    }
+
+    #[cfg(windows)]
     #[test]
     fn windows_finds_programs_through_pathext() {
         let dir = tempfile::tempdir().unwrap();
