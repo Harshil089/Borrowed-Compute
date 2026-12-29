@@ -1,15 +1,16 @@
 // Loaded before every Node program of a Windows job (see job_node.rs).
 //
-// On many Windows versions an AppContainer may not ask which drive letter a file is under,
-// so `realpath.native` fails with EPERM for every file, and Vite, Vitest and TypeScript
-// with it. Node's own walk needs no such question. Where Windows answers, nothing changes.
+// On many Windows versions an AppContainer may not ask which drive letter a file is under.
+// `sidle-path.dll`, which the job's Node loads, answers that for everything in it. Should
+// it not take effect, `realpath.native` fails with EPERM, or names the folder behind the
+// job's drive, and Vite, Vitest and TypeScript break; then Node's own walk stands in here.
 const fs = require('fs');
 const path = require('path');
 const refused = (e) => e.code === 'EPERM' || e.code === 'EACCES';
 
 let closed = false;
 try {
-  fs.realpathSync.native(__dirname);
+  closed = fs.realpathSync.native(__dirname).toLowerCase() !== __dirname.toLowerCase();
 } catch (e) {
   closed = refused(e);
 }

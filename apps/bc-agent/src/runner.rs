@@ -167,7 +167,7 @@ fn is_inside(path: &Path) -> bool {
 /// is deleted with the workspace. Nothing a job downloads (crates, npm packages, wheels,
 /// Go modules, Maven artifacts) outlives it: each run starts from empty caches, by the
 /// owner's choice of zero data on the Mac. Installed toolchains are left where they are.
-fn isolated_env(cache: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+pub(crate) fn isolated_env(cache: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
     let dir = |name: &str| cache.join(name).into_os_string();
     let mut env = vec![
         ("TMPDIR", dir("tmp")),
@@ -283,6 +283,29 @@ async fn execute(
     // a job and hide the real program behind them.
     #[cfg(windows)]
     let path = path.and_then(|p| std::env::join_paths(std::env::split_paths(&p).filter(|d| !d.ends_with("Microsoft\\WindowsApps"))).ok());
+    let seq = Arc::new(AtomicU64::new(0));
+    // A language this PC lacks is fetched now, so its programs are found below.
+    #[cfg(windows)]
+    let (path, tool_env) = {
+        let (say, mut said) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let telling = tokio::spawn({
+            let (tx, seq) = (tx.clone(), seq.clone());
+            async move {
+                while let Some(line) = said.recv().await {
+                    eprintln!("{line}");
+                    let data = format!("Sidle: {line}\r\n").into_bytes();
+                    let _ = tx.send(AgentMsg::Output { stream: OutputStream::Stderr, seq: seq.fetch_add(1, Ordering::Relaxed), data }).await;
+                }
+            }
+        });
+        let old = path.unwrap_or_default();
+        let job_env = [("PATH".into(), old.clone())];
+        let brought = crate::tools::bring(&config.work_root, &req.argv, &old, &job_env, &say).await;
+        drop(say);
+        let _ = telling.await;
+        let all = brought.path.into_iter().chain(std::env::split_paths(&old));
+        (Some(std::env::join_paths(all).context("the job's PATH")?), brought.env)
+    };
     // Resolve the program on the job's PATH; Command looks it up on the agent's own.
     let lookup = path.clone().or_else(|| std::env::var_os("PATH"));
     let program_path = find_program(program, lookup.as_deref(), &workdir);
@@ -295,6 +318,8 @@ async fn execute(
     envs.extend(req.env.iter().map(|(k, v)| (k.into(), v.into())));
     // After the job's own env, so a job cannot point a cache back outside its workspace.
     envs.extend(isolated_env(cache).into_iter().map(|(k, v)| (k.into(), v)));
+    #[cfg(windows)]
+    envs.extend(tool_env);
     #[cfg(target_os = "macos")]
     envs.push(("HOME".into(), crate::sandbox::job_home(cache).context("making the job's home folder")?.into_os_string()));
 
@@ -368,7 +393,6 @@ async fn execute(
     }
     let _ = tx.send(AgentMsg::Started).await;
 
-    let seq = Arc::new(AtomicU64::new(0));
     // Only this computer knows why; the job itself sees no more than "not recognized".
     #[cfg(windows)]
     if let Some(why) = no_node.filter(|_| uses_node(&req.argv)) {
@@ -403,8 +427,8 @@ async fn execute(
     });
     // Background processes left by the job would keep its output pipes open.
     drop(group);
-    let _ = stdout.await;
-    let _ = stderr.await;
+    // Nothing of the job is left to write; a pipe someone else still holds is not waited for.
+    let _ = tokio::time::timeout(Duration::from_secs(10), async { (stdout.await, stderr.await) }).await;
 
     Ok(AgentMsg::Exited {
         code: if timed_out { None } else { status.code() },
@@ -464,6 +488,10 @@ async fn pump(
         match reader.read(&mut buf).await {
             Ok(0) | Err(_) => return,
             Ok(n) => {
+                #[cfg(test)]
+                if std::env::var_os("SIDLE_TEST_BARE").is_some() {
+                    eprint!("{}", String::from_utf8_lossy(&buf[..n]));
+                }
                 let msg = AgentMsg::Output {
                     stream,
                     seq: seq.fetch_add(1, Ordering::Relaxed),
@@ -582,11 +610,15 @@ mod tests {
             denied_ports: Vec::new(), guest: false,
         };
         let (tx, mut rx) = mpsc::channel(64);
-        let ws = run_job(&config, &req, archive, tx).await;
-        let mut msgs = Vec::new();
-        while let Some(m) = rx.recv().await {
-            msgs.push(m);
-        }
+        // Read while the job runs, or one that prints a lot waits for ever.
+        let read = async {
+            let mut msgs = Vec::new();
+            while let Some(m) = rx.recv().await {
+                msgs.push(m);
+            }
+            msgs
+        };
+        let (ws, msgs) = tokio::join!(run_job(&config, &req, archive, tx), read);
         (msgs, ws, root.keep())
     }
 
@@ -985,7 +1017,7 @@ mod tests {
 
     #[cfg(windows)]
     async fn run_for(secs: u64, argv: &[&str], files: &[(&str, &str)]) -> (Option<i32>, String) {
-        let ran = tokio::time::timeout(Duration::from_secs(secs + 60), run(request(argv, Some(secs)), archive(files))).await;
+        let ran = tokio::time::timeout(Duration::from_secs(secs + 400), run(request(argv, Some(secs)), archive(files))).await;
         let (msgs, _, _) = ran.expect("the job ended");
         (exited(&msgs).0, output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr))
     }
@@ -1020,17 +1052,157 @@ mod tests {
         assert!(code == Some(0) && said.contains("built in") && said.contains("all done"), "{code:?} {said}");
     }
 
+    /// What `create-next-app` makes and most Next.js apps still are: TypeScript, Tailwind 4,
+    /// a Google font, an image made smaller, and `standalone`, with Turbopack configured.
+    /// Tailwind, the compiler and the image library are native Windows code.
+    #[cfg(windows)]
+    const NEXT_APP: [(&str, &str); 9] = [
+        ("package.json", r#"{"private":true,"scripts":{"build":"next build","start":"next start"},"dependencies":{"next":"16.3.8","react":"19.2.8","react-dom":"19.2.8"},"devDependencies":{"@tailwindcss/postcss":"^4","tailwindcss":"^4","typescript":"^5","@types/node":"^20","@types/react":"^19","@types/react-dom":"^19"}}"#),
+        ("next.config.ts", "import type { NextConfig } from \"next\";\nconst config: NextConfig = { output: \"standalone\", turbopack: { root: __dirname } };\nexport default config;\n"),
+        ("postcss.config.mjs", "export default { plugins: { \"@tailwindcss/postcss\": {} } };\n"),
+        ("tsconfig.json", r#"{"compilerOptions":{"target":"ES2017","lib":["dom","dom.iterable","esnext"],"allowJs":true,"skipLibCheck":true,"strict":true,"noEmit":true,"esModuleInterop":true,"module":"esnext","moduleResolution":"bundler","resolveJsonModule":true,"isolatedModules":true,"jsx":"react-jsx","incremental":true,"plugins":[{"name":"next"}],"paths":{"@/*":["./src/*"]}},"include":["next-env.d.ts","**/*.ts","**/*.tsx",".next/types/**/*.ts"],"exclude":["node_modules"]}"#),
+        ("src/app/globals.css", "@import \"tailwindcss\";\n"),
+        ("src/app/layout.tsx", "import { Geist } from \"next/font/google\";\nimport \"./globals.css\";\nconst geist = Geist({ subsets: [\"latin\"] });\nexport default function Layout({ children }: { children: React.ReactNode }) {\n  return <html lang=\"en\"><body className={geist.className}>{children}</body></html>;\n}\n"),
+        ("src/app/page.tsx", "import Image from \"next/image\";\nimport { words } from \"@/words\";\nexport default function Page() {\n  return <main className=\"p-[13px]\"><p>{words}</p><Image src=\"/a.png\" alt=\"\" width={64} height={64} /></main>;\n}\n"),
+        ("src/words.ts", "export const words: string = \"served from a job\";\n"),
+        ("ask.js", "const fs = require('fs');\nif (process.argv[2] === 'picture') {\n  fs.mkdirSync('public', { recursive: true });\n  fs.writeFileSync('public/a.png', Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));\n} else {\n  const c = require('child_process').spawn('npm run start', { shell: true });\n  const get = (path) => fetch('http://localhost:3000' + path);\n  c.stderr.pipe(process.stderr);\n  c.stdout.on('data', async (d) => {\n    process.stdout.write(d);\n    if (!/Ready/.test(d)) return;\n    const page = await (await get('/')).text();\n    const css = await Promise.all([...page.matchAll(/href=\"([^\"]+\\.css[^\"]*)\"/g)].map(async (m) => (await get(m[1])).text()));\n    const picture = await get('/_next/image?url=%2Fa.png&w=64&q=75');\n    console.log('page', page.includes('served from a job'), 'styles', css.join('').includes('13px'), 'picture', picture.status);\n    process.exit(0);\n  });\n  setTimeout(() => process.exit(3), 90000);\n}\n"),
+    ];
+    #[cfg(windows)]
+    const NEXT_LINE: &str = "node ask.js picture && npm install --no-audit --no-fund && npm run build && node ask.js";
+    #[cfg(windows)]
+    const NEXT_SAYS: &str = "page true styles true picture 200";
+
     #[cfg(windows)]
     #[tokio::test]
     async fn windows_builds_and_serves_a_next_app() {
-        let package = r#"{"private":true,"scripts":{"build":"next build","start":"next start -p 38123"},"dependencies":{"next":"16.3.8","react":"19.2.0","react-dom":"19.2.0"}}"#;
-        let files = [
-            ("package.json", package), ("app/layout.js", "export default ({children}) => <html><body>{children}</body></html>"), ("app/page.js", "export default () => <p>hi</p>"),
-            ("ask.js", "const c=require('child_process').spawn('npm run start',{shell:true});c.stdout.on('data',d=>{process.stdout.write(d);if(/Ready/.test(d))fetch('http://localhost:38123').then(r=>r.text()).then(t=>{console.log('page says',/<p>hi/.test(t));process.exit(0)})});c.stderr.pipe(process.stderr);setTimeout(()=>process.exit(3),60000)"),
-        ];
-        let (code, said) = run_for(400, &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build && node ask.js"], &files).await;
+        let (code, said) = run_for(500, &["cmd", "/d", "/c", NEXT_LINE], &NEXT_APP).await;
         println!("{said}");
-        assert!(code == Some(0) && said.contains("page says true"), "{code:?}");
+        assert!(code == Some(0) && said.contains(NEXT_SAYS), "{code:?}");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_next() {
+        bare(NEXT_LINE, &NEXT_APP, &["Node.js is ready", NEXT_SAYS]).await;
+    }
+
+    /// The job's own `NUL` and pipes work in every program it starts, reads of `NUL` find
+    /// nothing, and this computer's own stay what they were.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_jobs_have_devices_of_their_own() {
+        if !has_node().await {
+            return;
+        }
+        let script = "const { execSync } = require('child_process'); const fs = require('fs');\n\
+                      execSync('echo secret>nul');\n\
+                      setTimeout(() => { console.log('nul holds', JSON.stringify(fs.readFileSync('\\\\\\\\.\\\\NUL', 'utf8')));\n\
+                      const s = require('net').createServer().listen('\\\\\\\\.\\\\pipe\\\\sidle-test', () => { console.log('pipe made'); s.close(); }); }, 500);\n";
+        let (code, said) = run_for(60, &["node", "a.js"], &[("a.js", script)]).await;
+        assert!(code == Some(0) && said.contains("pipe made") && said.contains("nul holds \"\""), "{code:?} {said}");
+        assert_eq!(crate::sandbox_windows::device("NUL").as_deref(), Some("\\Device\\Null"));
+        assert_eq!(crate::sandbox_windows::device("PIPE").as_deref(), Some("\\Device\\NamedPipe"));
+    }
+
+    /// What people type: into a folder and back, programs by their full path, `&&` chains.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_jobs_move_between_folders() {
+        let files = [("server/say.cmd", "@echo server says %~1\r\n"), ("a.txt", "")];
+        let line = "cd server && call say.cmd hi && cd .. && cd . && dir /b a.txt && \"%CD%\\server\\say.cmd\" again && pushd server && popd && cd";
+        let (code, said) = run_for(60, &["cmd", "/d", "/c", line], &files).await;
+        assert!(code == Some(0) && said.contains("server says hi") && said.contains("server says again") && said.contains(":\\project"), "{code:?} {said}");
+    }
+
+    /// Each language on a PC that has none: `SIDLE_TEST_BARE=1` hides what this one has.
+    /// `cargo test -p bc-agent --lib bare_<language> -- --ignored`.
+    #[cfg(windows)]
+    async fn bare(line: &str, files: &[(&str, &str)], wants: &[&str]) {
+        assert!(std::env::var_os("SIDLE_TEST_BARE").is_some(), "run with SIDLE_TEST_BARE=1");
+        let (code, said) = run_for(600, &["cmd", "/d", "/c", line], files).await;
+        assert!(code == Some(0), "{code:?}");
+        for want in wants {
+            assert!(said.contains(want), "no {want:?}");
+        }
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_node() {
+        let package = r#"{"private":true,"type":"module","scripts":{"build":"vite build"},"devDependencies":{"vite":"6.4.1"}}"#;
+        let files = [("package.json", package), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        bare("npm install --no-audit --no-fund && npm run build", &files, &["Node.js is ready", "built in"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_python() {
+        let app = "import asyncio, multiprocessing, os, subprocess, sys, tempfile\nimport requests\n\n\ndef square(x):\n    return x * x\n\n\nasync def child():\n    p = await asyncio.create_subprocess_exec(sys.executable, '-c', 'print(7)', stdout=subprocess.PIPE)\n    return (await p.communicate())[0].strip().decode()\n\n\nif __name__ == '__main__':\n    print('page', requests.get('https://pypi.org/simple/six/').status_code)\n    subprocess.run([sys.executable, '-V'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)\n    print('pool', multiprocessing.Pool(2).map(square, [2, 3]), 'child', asyncio.run(child()))\n    os.path.realpath(tempfile.mkdtemp(), strict=True)\n    print('all done')\n";
+        let files = [("app.py", app), ("test_x.py", "def test_x():\n    assert True\n")];
+        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
+        bare(line, &files, &["Python is ready", "page 200", "pool [4, 9] child 7", "all done", "1 passed", "launcher fine"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_go() {
+        let files = [
+            ("go.mod", "module x\n\ngo 1.22\n\nrequire github.com/google/uuid v1.6.0\n"),
+            ("go.sum", "github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\ngithub.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=\n"),
+            ("main.go", "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/google/uuid\"\n)\n\nfunc main() { fmt.Println(\"id\", len(uuid.NewString())) }\n"),
+            ("main_test.go", "package main\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) {}\n"),
+        ];
+        bare("go build ./... && go run . && go test ./...", &files, &["Go is ready", "id 36", "ok  "]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_rust() {
+        // ring is C and assembly, which its build compiles.
+        let files = [
+            ("Cargo.toml", "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\nring = \"0.17\"\n"),
+            ("src/main.rs", "#[derive(serde::Serialize)]\nstruct A {\n    a: usize,\n}\n\nfn main() {\n    let a = ring::digest::digest(&ring::digest::SHA256, b\"x\").as_ref().len();\n    println!(\"{}\", serde_json::to_string(&A { a }).unwrap());\n}\n\n#[test]\nfn t() {}\n"),
+        ];
+        bare("cargo run --release && cargo test", &files, &["Rust is ready", "{\"a\":32}", "1 passed"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_java() {
+        let pom = "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>x</artifactId><version>1</version><properties><maven.compiler.release>21</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties><dependencies><dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency></dependencies></project>";
+        let files = [
+            ("pom.xml", pom), ("settings.gradle", "rootProject.name = 'x'\n"),
+            ("build.gradle", "plugins { id 'java' }\nrepositories { mavenCentral() }\ndependencies { testImplementation 'junit:junit:4.13.2' }\n"),
+            ("src/main/java/A.java", "public class A { public static void main(String[] a) { System.out.println(\"java says hi\"); } }\n"),
+            ("src/test/java/ATest.java", "public class ATest { @org.junit.Test public void t() {} }\n"),
+        ];
+        bare("mvn -B package && java -cp target/classes A && gradle build --console=plain", &files, &["Java is ready", "java says hi", "BUILD SUCCESS", "BUILD SUCCESSFUL"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_dotnet() {
+        let project = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include=\"Newtonsoft.Json\" Version=\"13.0.3\"/></ItemGroup></Project>";
+        let files = [("x.csproj", project), ("P.cs", "System.Console.WriteLine(\"hi \" + Newtonsoft.Json.JsonConvert.SerializeObject(new { a = 1 }));\n")];
+        bare("dotnet build && dotnet run", &files, &[".NET is ready", "Build succeeded", "hi {\"a\":1}"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_cmake() {
+        let files = [
+            ("CMakeLists.txt", "cmake_minimum_required(VERSION 3.15)\nproject(x C CXX)\nenable_testing()\nadd_executable(x x.cpp)\nadd_test(NAME x COMMAND x)\n"),
+            ("x.cpp", "#include <iostream>\n#include <vector>\n\nint main() { std::vector<int> v{1, 2}; std::cout << \"c++ says \" << v.size() << \"\\n\"; }\n"),
+        ];
+        bare("cmake -S . -B build && cmake --build build --parallel && ctest --test-dir build && build\\x.exe", &files, &["C and C++ is ready", "100% tests passed", "c++ says 2"]).await;
     }
 
     #[cfg(windows)]

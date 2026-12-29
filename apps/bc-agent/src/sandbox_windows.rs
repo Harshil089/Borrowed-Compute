@@ -28,7 +28,7 @@ use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::mem::{size_of, size_of_val, zeroed};
-use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -37,9 +37,11 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use windows_sys::core::BOOL;
-use windows_sys::Win32::Foundation::{LocalFree, SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT};
+use windows_sys::Win32::Foundation::{
+    DuplicateHandle, LocalFree, RtlNtStatusToDosError, SetHandleInformation, DUPLICATE_SAME_ACCESS, STILL_ACTIVE, HANDLE, HANDLE_FLAG_INHERIT,
+};
 use windows_sys::Win32::Security::Authorization::{
-    GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
+    ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
     NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_WELL_KNOWN_GROUP, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::Isolation::{CreateAppContainerProfile, DeleteAppContainerProfile};
@@ -48,18 +50,20 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
 };
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows_sys::Win32::Security::{
-    CreateWellKnownSid, DeriveCapabilitySidsFromName, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
+    CreateWellKnownSid, DeriveCapabilitySidsFromName, DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf,
+    GetLengthSid, GetTokenInformation, SecurityImpersonation, TokenImpersonation, TokenStatistics, TOKEN_STATISTICS, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
     InitializeSecurityDescriptor, SetFileSecurityW, SetSecurityDescriptorControl, SetSecurityDescriptorDacl,
     WinBuiltinAnyPackageSid, WinCapabilityInternetClientSid, WinCapabilityPrivateNetworkClientServerSid,
-    ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_CAPABILITIES,
+    ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_ATTRIBUTES, SECURITY_CAPABILITIES,
     SECURITY_DESCRIPTOR, SECURITY_MAX_SID_SIZE, SID_AND_ATTRIBUTES, SUB_CONTAINERS_AND_OBJECTS_INHERIT,
     WELL_KNOWN_SID_TYPE,
 };
 use windows_sys::Win32::Storage::FileSystem::{
+    QueryDosDeviceW,
     FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES,
 };
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
+    AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
     JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
     JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -69,11 +73,12 @@ use windows_sys::Win32::System::Registry::{
     RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
 };
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
-    ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
+    CreateProcessW, CreateProcessWithLogonW, DeleteProcThreadAttributeList, GetCurrentProcess, GetExitCodeProcess, GetProcessId, InitializeProcThreadAttributeList,
+    OpenProcessToken, ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
     CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, INFINITE,
-    LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES, STARTUPINFOEXW,
+    LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, LOGON_NETCREDENTIALS_ONLY,
+    PROCESS_DUP_HANDLE, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+    STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
 };
 
 /// `SE_GROUP_ENABLED`, which windows-sys keeps in a module of its own.
@@ -90,6 +95,9 @@ const GENERIC_READ: u32 = 0x8000_0000;
 
 /// The argument that makes the agent's own program a relay ([`relay_main`]).
 pub const RELAY_ARG: &str = "--bc-relay";
+/// The argument that makes it a job's launcher ([`Devices`]), and where its order is.
+pub const LAUNCH_ARG: &str = "--bc-launch";
+const LAUNCH_ORDER: &str = "SIDLE_LAUNCH_ORDER";
 /// The arguments for the one-time setup that needs an administrator ([`setup`]).
 pub const SETUP_ARG: &str = "--bc-setup";
 pub const SETUP_CHECK_ARG: &str = "--bc-setup-check";
@@ -151,6 +159,409 @@ struct Shared {
     container: Option<Container>,
     confinement: Confinement,
     ended: AtomicBool,
+    /// `None` when Windows would not make one: the job runs, but `NUL` may be closed to it.
+    devices: Option<Devices>,
+}
+
+/// A `NUL` and named pipes that work in the job.
+///
+/// Many Windows versions close `NUL` to every AppContainer, and allow one pipes only under
+/// `\\.\pipe\LOCAL\`. Go, Python, cargo, ninja and cmd.exe use both by their usual names
+/// and fail. Windows looks device names up per logon session first, so the job gets a
+/// session of its own, in which `NUL` is a pipe to the agent, which reads what is written
+/// and drops it, and `pipe` is the place it may use. (A file would do for `NUL` but for one
+/// thing: cmd.exe opens it so that nobody else can at the same time.) Every program the job starts is in that session; no other program is.
+///
+/// The session is made by starting this program again with "network credentials only" (the
+/// same user, made-up credentials for other computers). That copy, the launcher, starts the
+/// job's program, which is how the program gets into the session, and exits. The session
+/// lasts as long as the job has a process in it.
+struct Devices {
+    nul: Vec<tokio::task::AbortHandle>,
+    /// The names, which last as long as these are open.
+    _links: Vec<OwnedHandle>,
+    drives: JobDrives,
+}
+
+/// Drive letters of the job's own: one for its workspace, one for the tools Sidle keeps.
+///
+/// cmd.exe, compilers and runtimes list every folder above the one they work in, which for
+/// a folder deep in the owner's profile a job may not. On a drive that starts at the job
+/// there is nothing above. Only the job's session has these letters.
+struct JobDrives(Vec<JobDrive>);
+
+struct JobDrive {
+    letter: String,
+    /// The folder as a device path.
+    target: String,
+    /// The ways the folder may be spelled.
+    folders: Vec<Vec<u16>>,
+}
+
+impl JobDrives {
+    fn new(folders: &[&Path]) -> io::Result<Self> {
+        let mut free = ('G'..='W').rev().map(|l| format!("{l}:")).filter(|l| device(l).is_none());
+        let drives = folders.iter().map(|folder| {
+            // `\\?\C:\…`, with long names.
+            let full = std::fs::canonicalize(folder)?;
+            let full = full.to_str().and_then(|p| p.strip_prefix(r"\\?\")).ok_or_else(|| io::Error::other("a folder on no drive"))?.to_string();
+            let device = full.get(..2).and_then(device).ok_or_else(|| io::Error::other("a folder on no drive"))?;
+            Ok(JobDrive {
+                letter: free.next().ok_or_else(|| io::Error::other("no drive letter is free"))?,
+                target: format!("{device}{}", &full[2..]),
+                folders: vec![full.encode_utf16().collect(), folder.as_os_str().encode_wide().collect()],
+            })
+        });
+        drives.collect::<io::Result<_>>().map(JobDrives)
+    }
+
+    /// `text` with every mention of a folder as the job sees it.
+    fn seen(&self, text: &[u16]) -> Vec<u16> {
+        let plain = |c: u16| if c == b'/' as u16 { b'\\' as u16 } else if c < 128 { (c as u8).to_ascii_lowercase() as u16 } else { c };
+        let mut out = Vec::with_capacity(text.len());
+        let mut at = 0;
+        'next: while at < text.len() {
+            for drive in &self.0 {
+                for folder in &drive.folders {
+                    let rest = &text[at..];
+                    if rest.len() < folder.len() || !rest.iter().zip(folder).all(|(a, b)| plain(*a) == plain(*b)) {
+                        continue;
+                    }
+                    let after = rest.get(folder.len()).copied();
+                    let whole = after.is_none_or(|c| c == 0 || "\\/\";' ".encode_utf16().any(|e| e == c));
+                    if whole {
+                        out.extend(drive.letter.encode_utf16());
+                        // `W:` alone is the folder last used there, not its top.
+                        if after.is_none_or(|c| plain(c) != b'\\' as u16) {
+                            out.push(b'\\' as u16);
+                        }
+                        at += folder.len();
+                        continue 'next;
+                    }
+                }
+            }
+            out.push(text[at]);
+            at += 1;
+        }
+        out
+    }
+}
+
+/// The launcher, waiting to be told what to start.
+struct Launcher {
+    process: OwnedHandle,
+    thread: OwnedHandle,
+    order: PathBuf,
+}
+
+impl Launcher {
+    fn new(job: &OwnedHandle, workspace: &Path) -> io::Result<Self> {
+        let order = workspace.join("launch-order");
+        let program = relay_program()?;
+        let mut line = Vec::new();
+        quote(program.as_os_str(), &mut line);
+        // The program of the unit tests runs a test that does the same.
+        let arguments = if cfg!(test) { "--exact sandbox_windows::tests::launcher" } else { LAUNCH_ARG };
+        line.extend(format!(" {arguments}\0").encode_utf16());
+        let program = wide(program.as_os_str());
+        let environment = environment_block(&[(LAUNCH_ORDER.into(), order.clone().into_os_string())]);
+        let [user, domain, password] = ["sidle", ".", "none"].map(|s| wide(OsStr::new(s)));
+        // SAFETY: plain data, with its size set below.
+        let mut startup: STARTUPINFOW = unsafe { zeroed() };
+        startup.cb = size_of::<STARTUPINFOW>() as u32;
+        // Windows starts its service for this on first use, and turns away whoever asks
+        // while it does.
+        let mut tries = 0;
+        let info = loop {
+            // SAFETY: plain data for output.
+            let mut info: PROCESS_INFORMATION = unsafe { zeroed() };
+            // SAFETY: NUL-terminated strings, a mutable command line, a double-NUL-terminated
+            // environment, and output space.
+            let started = check(unsafe {
+                CreateProcessWithLogonW(
+                    user.as_ptr(), domain.as_ptr(), password.as_ptr(), LOGON_NETCREDENTIALS_ONLY, program.as_ptr(), line.as_mut_ptr(),
+                    CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT, environment.as_ptr() as _, null(), &startup, &mut info,
+                )
+            });
+            match started {
+                Ok(()) => break info,
+                Err(e) if tries == 20 => return Err(e),
+                Err(_) => std::thread::sleep(std::time::Duration::from_millis(100)),
+            }
+            tries += 1;
+        };
+        // SAFETY: fresh handles that we now own.
+        let (process, thread) = unsafe { (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) };
+        let launcher = Launcher { process, thread, order };
+        // It and what it starts die with the job, even if the agent crashes.
+        // SAFETY: valid handles.
+        check(unsafe { AssignProcessToJobObject(job.as_raw_handle(), launcher.process.as_raw_handle()) })?;
+        Ok(launcher)
+    }
+
+    /// Has `program` started, not yet running, in the launcher's session.
+    fn start(&self, mut program: Program) -> io::Result<OwnedHandle> {
+        let there = |handle: HANDLE, access: u32, inherit: bool, options: u32| -> io::Result<usize> {
+            let mut copy = null_mut();
+            // SAFETY: valid handles and output space.
+            check(unsafe { DuplicateHandle(GetCurrentProcess(), handle, self.process.as_raw_handle(), &mut copy, access, inherit as BOOL, options) })?;
+            Ok(copy as usize)
+        };
+        for h in &mut program.stdio {
+            *h = there(*h as HANDLE, 0, true, DUPLICATE_SAME_ACCESS)?;
+        }
+        // SAFETY: this process's own handle, always valid.
+        program.agent = there(unsafe { GetCurrentProcess() }, PROCESS_DUP_HANDLE, false, 0)?;
+        std::fs::write(&self.order, serde_json::to_vec(&program)?)?;
+        // SAFETY: valid handles.
+        let code = unsafe {
+            ResumeThread(self.thread.as_raw_handle());
+            WaitForSingleObject(self.process.as_raw_handle(), 30_000);
+            let mut code = 0;
+            check(GetExitCodeProcess(self.process.as_raw_handle(), &mut code))?;
+            code
+        };
+        // It holds this process's environment, which is not the job's to read.
+        let _ = std::fs::remove_file(&self.order);
+        match code {
+            0 => Err(io::Error::other("the launcher started nothing")),
+            // SAFETY: a handle the launcher put in this process for us.
+            c if c % 4 == 0 => Ok(unsafe { OwnedHandle::from_raw_handle(c as usize as HANDLE) }),
+            c if c == STILL_ACTIVE as u32 => Err(io::Error::other("the launcher did not answer")),
+            c => Err(io::Error::from_raw_os_error((c >> 1) as i32)),
+        }
+    }
+}
+
+impl Drop for Launcher {
+    fn drop(&mut self) {
+        // SAFETY: a valid process handle; it has normally exited by now.
+        unsafe { TerminateProcess(self.process.as_raw_handle(), 0) };
+    }
+}
+
+/// The launcher's side: starts what the order names and exits with the number of a handle
+/// to it in the agent (always a multiple of 4), or with an odd number that says what
+/// Windows refused.
+fn launcher_main() -> i32 {
+    let run = || -> io::Result<i32> {
+        let order = std::env::var_os(LAUNCH_ORDER).ok_or_else(|| io::Error::other("no order"))?;
+        let program: Program = serde_json::from_slice(&std::fs::read(order)?)?;
+        let agent = program.agent as HANDLE;
+        let (_, process, _thread) = create(program)?;
+        let mut there = null_mut();
+        // SAFETY: valid handles and output space.
+        check(unsafe { DuplicateHandle(GetCurrentProcess(), process.as_raw_handle(), agent, &mut there, 0, 0, DUPLICATE_SAME_ACCESS) })?;
+        Ok(there as usize as i32)
+    };
+    run().unwrap_or_else(|e| e.raw_os_error().unwrap_or(1) << 1 | 1)
+}
+
+impl Devices {
+    fn new(launcher: &Launcher, container: &Container, drives: JobDrives) -> io::Result<Self> {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let name = format!("sidle-null-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
+        let nul = Self::null_device(&name, container)?;
+        // Dropped with everything it holds if a name cannot be made.
+        let mut devices = Devices { nul, _links: Vec::new(), drives };
+        let names = session_names(&launcher.process)?;
+        devices._links.push(link(&names, "NUL", &format!("\\Device\\NamedPipe\\{name}"))?);
+        devices._links.push(link(&names, "PIPE", "\\Device\\NamedPipe\\LOCAL")?);
+        for drive in &devices.drives.0 {
+            devices._links.push(link(&names, &drive.letter, &drive.target)?);
+        }
+        Ok(devices)
+    }
+
+    /// Answers whoever opens the pipe: writes are read and dropped, reads find the end.
+    fn null_device(name: &str, container: &Container) -> io::Result<Vec<tokio::task::AbortHandle>> {
+        use tokio::net::windows::named_pipe::{NamedPipeServer, PipeMode, ServerOptions};
+        /// Programs that can open it in the same moment; each is replaced at once.
+        const WAITING: usize = 24;
+
+        let runtime = tokio::runtime::Handle::try_current().map_err(io::Error::other)?;
+        let _inside = runtime.enter();
+        let path = format!("\\\\.\\pipe\\{name}");
+        let mut text = null_mut();
+        // SAFETY: a valid SID and output space; the string is copied and freed.
+        let sid = unsafe {
+            check(ConvertSidToStringSidW(container.sid, &mut text))?;
+            let length = (0..).take_while(|i| *text.add(*i) != 0).count();
+            let sid = String::from_utf16_lossy(std::slice::from_raw_parts(text, length));
+            LocalFree(text as _);
+            sid
+        };
+        // The owner and this job, which runs at low integrity.
+        let sddl = format!("D:(A;;FA;;;OW)(A;;FRFW;;;{sid})S:(ML;;NW;;;LW)");
+        let open = move |first: bool| -> io::Result<NamedPipeServer> {
+            let mut security = null_mut();
+            let sddl = wide(OsStr::new(&sddl));
+            // SAFETY: a NUL-terminated string and output space; freed below.
+            check(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SECURITY_DESCRIPTOR_REVISION, &mut security, null_mut()) })?;
+            let mut attributes = SECURITY_ATTRIBUTES { nLength: size_of::<SECURITY_ATTRIBUTES>() as u32, lpSecurityDescriptor: security, bInheritHandle: 0 };
+            // SAFETY: valid attributes for the length of the call.
+            let made = unsafe {
+                ServerOptions::new().pipe_mode(PipeMode::Message).first_pipe_instance(first).in_buffer_size(4096).out_buffer_size(64)
+                    .create_with_security_attributes_raw(&path, &mut attributes as *mut _ as _)
+            };
+            unsafe { LocalFree(security as _) };
+            made
+        };
+        let serve = |mut pipe: NamedPipeServer, open: std::sync::Arc<dyn Fn(bool) -> io::Result<NamedPipeServer> + Send + Sync>| async move {
+            loop {
+                if pipe.connect().await.is_ok() {
+                    // The next one waits before this one is served.
+                    let next = open(false);
+                    let mut one = std::mem::replace(&mut pipe, match next {
+                        Ok(next) => next,
+                        Err(_) => return,
+                    });
+                    tokio::spawn(async move {
+                        // An empty message is how a pipe says "end of file", once per read.
+                        for _ in 0..8 {
+                            let _ = one.try_write(&[]);
+                        }
+                        let mut buffer = [0u8; 4096];
+                        while tokio::io::AsyncReadExt::read(&mut one, &mut buffer).await.is_ok_and(|n| n > 0) {}
+                    });
+                } else {
+                    let _ = pipe.disconnect();
+                }
+            }
+        };
+        let open: std::sync::Arc<dyn Fn(bool) -> io::Result<NamedPipeServer> + Send + Sync> = Arc::new(open);
+        let pipes = (0..WAITING).map(|i| open(i == 0)).collect::<io::Result<Vec<_>>>()?;
+        Ok(pipes.into_iter().map(|p| runtime.spawn(serve(p, open.clone())).abort_handle()).collect())
+    }
+}
+
+impl Drop for Devices {
+    fn drop(&mut self) {
+        self.nul.iter().for_each(|t| t.abort());
+    }
+}
+
+#[repr(C)]
+struct NtName {
+    length: u16,
+    capacity: u16,
+    text: *const u16,
+}
+
+impl NtName {
+    fn new(text: &[u16]) -> Self {
+        let length = (text.len() * 2) as u16;
+        NtName { length, capacity: length, text: text.as_ptr() }
+    }
+}
+
+#[repr(C)]
+struct NtObject {
+    size: u32,
+    root: HANDLE,
+    name: *const NtName,
+    attributes: u32,
+    security: *const core::ffi::c_void,
+    quality: *const core::ffi::c_void,
+}
+
+const OBJ_CASE_INSENSITIVE: u32 = 0x40;
+const DIRECTORY_QUERY: u32 = 1;
+const DIRECTORY_TRAVERSE: u32 = 2;
+const DIRECTORY_CREATE_OBJECT: u32 = 4;
+const SYMBOLIC_LINK_QUERY: u32 = 1;
+
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn NtResumeProcess(process: HANDLE) -> i32;
+    fn NtOpenDirectoryObject(handle: *mut HANDLE, access: u32, object: *const NtObject) -> i32;
+    fn NtCreateSymbolicLinkObject(handle: *mut HANDLE, access: u32, object: *const NtObject, target: *const NtName) -> i32;
+}
+
+fn check_nt(status: i32) -> io::Result<()> {
+    // SAFETY: a plain conversion.
+    if status < 0 { Err(io::Error::from_raw_os_error(unsafe { RtlNtStatusToDosError(status) } as i32)) } else { Ok(()) }
+}
+
+fn open_directory(name: &str, access: u32) -> io::Result<OwnedHandle> {
+    let text: Vec<u16> = name.encode_utf16().collect();
+    let name = NtName::new(&text);
+    let object = NtObject { size: size_of::<NtObject>() as u32, root: null_mut(), name: &name, attributes: OBJ_CASE_INSENSITIVE, security: null(), quality: null() };
+    let mut handle = null_mut();
+    // SAFETY: output space, and an object description whose pointers outlive the call.
+    check_nt(unsafe { NtOpenDirectoryObject(&mut handle, access, &object) })?;
+    // SAFETY: a fresh handle that we now own.
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
+}
+
+/// The directory of device names of the logon session `process` is in, found by that
+/// session's number. Never through `DefineDosDevice`: asked by an administrator, it changes
+/// `NUL` for the whole computer.
+fn session_names(process: &OwnedHandle) -> io::Result<OwnedHandle> {
+    let (mut token, mut own) = (null_mut(), null_mut());
+    // SAFETY: valid handles, and output space for new ones, owned right after.
+    let (token, own) = unsafe {
+        check(OpenProcessToken(process.as_raw_handle(), TOKEN_DUPLICATE | TOKEN_IMPERSONATE | TOKEN_QUERY, &mut token))?;
+        let token = OwnedHandle::from_raw_handle(token);
+        check(DuplicateTokenEx(token.as_raw_handle(), TOKEN_IMPERSONATE | TOKEN_QUERY, null(), SecurityImpersonation, TokenImpersonation, &mut own))?;
+        (token, OwnedHandle::from_raw_handle(own))
+    };
+    // SAFETY: plain data of the size passed.
+    let mut about: TOKEN_STATISTICS = unsafe { zeroed() };
+    let mut size = 0;
+    check(unsafe { GetTokenInformation(token.as_raw_handle(), TokenStatistics, &mut about as *mut _ as _, size_of::<TOKEN_STATISTICS>() as u32, &mut size) })?;
+    let session = about.AuthenticationId;
+    let name = format!("\\Sessions\\0\\DosDevices\\{:08x}-{:08x}", session.HighPart, session.LowPart);
+    // Windows makes the directory when the session first looks a device up.
+    // SAFETY: a valid token; the thread always goes back to itself.
+    unsafe {
+        check(ImpersonateLoggedOnUser(own.as_raw_handle()))?;
+        let _ = open_directory("\\??", DIRECTORY_QUERY);
+        if RevertToSelf() == 0 {
+            // A thread stuck as someone else must not go on.
+            std::process::abort();
+        }
+    }
+    open_directory(&name, DIRECTORY_CREATE_OBJECT | DIRECTORY_TRAVERSE)
+}
+
+/// Makes `name` in `directory` stand for `target`, for every program that may look there.
+fn link(directory: &OwnedHandle, name: &str, target: &str) -> io::Result<OwnedHandle> {
+    let sddl = wide(OsStr::new("D:(A;;GA;;;OW)(A;;GR;;;WD)(A;;GR;;;AC)"));
+    let mut security = null_mut();
+    // SAFETY: a NUL-terminated string and output space; freed below.
+    check(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SECURITY_DESCRIPTOR_REVISION, &mut security, null_mut()) })?;
+    let text: Vec<u16> = name.encode_utf16().collect();
+    let target: Vec<u16> = target.encode_utf16().collect();
+    let (name, target) = (NtName::new(&text), NtName::new(&target));
+    let object = NtObject { size: size_of::<NtObject>() as u32, root: directory.as_raw_handle(), name: &name, attributes: OBJ_CASE_INSENSITIVE, security, quality: null() };
+    let mut handle = null_mut();
+    // SAFETY: output space, and an object description whose pointers outlive the call.
+    let made = check_nt(unsafe { NtCreateSymbolicLinkObject(&mut handle, SYMBOLIC_LINK_QUERY, &object, &target) });
+    unsafe { LocalFree(security as _) };
+    made?;
+    // SAFETY: a fresh handle that we now own.
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
+}
+
+/// What a device name stands for in the agent's own session.
+pub(crate) fn device(name: &str) -> Option<String> {
+    let mut target = [0u16; 1024];
+    // SAFETY: a NUL-terminated name and a buffer of the size passed.
+    let found = unsafe { QueryDosDeviceW(wide(OsStr::new(name)).as_ptr(), target.as_mut_ptr(), target.len() as u32) };
+    (found != 0).then(|| String::from_utf16_lossy(target.split(|c| *c == 0).next().unwrap_or_default()))
+}
+
+/// `\Device\HarddiskVolume3|C:;…`, for `sidle-path.dll`.
+fn drives() -> OsString {
+    let letters = (b'A'..=b'Z').map(|l| format!("{}:", l as char));
+    letters.filter_map(|name| Some(format!("{}|{name};", device(&name)?))).collect::<String>().into()
+}
+
+/// Lets jobs read `dir` and what is made in it.
+pub fn open_for_jobs(dir: &Path) -> io::Result<()> {
+    let capability = toolchain_capability().ok_or_else(|| io::Error::other("no toolchain capability"))?;
+    grant(dir, capability, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)
 }
 
 impl Group {
@@ -265,10 +676,11 @@ impl JobHandle {
         let cwd = std::env::temp_dir();
         let (_, process) = launch(
             &self.0,
-            &wide(program.as_os_str()),
+            None,
+            wide(program.as_os_str()),
             line,
             &cwd,
-            &environment_block(&[]),
+            environment_block(&[]),
             [input_read.as_raw_handle(), output_write.as_raw_handle(), errors.as_raw_handle()],
         )?;
         // Only the relay holds these ends now, so its exit closes the pipes.
@@ -395,8 +807,13 @@ pub fn prepare(work_root: &Path) {
         return eprintln!("could not make {}: {e}", work_root.display());
     }
     grant_toolchains(toolchains, work_root);
+    // Where versions before 0.3.58.16 kept Node.
+    for old in std::fs::read_dir(work_root).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".node-")) {
+        let _ = std::fs::remove_dir_all(old.path());
+    }
     let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
-    if let Err(why) = crate::job_node::folder(work_root, &path, share) {
+    let made = crate::tools::root().map_err(|e| e.to_string()).and_then(|tools| crate::job_node::folder(&tools, &path, share));
+    if let Err(why) = made {
         eprintln!("{why}");
     }
 }
@@ -426,7 +843,20 @@ pub fn spawn(
         let name = String::from_utf16_lossy(&container.name);
         std::fs::create_dir_all(Path::new(local).join("Packages").join(name.trim_end_matches('\0')).join("AC").join("Temp"))?;
     }
-    let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false) });
+    let session = container.as_ref().map(|container| {
+        let launcher = Launcher::new(&job, workspace)?;
+        let drives = JobDrives::new(&[workspace, &crate::tools::root()?])?;
+        Devices::new(&launcher, container, drives).map(|devices| (launcher, devices))
+    });
+    let (launcher, devices) = match session {
+        Some(Ok((launcher, devices))) => (Some(launcher), Some(devices)),
+        Some(Err(e)) => {
+            eprintln!("the job has no devices of its own: {e}");
+            (None, None)
+        }
+        None => (None, None),
+    };
+    let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false), devices });
 
     let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;
@@ -438,7 +868,8 @@ pub fn spawn(
         let work_root = workspace.parent().unwrap_or(workspace);
         grant_toolchains(toolchains, work_root);
         let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
-        let node = match path.as_deref().filter(|_| confinement != Confinement::Off).map(|p| crate::job_node::folder(work_root, p, share)) {
+        let tools = crate::tools::root()?;
+        let node = match path.as_deref().filter(|_| confinement != Confinement::Off).map(|p| crate::job_node::folder(&tools, p, share)) {
             Some(Err(why)) => {
                 no_node = Some(why);
                 None
@@ -457,7 +888,7 @@ pub fn spawn(
                 path = Some(new);
             }
         }
-        preload = crate::job_node::preload(work_root, share).inspect_err(|e| eprintln!("could not write the script for Node jobs: {e}")).ok();
+        preload = crate::job_node::preload(&tools, share).inspect_err(|e| eprintln!("could not write the script for Node jobs: {e}")).ok();
         paths_resolve = open_folder_attributes(toolchains, &resolved_folders(workspace, path.as_deref())).is_empty();
     }
 
@@ -472,13 +903,29 @@ pub fn spawn(
         // Windows does not let an AppContainer create junctions, which pnpm links every
         // package with; its hoisted layout copies packages into place like npm instead.
         env.push(("npm_config_node_linker".into(), "hoisted".into()));
+        env.push(("SIDLE_DRIVES".into(), drives()));
+    }
+    // From here on, everything the job is told is in terms of its own drives.
+    let mut cwd = cwd.to_path_buf();
+    let (mut application, mut command_line) = (application, command_line);
+    if let Some(drives) = shared.devices.as_ref().map(|d| &d.drives) {
+        let seen = |s: &OsStr| OsString::from_wide(&drives.seen(&s.encode_wide().collect::<Vec<_>>()));
+        for (_, value) in &mut env {
+            *value = seen(value);
+        }
+        let own: String = drives.0.iter().map(|d| format!("{}|{};", d.target, d.letter)).collect();
+        env.push(("SIDLE_JOB_DRIVES".into(), own.into()));
+        cwd = seen(cwd.as_os_str()).into();
+        application = drives.seen(&application);
+        command_line = drives.seen(&command_line);
     }
     let (pid, process) = launch(
         &shared,
-        &application,
+        launcher,
+        application,
         command_line,
-        cwd,
-        &environment_block(&env),
+        &cwd,
+        environment_block(&env),
         [stdin.as_raw_handle(), stdout_write.as_raw_handle(), stderr_write.as_raw_handle()],
     )?;
     Ok(Spawned {
@@ -496,16 +943,73 @@ pub fn spawn(
 /// is stdin, stdout and stderr; only these handles are inherited.
 fn launch(
     shared: &Shared,
-    application: &[u16],
-    mut command_line: Vec<u16>,
+    launcher: Option<Launcher>,
+    application: Vec<u16>,
+    line: Vec<u16>,
     cwd: &Path,
-    environment: &[u16],
+    environment: Vec<u16>,
     stdio: [HANDLE; 3],
 ) -> io::Result<(u32, OwnedHandle)> {
+    // SAFETY: a valid SID, of the length Windows says it has.
+    let container = shared.container.as_ref().map(|c| unsafe { std::slice::from_raw_parts(c.sid as *const u8, GetLengthSid(c.sid) as usize).to_vec() });
+    let program = Program {
+        application, line, cwd: wide(cwd.as_os_str()), environment, container, stdio: stdio.map(|h| h as usize),
+        local_network: shared.confinement == Confinement::Owner, agent: 0,
+    };
+    let (pid, process) = match launcher {
+        Some(launcher) => {
+            let process = launcher.start(program)?;
+            // SAFETY: a valid process handle.
+            (unsafe { GetProcessId(process.as_raw_handle()) }, process)
+        }
+        None => {
+            for h in stdio {
+                // SAFETY: valid handles the caller owns.
+                check(unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
+            }
+            let (pid, process, _thread) = create(program)?;
+            (pid, process)
+        }
+    };
+    // What a program in the job starts is in it already.
+    let mut inside = 0;
+    // SAFETY: valid handles; the process has not run yet.
+    let ready = unsafe {
+        IsProcessInJob(process.as_raw_handle(), shared.job.as_raw_handle(), &mut inside);
+        let joined = if inside != 0 { Ok(()) } else { check(AssignProcessToJobObject(shared.job.as_raw_handle(), process.as_raw_handle())) };
+        joined.and_then(|()| check_nt(NtResumeProcess(process.as_raw_handle())))
+    };
+    if let Err(e) = ready {
+        // SAFETY: a valid process handle.
+        unsafe { TerminateProcess(process.as_raw_handle(), 1) };
+        return Err(e);
+    }
+    Ok((pid, process))
+}
+
+/// What to start, as the agent tells the launcher. Strings are Windows' own, with their
+/// ending; handles are numbers in the process that starts it.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct Program {
+    application: Vec<u16>,
+    line: Vec<u16>,
+    cwd: Vec<u16>,
+    environment: Vec<u16>,
+    /// The AppContainer's SID.
+    container: Option<Vec<u8>>,
+    local_network: bool,
+    stdio: [usize; 3],
+    /// The agent's own process, for the launcher to answer to.
+    agent: usize,
+}
+
+/// Creates the program in its AppContainer, suspended.
+fn create(mut program: Program) -> io::Result<(u32, OwnedHandle, OwnedHandle)> {
+    let stdio = program.stdio.map(|h| h as HANDLE);
     // Capabilities, as SIDs in buffers that live until the process has started.
     let mut sid_buffers: Vec<[u8; SECURITY_MAX_SID_SIZE as usize]> = Vec::new();
     sid_buffers.push(well_known_sid(WinCapabilityInternetClientSid)?);
-    if shared.confinement == Confinement::Owner {
+    if program.local_network {
         sid_buffers.push(well_known_sid(WinCapabilityPrivateNetworkClientServerSid)?);
     }
     let mut capabilities: Vec<SID_AND_ATTRIBUTES> = sid_buffers
@@ -515,21 +1019,16 @@ fn launch(
     if let Some(toolchains) = toolchain_capability() {
         capabilities.push(SID_AND_ATTRIBUTES { Sid: toolchains, Attributes: SE_GROUP_ENABLED });
     }
-    let container = shared.container.as_ref();
     let security = SECURITY_CAPABILITIES {
-        AppContainerSid: container.map_or(null_mut(), |c| c.sid),
+        AppContainerSid: program.container.as_mut().map_or(null_mut(), |c| c.as_mut_ptr() as PSID),
         Capabilities: capabilities.as_mut_ptr(),
         CapabilityCount: capabilities.len() as u32,
         Reserved: 0,
     };
 
-    for h in stdio {
-        // SAFETY: valid handles the caller owns.
-        check(unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
-    }
-    let attributes = AttributeList::new(if container.is_some() { 2 } else { 1 })?;
+    let attributes = AttributeList::new(1 + program.container.is_some() as u32)?;
     attributes.set(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, stdio.as_ptr() as _, size_of_val(&stdio))?;
-    if container.is_some() {
+    if program.container.is_some() {
         attributes.set(PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &security as *const _ as _, size_of_val(&security))?;
     }
 
@@ -542,36 +1041,26 @@ fn launch(
     startup.StartupInfo.hStdError = stdio[2];
     startup.lpAttributeList = attributes.ptr();
 
-    let cwd = wide(cwd.as_os_str());
     // SAFETY: zeroed PROCESS_INFORMATION is valid output space.
     let mut info: PROCESS_INFORMATION = unsafe { zeroed() };
-    // SAFETY: all strings are NUL-terminated wide strings, `command_line` is mutable as
+    // SAFETY: all strings are NUL-terminated wide strings, `line` is mutable as
     // CreateProcessW requires, and the environment block is double-NUL-terminated.
     check(unsafe {
         CreateProcessW(
-            application.as_ptr(),
-            command_line.as_mut_ptr(),
+            program.application.as_ptr(),
+            program.line.as_mut_ptr(),
             null(),
             null(),
             1,
             CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW,
-            environment.as_ptr() as _,
-            cwd.as_ptr(),
+            program.environment.as_ptr() as _,
+            program.cwd.as_ptr(),
             &startup.StartupInfo,
             &mut info,
         )
     })?;
     // SAFETY: CreateProcessW returned fresh handles that we now own.
-    let process = unsafe { OwnedHandle::from_raw_handle(info.hProcess) };
-    let thread = unsafe { OwnedHandle::from_raw_handle(info.hThread) };
-    // SAFETY: valid handles.
-    if let Err(e) = check(unsafe { AssignProcessToJobObject(shared.job.as_raw_handle(), process.as_raw_handle()) }) {
-        unsafe { TerminateProcess(process.as_raw_handle(), 1) };
-        return Err(e);
-    }
-    // SAFETY: the suspended main thread of the process we just made.
-    unsafe { ResumeThread(thread.as_raw_handle()) };
-    Ok((info.dwProcessId, process))
+    Ok(unsafe { (info.dwProcessId, OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) })
 }
 
 /// A Job Object that kills its processes when its last handle closes.
@@ -690,6 +1179,12 @@ fn environment_value(root: HKEY, name: &str, expand: bool) -> Option<String> {
 /// The PATH a program started now would get: this PC's and this user's, then anything else
 /// this process has.
 pub fn current_path() -> Option<OsString> {
+    // A PC with nothing on it, for the tests.
+    #[cfg(test)]
+    if std::env::var_os("SIDLE_TEST_BARE").is_some() {
+        let system = PathBuf::from(std::env::var_os("SystemRoot")?).join("System32");
+        return std::env::join_paths([&system, &system.join("WindowsPowerShell").join("v1.0")]).ok();
+    }
     let stored = [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].map(|root| environment_value(root, "Path", true).unwrap_or_default());
     let own = std::env::var_os("PATH").unwrap_or_default();
     let mut dirs: Vec<PathBuf> = Vec::new();
@@ -1058,6 +1553,7 @@ pub fn helper_main() -> Option<i32> {
     let args: Vec<String> = std::env::args().skip(1).take(2).collect();
     match args.first().map(String::as_str) {
         Some(RELAY_ARG) => Some(args.get(1).and_then(|p| p.parse().ok()).map_or(2, relay_main)),
+        Some(LAUNCH_ARG) => Some(launcher_main()),
         Some(SETUP_ARG) => Some(match setup() {
             Ok(()) => 0,
             Err(e) => {
@@ -1163,6 +1659,14 @@ fn command_line(program: &Path, args: &[String], cwd: &Path, path: Option<&OsStr
         return (wide(&cmd), line);
     }
     quote(program.as_os_str(), &mut line);
+    // cmd.exe reads a script as it stands, between the first quote and the last, and does
+    // not know `\"`, which every other program does.
+    if let (true, Some((script, before))) = (program.file_stem().is_some_and(|n| n.eq_ignore_ascii_case("cmd")), args.split_last()) {
+        if before.last().is_some_and(|a| a.eq_ignore_ascii_case("/c")) {
+            line.extend(format!(" /s {} \"{script}\"\0", before.join(" ")).encode_utf16());
+            return (wide(program.as_os_str()), line);
+        }
+    }
     for arg in args {
         line.push(' ' as u16);
         quote(OsStr::new(arg), &mut line);
@@ -1320,6 +1824,24 @@ pub(crate) fn command_line_for_tests(program: &Path, args: &[String], cwd: &Path
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_job_is_told_of_its_own_drives() {
+        let wide = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        let drives = JobDrives(vec![JobDrive { letter: "W:".into(), target: String::new(), folders: vec![wide(r"C:\Users\someone\Temp\job-ab"), wide(r"C:\Users\SOMEON~1\Temp\job-ab")] }]);
+        let seen = |s: &str| String::from_utf16(&drives.seen(&wide(s))).unwrap();
+        assert_eq!(seen(r#""c:\users\someone\temp\job-ab\project\a.exe" -x C:\Users\SOMEON~1\Temp\job-ab"#), r#""W:\project\a.exe" -x W:\"#);
+        assert_eq!(seen("--require \"C:/Users/someone/Temp/job-ab/job.cjs\""), "--require \"W:/job.cjs\"");
+        assert_eq!(seen(r"C:\Users\someone\Temp\job-abc\x;D:\é"), r"C:\Users\someone\Temp\job-abc\x;D:\é", "another folder that starts the same");
+    }
+
+    /// Not a test: what [`Launcher`] starts when the unit tests run a job.
+    #[test]
+    fn launcher() {
+        if std::env::var_os(LAUNCH_ORDER).is_some() {
+            std::process::exit(launcher_main());
+        }
+    }
 
     fn quoted(arg: &str) -> String {
         let mut out = Vec::new();

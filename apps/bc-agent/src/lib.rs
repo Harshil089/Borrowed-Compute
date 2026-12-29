@@ -5,6 +5,10 @@ pub mod cloud_sync;
 pub mod events;
 pub mod guests;
 mod job_node;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod pe;
+#[cfg_attr(not(windows), allow(dead_code))]
+mod tools;
 pub mod paired;
 pub mod runner;
 pub mod sandbox;

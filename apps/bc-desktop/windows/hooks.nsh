@@ -114,3 +114,11 @@
   Pop $R1
   Pop $R0
 !macroend
+
+; The languages fetched for borrowed jobs (bc-agent's tools.rs), up to a few gigabytes. An
+; update keeps them.
+!macro NSIS_HOOK_POSTUNINSTALL
+  ${If} $UpdateMode <> 1
+    RMDir /r "$LOCALAPPDATA\sidle-tools"
+  ${EndIf}
+!macroend

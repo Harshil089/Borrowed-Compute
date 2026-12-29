@@ -55,14 +55,13 @@ mod imp {
 
     use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
-    /// The folder to put first on a job's PATH, made on first use under `work_root` and
+    use crate::tools::{PATH_DLL, PATH_DLL_BYTES, PATH_FUNCTIONS};
+
+    /// The folder to put first on a job's PATH, made on first use under `root` and
     /// kept for later jobs, or why there is none, for the person running the job. `share`
     /// lets jobs read a new folder.
-    pub fn folder(work_root: &Path, path: &OsStr, share: impl Fn(&Path) -> io::Result<()>) -> Result<PathBuf, String> {
+    pub fn folder(root: &Path, path: &OsStr, share: impl Fn(&Path) -> io::Result<()>) -> Result<PathBuf, String> {
         static MADE: Mutex<Option<HashMap<(PathBuf, SystemTime), PathBuf>>> = Mutex::new(None);
-        // Each test has a work root of its own, gone when it ends; the app has one for good.
-        let shared = std::env::temp_dir().join("sidle-test-node");
-        let work_root = if cfg!(test) { shared.as_path() } else { work_root };
         let found = std::env::split_paths(path).map(|d| d.join("node.exe")).find(|n| n.is_file());
         let found = found.ok_or("Node.js is not installed on this computer.")?;
         let failed = |e: io::Error| format!("Node.js at {} could not be prepared for jobs: {e}.", found.display());
@@ -73,7 +72,7 @@ mod imp {
             return Ok(folder.clone());
         }
         let started = std::time::Instant::now();
-        let folder = std::fs::create_dir_all(work_root).and_then(|()| make(work_root, &found, share)).map_err(failed)?;
+        let folder = std::fs::create_dir_all(root).and_then(|()| make(root, &found, share)).map_err(failed)?;
         eprintln!("Node at {} is ready for jobs, after {:.1?}", found.display(), started.elapsed());
         made.insert(key, folder.clone());
         Ok(folder)
@@ -115,12 +114,12 @@ mod imp {
         })
     }
 
-    /// The script every Node program of a job loads first, written under `work_root`.
+    /// The script every Node program of a job loads first, written under `root`.
     // shortcut: a project script that sets NODE_OPTIONS itself goes without it.
-    pub fn preload(work_root: &Path, share: impl Fn(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
+    pub fn preload(root: &Path, share: impl Fn(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
         static WRITING: Mutex<()> = Mutex::new(());
         let _writing = WRITING.lock().unwrap();
-        let folder = work_root.join(".node-preload");
+        let folder = root.join(".node-preload");
         let file = folder.join("job.cjs");
         let script = include_str!("job_node.cjs");
         if std::fs::read_to_string(&file).ok().as_deref() != Some(script) {
@@ -131,31 +130,34 @@ mod imp {
         Ok(file)
     }
 
-    fn make(work_root: &Path, found: &Path, share: impl Fn(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
+    fn make(root: &Path, found: &Path, share: impl Fn(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
         // Version managers put a small program in Node's place; the real one knows its path.
-        let out = std::process::Command::new(found).args(["-p", "process.execPath"]).current_dir(work_root).creation_flags(CREATE_NO_WINDOW).output()?;
+        let out = std::process::Command::new(found).args(["-p", "process.execPath"]).current_dir(root).creation_flags(CREATE_NO_WINDOW).output()?;
         let real = PathBuf::from(String::from_utf8_lossy(&out.stdout).trim());
         let real = if real.is_file() { real } else { found.to_path_buf() };
         let about = real.metadata()?;
         let changed = about.modified()?.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-        let folder = work_root.join(format!(".node-{:x}-{changed:x}-npm", about.len()));
+        let folder = root.join(format!(".node-{:x}-{changed:x}-path", about.len()));
         if folder.join("node.exe").is_file() {
             return Ok(folder);
         }
         let node = std::fs::read(&real)?;
         let node = super::corrected(node.clone()).unwrap_or(node);
+        // Loads the DLL, which then answers for the native modules of a project as well.
+        let node = crate::pe::redirect(&node, PATH_DLL, &PATH_FUNCTIONS).unwrap_or(node);
         // Under another name until it is whole, so a job never finds half of it.
-        let part = tempfile::Builder::new().prefix(".node-part-").tempdir_in(work_root)?;
+        let part = tempfile::Builder::new().prefix(".node-part-").tempdir_in(root)?;
         // Before it has files, which then take this over; afterwards means one by one.
         share(part.path())?;
         let copy = part.path().join("node.exe");
         std::fs::write(&copy, node)?;
+        std::fs::write(part.path().join(PATH_DLL), PATH_DLL_BYTES)?;
         // The correction undoes the file's signature, and some PCs run signed programs only.
-        let ran = std::process::Command::new(&copy).arg("-v").current_dir(work_root).creation_flags(CREATE_NO_WINDOW).output();
+        let ran = std::process::Command::new(&copy).arg("-v").current_dir(root).creation_flags(CREATE_NO_WINDOW).output();
         if !ran.is_ok_and(|o| o.status.success()) {
             return Err(io::Error::other("this computer refused to run Sidle's copy of it"));
         }
-        let home = real.parent().unwrap_or(work_root);
+        let home = real.parent().unwrap_or(root);
         for package in ["npm", "corepack"] {
             let below = Path::new("node_modules").join(package);
             if home.join(&below).is_dir() {
@@ -173,7 +175,7 @@ mod imp {
         }
         // Copies of a Node that has since been updated. Windows does not rename a folder a
         // program runs from, so one still in use stays.
-        for old in std::fs::read_dir(work_root)?.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".node-") && e.path().join("node.exe").is_file()) {
+        for old in std::fs::read_dir(root)?.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".node-") && e.path().join("node.exe").is_file()) {
             let gone = part.path().with_extension("old");
             if old.path() != part.path() && std::fs::rename(old.path(), &gone).is_ok() {
                 let _ = std::fs::remove_dir_all(&gone);
