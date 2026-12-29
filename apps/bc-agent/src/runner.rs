@@ -965,20 +965,30 @@ mod tests {
             ("local.cmd", "@echo local batch ran\r\n"), ("sub/inner.cmd", "@echo inner batch ran\r\n"),
         ];
         let real = r#"{"name":"r","private":true,"type":"module","scripts":{"build":"vite build","both":"vite build && node -e \"console.log('after')\"","env":"cross-env A=b node -e \"console.log(process.env.A)\""},"devDependencies":{"vite":"6.4.1","cross-env":"7.0.3"}}"#;
-        let vite = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
-        let ask = "const t=Date.now(),say=(n)=>(r)=>console.log(n,Date.now()-t+'ms',r&&(r.status||r.address||r.code||(r.cause&&r.cause.code)||String(r)));\
-                   require('dns').lookup('registry.npmjs.org',(e,a)=>say('lookup')(e||{address:a}));\
-                   require('dns').promises.resolve4('registry.npmjs.org').then(say('resolve4'),say('resolve4 failed'));\
-                   fetch('https://registry.npmjs.org/is-odd').then(say('fetch'),say('fetch failed'));\
-                   const s=require('net').connect(443,'104.16.0.34',()=>{say('tcp')();s.end()}).on('error',say('tcp failed'));\
-                   setTimeout(()=>process.exit(),12000)";
+        let _vite = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        let files_js = r#"const fs=require('fs'),path=require('path'),c=process.env.npm_config_cache;
+const step=(n,f)=>{const t=Date.now();let r;try{r=f()}catch(e){r=e.code+' '+(e.syscall||'')}console.log(n,Date.now()-t+'ms',r===undefined?'ok':String(r).slice(0,160))};
+for(const d of [process.cwd(),c]){fs.mkdirSync(d,{recursive:true});step('dir '+d,()=>{});
+step('mkdtemp',()=>{global.t=fs.mkdtempSync(path.join(d,'tmp-'))});step('write in it',()=>fs.writeFileSync(path.join(t,'a'),'x'));step('read back',()=>fs.readFileSync(path.join(t,'a'),'utf8'));
+step('rename file',()=>fs.renameSync(path.join(t,'a'),path.join(d,'moved-a')));step('rename dir',()=>fs.renameSync(t,path.join(d,'moved-dir')));
+step('realpath',()=>fs.realpathSync(d));step('realpath native',()=>fs.realpathSync.native(d));step('junction',()=>fs.symlinkSync(path.join(d,'moved-dir'),path.join(d,'j'),'junction'));step('symlink',()=>fs.symlinkSync('moved-a',path.join(d,'s')));step('hard link',()=>fs.linkSync(path.join(d,'moved-a'),path.join(d,'h')));step('copy',()=>fs.copyFileSync(path.join(d,'moved-a'),path.join(d,'c')));}
+let up=process.cwd();while(true){const u=up;step('up '+u,()=>fs.readdirSync(u).length+' entries');step('  stat package.json',()=>fs.statSync(path.join(u,'package.json')).size);const n=path.dirname(up);if(n===up)break;up=n}
+step('homedir',()=>require('os').homedir());step('read homedir',()=>fs.readdirSync(require('os').homedir()).length);step('spawn node',()=>require('child_process').spawnSync(process.execPath,['-v'],{timeout:5000}).stdout);step('spawn cmd',()=>require('child_process').spawnSync('cmd',['/c','echo hi'],{timeout:5000}).stdout);step('spawn git',()=>{const r=require('child_process').spawnSync('git',['--version'],{timeout:5000});return r.error?r.error.code:r.stdout});"#;
+        let parts = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)"), ("files.cjs", files_js)];
         for argv in [
-            &["node", "-e", ask][..],
-            &["cmd", "/d", "/c", "curl.exe -sS -m 8 -o NUL -w %{http_code} https://registry.npmjs.org/is-odd"],
-            &["cmd", "/d", "/c", "npm install --no-audit --no-fund --loglevel=http --fetch-timeout=8000 --fetch-retries=0"],
+            &["node", "files.cjs"][..],
+            &["npm", "view", "is-odd", "version", "--loglevel=http"],
+            &["npm", "pack", "is-odd", "--loglevel=http"],
+            &["npm", "install", "--loglevel=silly", "--no-audit", "--no-fund"],
         ] {
-            let msgs = run_within(request(argv, Some(45)), archive(&vite)).await;
-            println!("\nPROBE {:?}\n  end {:?}\n  out {:?}\n  err {:?}", &argv[..1], exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
+            let started = std::time::Instant::now();
+            let (msgs, _, _) = tokio::time::timeout(Duration::from_secs(150), run(request(argv, Some(45)), archive(&parts))).await.expect("ended");
+            println!("\nPROBE {argv:?} took {:?}, end {:?}", started.elapsed(), exited(&msgs).0);
+            let both = output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr);
+            let lines: Vec<&str> = both.lines().collect();
+            for line in lines.iter().take(60).chain(lines.iter().skip(60).rev().take(25).rev()) {
+                println!("  out {line}");
+            }
         }
         for argv in [
             &["cmd", "/d", "/c", "where node & where npm"][..],

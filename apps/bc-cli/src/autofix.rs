@@ -279,6 +279,18 @@ pub fn after_failure(project: &Path, argv: &[String], output: &str, os: Os) -> O
     None
 }
 
+/// Says which language's tools the other computer lacks, when that is why a run failed.
+pub fn missing_tool(output: &str) -> Option<String> {
+    let unknown = |tool: &str| [format!("'{tool}' is not recognized"), format!("{tool}: command not found"), format!("{tool}: not found")].iter().any(|m| output.contains(m));
+    let (name, site) = [
+        (&["npm", "npx", "node"][..], "Node.js", "nodejs.org"),
+        (&["python", "python3", "py"], "Python", "python.org"),
+        (&["cargo", "rustc"], "Rust", "rustup.rs"),
+        (&["go"], "Go", "go.dev"),
+    ].into_iter().find(|(tools, ..)| tools.iter().any(|t| unknown(t))).map(|(_, name, site)| (name, site))?;
+    Some(format!("{name} was not found on the other computer. Install it there from {site} and run again. If it is already installed there, update Sidle on that computer."))
+}
+
 /// The command as shell steps, without the shell around it.
 fn steps(argv: &[String], os: Os) -> Vec<String> {
     match Os::shell_script(argv) {
@@ -680,6 +692,14 @@ mod tests {
         let cmd = argv(&["cmd", "/d", "/c", "pnpm --dir web install --frozen-lockfile && pnpm --dir web run build"]);
         let fix = after_failure(p.path(), &cmd, "'pnpm' is not recognized as an internal or external command,", Os::Windows).unwrap();
         assert_eq!(fix.argv[3], "npm --prefix web install && npm --prefix web run build");
+    }
+
+    #[test]
+    fn a_missing_language_is_named() {
+        let said = missing_tool("'npm' is not recognized as an internal or external command,").unwrap();
+        assert!(said.starts_with("Node.js was not found") && said.contains("nodejs.org"), "{said}");
+        assert!(missing_tool("sh: python3: command not found").unwrap().contains("Python"));
+        assert_eq!(missing_tool("'vite' is not recognized as an internal or external command,"), None, "a package, not a language");
     }
 
     #[test]
