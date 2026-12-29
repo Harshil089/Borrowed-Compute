@@ -26,6 +26,7 @@ use bc_auth::{
     clear_session, cloud_url_for, default_device_name, is_unauthorized, load_session, save_cloud_url,
     save_session, CloudClient, DEFAULT_CLOUD_URL,
 };
+use bc_cli::detect::Os;
 use bc_cli::flows::{
     append_timing, client_home, default_mac, key_path, load_spec, mac_net, resolve_mac,
     set_default_mac, split_command, wait_for_pairing,
@@ -128,6 +129,8 @@ struct DetectedView {
     kind: String,
     reason: String,
     suggestions: Vec<SuggestionView>,
+    /// Everything else the project can run.
+    more: Vec<SuggestionView>,
 }
 
 #[derive(Serialize)]
@@ -441,25 +444,29 @@ async fn pick_folder(app: AppHandle) -> CmdResult<Option<String>> {
 }
 
 /// What the folder's `bc.toml` would run, so the window can prefill the command.
-#[tauri::command]
+#[tauri::command(async)]
 fn project_info(folder: String, kind: Option<DeviceKind>) -> ProjectInfo {
     let path = Path::new(&folder).join("bc.toml");
     if !path.exists() {
-        let detected = bc_cli::detect::detect(Path::new(&folder), bc_cli::detect::Os::of(kind)).map(|d| DetectedView {
-            kind: d.kind,
-            reason: d.reason,
-            suggestions: d
-                .suggestions
-                .into_iter()
-                .map(|s| SuggestionView { label: s.label, command: join_command(&s.argv), service: s.service })
-                .collect(),
-        });
+        let view = |all: Vec<bc_cli::detect::Suggestion>| {
+            all.into_iter().map(|s| SuggestionView { label: s.label, command: join_command(&s.argv), service: s.service }).collect()
+        };
+        let detected = bc_cli::detect::detect(Path::new(&folder), Os::of(kind))
+            .map(|d| DetectedView { kind: d.kind, reason: d.reason, suggestions: view(d.suggestions), more: view(d.more) });
         return ProjectInfo { has_spec: false, command: None, spec_error: None, detected };
     }
     match std::fs::read_to_string(&path).map_err(anyhow::Error::from).and_then(|t| Ok(JobSpec::from_toml(&t)?)) {
         Ok(spec) => ProjectInfo { has_spec: true, command: Some(join_command(&spec.job.argv)), spec_error: None, detected: None },
         Err(e) => ProjectInfo { has_spec: true, command: None, spec_error: Some(format!("{e:#}")), detected: None },
     }
+}
+
+/// What a run of `command` does on the other device before it: installing, building.
+#[tauri::command(async)]
+fn run_steps(folder: String, command: String, kind: Option<DeviceKind>) -> Vec<String> {
+    let os = Os::of(kind);
+    let argv = split_command(&command).unwrap_or_default();
+    bc_cli::autofix::preflight(Path::new(&folder), &bc_cli::autofix::for_device(&argv, os), os).map(|f| f.first).unwrap_or_default()
 }
 
 /// Inverse of `split_command` for display: quotes words that need it.
@@ -561,12 +568,12 @@ async fn run_job_inner(
             phase(&started_phase, if service { "Detaching…" } else { "Cancelling…" });
         },
         Some(&root),
-        bc_cli::detect::Os::of(resolved.kind),
+        Os::of(resolved.kind),
         &RouteMemory::at(&state.home),
         move |text: &str| {
             let _ = writeln!(notice_log.lock().unwrap(), "\n{text}");
             let _ = notice_app.emit("job-output", OutputChunk { stream: "notice", text: format!("{text}\n") });
-            phase(&notice_app, "Switching route…");
+            phase(&notice_app, if text.starts_with("Auto-fix") { "Getting the project ready…" } else { "Switching route…" });
         },
     )
     .await;
@@ -1166,6 +1173,7 @@ fn main() {
             choose_mac,
             pick_folder,
             project_info,
+            run_steps,
             run_job,
             cancel_job,
             stop_job_service,

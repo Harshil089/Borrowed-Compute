@@ -244,12 +244,9 @@ async fn agent_reports_job_events() {
 /// A run that fails because a tool is missing gets fixed and run once more: here the
 /// first attempt reports `vite: command not found`, auto-fix installs dependencies
 /// (an empty package.json installs offline), and the second attempt succeeds.
-#[tokio::test(flavor = "multi_thread")]
-async fn auto_fix_installs_dependencies_and_runs_again() {
-    if std::process::Command::new("npm").arg("--version").output().is_err() {
-        eprintln!("npm not installed; skipping");
-        return;
-    }
+/// Runs a command on an in-process agent the way the app does, fixes included. Ends early,
+/// as a success, once the output has `until`: a server never ends by itself.
+async fn run_with_fixes(project: &std::path::Path, argv: &[String], until: Option<&str>) -> (Exit, Vec<String>, String) {
     let (relay_map, _url, _relay) = iroh::test_utils::run_relay_server().await.unwrap();
     let net = NetConfig { relays: Some(relay_map.clone()), relay_only: true, insecure_relay_tls: true };
     let agent = bind(SecretKey::generate(), net.clone()).await.unwrap();
@@ -260,7 +257,7 @@ async fn auto_fix_installs_dependencies_and_runs_again() {
     paired.add(client_key.public()).unwrap();
     let work_root = tempfile::tempdir().unwrap();
     let config = AgentConfig::new(
-        RunnerConfig { work_root: work_root.path().to_path_buf(), default_timeout: Duration::from_secs(120), denied_ports: Vec::new(), guest: false },
+        RunnerConfig { work_root: work_root.path().to_path_buf(), default_timeout: Duration::from_secs(300), denied_ports: Vec::new(), guest: false },
         paired,
     );
     let accept = agent.clone();
@@ -275,14 +272,32 @@ async fn auto_fix_installs_dependencies_and_runs_again() {
         }
     });
 
-    let proj = tempfile::tempdir().unwrap();
-    std::fs::write(proj.path().join("package.json"), r#"{"name":"autofix","version":"1.0.0"}"#).unwrap();
-    // Stands in for a dev tool that only exists after an install.
-    let argv = ["sh", "-c", "test -f package-lock.json && echo built || { echo 'sh: vite: command not found' >&2; exit 127; }"];
-    let spec = JobSpec::from_argv(argv.iter().map(|a| a.to_string()).collect()).unwrap();
-    let archive = pack(proj.path(), &spec.files.exclude).unwrap();
+    /// Both streams in one buffer the cancel can watch.
+    #[derive(Clone, Default)]
+    struct Shared(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+    impl std::io::Write for Shared {
+        fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+            self.0.lock().unwrap().extend_from_slice(buf);
+            Ok(buf.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let output = Shared::default();
+    let said = |o: &Shared| String::from_utf8_lossy(&o.0.lock().unwrap()).into_owned();
+    let up = async {
+        loop {
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            if until.is_some_and(|u| said(&output).contains(u)) {
+                break;
+            }
+        }
+    };
+    let spec = JobSpec::from_argv(argv.to_vec()).unwrap();
+    let archive = pack(project, &spec.files.exclude).unwrap();
     let notices = std::sync::Mutex::new(Vec::new());
-    let (mut out, mut err) = (Vec::new(), Vec::new());
+    let (mut out, mut err) = (output.clone(), output.clone());
     let outcome = bc_cli::run::run_on_mac(
         &client_key,
         net,
@@ -291,18 +306,55 @@ async fn auto_fix_installs_dependencies_and_runs_again() {
         archive,
         &mut out,
         &mut err,
-        std::future::pending(),
-        Some(proj.path()),
+        up,
+        Some(project),
         bc_cli::detect::Os::Unix,
         &bc_cli::route::RouteMemory::none(),
         |n: &str| notices.lock().unwrap().push(n.to_string()),
     )
     .await
     .unwrap();
-    let notices = notices.into_inner().unwrap();
-    assert_eq!(outcome.exit, Exit::Code(0), "{notices:?} {}", String::from_utf8_lossy(&err));
-    assert!(String::from_utf8_lossy(&out).contains("built"));
+    (outcome.exit, notices.into_inner().unwrap(), said(&output))
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn auto_fix_installs_dependencies_and_runs_again() {
+    if std::process::Command::new("npm").arg("--version").output().is_err() {
+        eprintln!("npm not installed; skipping");
+        return;
+    }
+    let proj = tempfile::tempdir().unwrap();
+    std::fs::write(proj.path().join("package.json"), r#"{"name":"autofix","version":"1.0.0"}"#).unwrap();
+    // Stands in for a dev tool that only exists after an install.
+    let argv = ["sh", "-c", "test -f package-lock.json && echo built || { echo 'sh: vite: command not found' >&2; exit 127; }"].map(String::from);
+    let (exit, notices, output) = run_with_fixes(proj.path(), &argv, None).await;
+    assert_eq!(exit, Exit::Code(0), "{notices:?} {output}");
+    assert!(output.contains("built"));
     assert!(notices.iter().any(|n| n.contains("Installing dependencies") && n.contains("Running again")), "{notices:?}");
+}
+
+/// Presses every button the app shows for a real project:
+/// `BC_TEST_PROJECT=<folder> cargo test -p bc-cli --test e2e every_button -- --ignored --nocapture`.
+/// `BC_TEST_BUTTON=Run` presses one.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "needs a project and its toolchain"]
+async fn every_button_works() {
+    let root = std::path::PathBuf::from(std::env::var("BC_TEST_PROJECT").expect("BC_TEST_PROJECT"));
+    let only = std::env::var("BC_TEST_BUTTON").ok();
+    let found = bc_cli::detect::detect(&root, bc_cli::detect::Os::Unix).expect("a project");
+    println!("{} ({}), also: {:?}", found.kind, found.reason, found.more.iter().map(|s| &s.label).collect::<Vec<_>>());
+    let mut failed = Vec::new();
+    for s in found.suggestions.iter().filter(|s| only.as_ref().is_none_or(|o| *o == s.label)) {
+        let (exit, notices, output) = run_with_fixes(&root, &s.argv, s.service.then_some("http://")).await;
+        let ok = exit == Exit::Code(0) || (s.service && exit == Exit::Cancelled);
+        println!("{} {}: {} ({exit:?})", if ok { "PASS" } else { "FAIL" }, s.label, s.argv.join(" "));
+        notices.iter().for_each(|n| println!("     {n}"));
+        if !ok {
+            println!("{}", output.lines().rev().take(12).collect::<Vec<_>>().into_iter().rev().collect::<Vec<_>>().join("\n"));
+            failed.push(s.label.clone());
+        }
+    }
+    assert!(failed.is_empty(), "{failed:?}");
 }
 
 #[tokio::test]

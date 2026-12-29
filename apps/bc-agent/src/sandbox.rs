@@ -33,6 +33,22 @@ const HOME_TOOLCHAINS: &[&str] = &[
     ".local/share/mise", ".local/share/uv/python", "go/bin", "Library/Python",
 ];
 
+/// A home folder for one job, in its cache, with links to the owner's toolchains. Tools
+/// that keep settings or state at home (Astro, Next, Expo) stop at the first write the
+/// sandbox refuses; here they can write, and it goes when the job does.
+#[cfg(target_os = "macos")]
+pub fn job_home(cache: &Path) -> std::io::Result<PathBuf> {
+    let home = cache.join("home");
+    std::fs::create_dir_all(&home)?;
+    let Some(owner) = std::env::var_os("HOME").map(PathBuf::from) else { return Ok(home) };
+    for tools in HOME_TOOLCHAINS.iter().filter(|t| owner.join(t).is_dir()) {
+        let link = home.join(tools);
+        std::fs::create_dir_all(link.parent().unwrap_or(&home))?;
+        std::os::unix::fs::symlink(owner.join(tools), link)?;
+    }
+    Ok(home)
+}
+
 /// Mach services jobs may not look up: pasteboard (clipboard), keychain, LaunchServices
 /// (`open`, whose apps run unsandboxed) and Apple Events.
 const DENIED_SERVICES: &[&str] = &[

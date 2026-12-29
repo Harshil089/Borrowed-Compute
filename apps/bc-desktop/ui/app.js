@@ -361,14 +361,13 @@ function updateRunButton() {
 
 async function selectMac(name) {
   window.lendUI?.showRun();
-  const kindOf = (n) => allMacs().find((d) => d.name === n)?.kind;
-  const switchedSystem = kindOf(name) !== kindOf(selectedMac);
+  const switchedSystem = systemOf(name) !== systemOf(selectedMac);
   selectedMac = name;
   await invoke("choose_mac", { mac: name }).catch(() => {});
   renderMacs();
   loadServices();
   // Suggestions for a Mac do not run on a PC, and the other way round.
-  if (switchedSystem && $("folder").value.trim()) setFolder($("folder").value.trim());
+  if (switchedSystem && folder()) setFolder(folder());
 }
 
 // ---- Services ----
@@ -794,92 +793,158 @@ $("signin-join").addEventListener("click", openJoin);
 
 // ---- Project and command ----
 
-// The command the app filled in itself. A command the user typed is never replaced.
-let autoCommand = store.get("autoCommand");
+// What this project can run: its Build, Run and Test, then everything else.
+let project = null;
+// The command and Keep running each folder was last left with, so one project's command
+// never runs in another.
+const runs = (() => { try { return JSON.parse(store.get("runs")) || {}; } catch { return {}; } })();
+const MAX_RUNS = 40;
 
-function setCommand(command, auto) {
+const folder = () => $("folder").value.trim();
+const systemOf = (name) => allMacs().find((d) => d.name === name)?.kind || null;
+
+function remember() {
+  const command = $("command").value.trim();
+  delete runs[folder()];
+  if (command && folder()) runs[folder()] = { command, service: $("as-service").checked };
+  for (const old of Object.keys(runs).slice(0, -MAX_RUNS)) delete runs[old];
+  store.set("runs", JSON.stringify(runs));
+}
+
+function setCommand(command, service) {
   $("command").value = command;
-  store.set("command", command);
-  if (auto) {
-    autoCommand = command;
-    store.set("autoCommand", command);
-  }
-  markSuggestion();
-  updateRunButton();
+  $("as-service").checked = !!service;
+  commandChanged();
 }
 
-// Presses the suggestion that matches the command box, if any.
-function setService(on) {
-  $("as-service").checked = on;
-  store.set("service", on ? "1" : "");
-}
-
-function markSuggestion() {
+// Presses the task the box holds, and says what has to run before it.
+function commandChanged() {
   const now = $("command").value.trim();
-  $("detect").querySelectorAll("[data-command]").forEach((b) => {
-    b.setAttribute("aria-pressed", String(b.dataset.command === now));
+  document.querySelectorAll("#tasks [data-pick]").forEach((b) => {
+    b.setAttribute("aria-pressed", String(project.suggestions[b.dataset.pick].command === now));
   });
+  updateRunButton();
+  showFirst();
 }
 
-function renderDetected(d) {
-  const box = $("detect");
-  if (!d) { box.classList.add("hidden"); box.innerHTML = ""; return; }
-  box.innerHTML = `<span class="detect-kind">${esc(d.kind)} <small>${esc(d.reason)}</small></span>` +
-    d.suggestions.map((s) => `<button type="button" data-command="${esc(s.command)}" data-service="${s.service ? "1" : ""}" title="${esc(s.command)}${s.service ? " (keeps running as a service)" : ""}">${esc(s.label)}</button>`).join("");
-  box.classList.remove("hidden");
-  markSuggestion();
+let firstAsked = 0, firstTimer = 0;
+function showFirst() {
+  const mine = ++firstAsked;
+  clearTimeout(firstTimer);
+  firstTimer = setTimeout(async () => {
+    const command = $("command").value.trim() || specCommand || "";
+    const steps = command && folder() ? await invoke("run_steps", { folder: folder(), command, kind: systemOf(selectedMac) }).catch(() => []) : [];
+    if (mine !== firstAsked) return;
+    $("first").innerHTML = steps.length ? `Runs ${steps.map((s) => `<code>${esc(s)}</code>`).join(" and ")} there first.` : "";
+  }, 150);
 }
 
-$("detect").addEventListener("click", (event) => {
-  const choice = event.target.closest("[data-command]");
-  if (choice) {
-    setCommand(choice.dataset.command, true);
-    setService(!!choice.dataset.service);
-  }
+function renderProject(info) {
+  project = info;
+  closeCommands();
+  $("project-kind").textContent = info?.kind || "";
+  $("project-kind").title = info ? `From ${info.reason}` : "";
+  $("tasks").innerHTML = (info?.suggestions || []).map((s, i) => `<button type="button" data-pick="${i}" title="${esc(s.command)}">${esc(s.label)}</button>`).join("");
+  $("tasks").classList.toggle("hidden", !info?.suggestions.length);
+  $("commands-open").classList.toggle("hidden", !info?.more.length);
+}
+
+function pickCommand(s) {
+  setCommand(s.command, s.service);
+  remember();
+}
+
+$("tasks").addEventListener("click", (event) => {
+  const task = event.target.closest("[data-pick]");
+  if (task) pickCommand(project.suggestions[task.dataset.pick]);
 });
 
+let folderAsked = 0;
 async function setFolder(path) {
+  const mine = ++folderAsked;
   $("folder").value = path || "";
+  // The end of a path says which project it is.
+  $("folder").scrollLeft = $("folder").scrollWidth;
   store.set("folder", path || "");
   specCommand = null;
   $("hint").textContent = "";
-  renderDetected(null);
-  if (path) {
-    // Suggested commands are written for the selected device's system.
-    const kind = allMacs().find((d) => d.name === selectedMac)?.kind || null;
-    const info = await invoke("project_info", { folder: path, kind });
-    if (info.spec_error) {
-      $("hint").textContent = `bc.toml has a problem: ${info.spec_error}`;
-    } else if (info.has_spec) {
-      specCommand = info.command;
-      $("hint").textContent = "Using bc.toml from this folder. A command typed here replaces its command.";
-      if (!$("command").value.trim()) $("command").placeholder = info.command;
-    } else if (info.detected) {
-      renderDetected(info.detected);
-      const typed = $("command").value.trim();
-      // Fill in the default unless the user typed a command of their own.
-      if (!typed || typed === autoCommand) {
-        setCommand(info.detected.suggestions[0].command, true);
-        setService(info.detected.suggestions[0].service);
-      }
-    } else {
-      $("command").placeholder = "cargo test";
-    }
+  renderProject(null);
+  // What each kind of device can run differs: no Swift on a PC, no make on Windows.
+  const info = path ? await invoke("project_info", { folder: path, kind: systemOf(selectedMac) }) : {};
+  if (mine !== folderAsked) return;
+  $("command").placeholder = info.command || "cargo test";
+  if (info.spec_error) {
+    $("hint").textContent = `bc.toml has a problem: ${info.spec_error}`;
+  } else if (info.has_spec) {
+    specCommand = info.command;
+    $("hint").textContent = "Using bc.toml from this folder. A command typed here replaces its command.";
   }
-  updateRunButton();
+  renderProject(info.detected || null);
+  const last = runs[path] || project?.suggestions[0];
+  setCommand(last?.command || "", last?.service);
 }
+
+// ---- Everything the project can run, under the command ----
+
+let picked = -1;
+const all = () => [...project.suggestions, ...project.more];
+
+function closeCommands() {
+  picked = -1;
+  $("commands-box").classList.add("hidden");
+  $("command").setAttribute("aria-expanded", "false");
+  $("command").removeAttribute("aria-activedescendant");
+}
+
+function openCommands() {
+  if (!project?.more.length) return;
+  $("commands").innerHTML = all().map((s, i) =>
+    `<li id="command-${i}" role="option" data-pick="${i}" title="${esc(s.command)}"><span class="name">${esc(s.label)}</span><span class="hint">${esc(s.command)}</span></li>`).join("");
+  $("commands-box").classList.remove("hidden");
+  $("command").setAttribute("aria-expanded", "true");
+  const now = $("command").value.trim();
+  markCommand(Math.max(0, all().findIndex((s) => s.command === now)));
+}
+
+function markCommand(i) {
+  picked = i;
+  document.querySelectorAll("#commands li").forEach((li, n) => li.setAttribute("aria-selected", String(n === i)));
+  $("command").setAttribute("aria-activedescendant", `command-${i}`);
+  $(`command-${i}`)?.scrollIntoView({ block: "nearest" });
+}
+
+// The box keeps focus, or leaving it would close the list before the click.
+for (const id of ["commands-open", "commands-box"]) $(id).addEventListener("mousedown", (e) => { e.preventDefault(); $("command").focus(); });
+$("commands-open").addEventListener("click", () => ($("commands-box").classList.contains("hidden") ? openCommands() : closeCommands()));
+$("commands").addEventListener("click", (event) => {
+  const li = event.target.closest("[data-pick]");
+  if (!li) return;
+  pickCommand(all()[li.dataset.pick]);
+  closeCommands();
+});
+$("command").addEventListener("blur", closeCommands);
 
 $("choose").addEventListener("click", async () => {
   const picked = await invoke("pick_folder").catch((e) => showError(String(e)));
   if (picked) setFolder(picked);
 });
-$("folder").addEventListener("change", () => setFolder($("folder").value.trim()));
+$("folder").addEventListener("change", () => setFolder(folder()));
+$("folder").addEventListener("blur", () => { $("folder").scrollLeft = $("folder").scrollWidth; });
 $("folder").addEventListener("input", updateRunButton);
-$("command").addEventListener("input", () => {
-  store.set("command", $("command").value);
-  markSuggestion();
+$("command").addEventListener("input", () => { closeCommands(); commandChanged(); remember(); });
+$("command").addEventListener("keydown", (e) => {
+  const open = picked >= 0, step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (step && project?.more.length) {
+    e.preventDefault();
+    if (open) markCommand((picked + step + all().length) % all().length);
+    else openCommands();
+  } else if (e.key === "Escape" && open) {
+    e.stopPropagation();
+    closeCommands();
+  } else if (e.key === "Enter" && !e.metaKey && !e.ctrlKey) {
+    if (open) { pickCommand(all()[picked]); closeCommands(); } else if (!$("run").disabled) runJob();
+  }
 });
-$("command").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("run").disabled) runJob(); });
 
 // ---- Running ----
 
@@ -1145,9 +1210,7 @@ $("clear").addEventListener("click", () => {
 
 // ---- Start ----
 
-$("command").value = store.get("command") || "";
-$("as-service").checked = store.get("service") === "1";
-$("as-service").addEventListener("change", () => store.set("service", $("as-service").checked ? "1" : ""));
+$("as-service").addEventListener("change", remember);
 setLeg("idle");
 loadStatus()
   .then(() => { loadServices(); return setFolder(store.get("folder") || ""); })
