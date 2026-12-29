@@ -17,7 +17,7 @@ use clap::{Parser, Subcommand};
 
 /// Run code jobs on a paired Mac.
 #[derive(Parser)]
-#[command(name = "bc", version)]
+#[command(name = "sidle", version)]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -41,12 +41,12 @@ enum Command {
     Devices,
     /// Ask a Mac for permission to send it jobs, then wait for approval on the Mac.
     Pair { mac: String },
-    /// Show the cloud address, or set it (your Mac's code from Borrowed Compute Agent, or a web address).
+    /// Show the cloud address, or set it (your Mac's code from Sidle, or a web address).
     /// An empty address returns to the default.
     Cloud { url: Option<String> },
     /// Print this device's id.
     Id,
-    /// Set the Mac that `bc run` uses by default (name or device id).
+    /// Set the Mac that `sidle run` uses by default (name or device id).
     Use { mac: String },
     /// Join a Mac someone shared with you, using their invite. Needs no sign-in.
     Join {
@@ -60,9 +60,9 @@ enum Command {
     Shared,
     /// Forget a shared Mac on this device.
     Leave { mac: String },
-    /// Run a job on the Mac, for example `bc run -- cargo test`.
+    /// Run a job on the Mac, for example `sidle run -- cargo test`.
     Run {
-        /// Mac name or device id. Defaults to the one set with `bc use`.
+        /// Mac name or device id. Defaults to the one set with `sidle use`.
         #[arg(long)]
         to: Option<String>,
         /// Job spec file. Defaults to `bc.toml` in the current directory, if present.
@@ -75,7 +75,7 @@ enum Command {
         #[arg(long)]
         timings: bool,
         /// Run as a service, such as a dev server: no timeout, and it keeps running on
-        /// the Mac (which stays awake) after Ctrl+C or a disconnect, until `bc stop`.
+        /// the Mac (which stays awake) after Ctrl+C or a disconnect, until `sidle stop`.
         #[arg(long)]
         service: bool,
         /// Program and arguments. Overrides `job.argv` in the spec.
@@ -131,7 +131,7 @@ enum HarborAction {
     /// Run one category's probes against a host and print the confirmations.
     /// Evidence lands in a scratch directory; the cassette replays byte-exact.
     Probe {
-        /// The category slug (see `bc harbor categories`).
+        /// The category slug (see `sidle harbor categories`).
         slug: String,
         /// The host to probe.
         host: String,
@@ -240,7 +240,7 @@ enum AgentAction {
         /// The server's name for the model.
         #[arg(long)]
         model: Option<String>,
-        /// Or a catalog model run by Borrowed Compute's own engine on this computer, its
+        /// Or a catalog model run by Sidle's own engine on this computer, its
         /// weights fetched into memory only, such as qwen3-0.6b.
         #[arg(long, conflicts_with = "url")]
         mesh: Option<String>,
@@ -274,7 +274,7 @@ enum MeshAction {
     /// Run a model across your paired devices and answer one prompt.
     Run {
         /// A Hugging Face link (a model's page or a .gguf file), any other https address
-        /// of a .gguf file, or a model name from `bc mesh plan`.
+        /// of a .gguf file, or a model name from `sidle mesh plan`.
         model: String,
         prompt: String,
         #[arg(long, default_value_t = 256)]
@@ -291,7 +291,7 @@ enum MeshAction {
     /// Run a model across your paired devices behind an OpenAI-compatible endpoint on
     /// this computer, until Ctrl+C.
     Serve {
-        /// A Hugging Face link, a .gguf address or a model name, as for `bc mesh run`.
+        /// A Hugging Face link, a .gguf address or a model name, as for `sidle mesh run`.
         model: String,
         #[arg(long, default_value_t = 8484)]
         port: u16,
@@ -354,7 +354,7 @@ async fn main() -> Result<()> {
                 return Ok(());
             }
             println!(
-                "Pairing code: {}\nOn the Mac {:?}, type this code into Borrowed Compute Agent, or run:  bc-agent approve {}",
+                "Pairing code: {}\nOn the Mac {:?}, type this code into Sidle, or run:  bc-agent approve {}",
                 request.code.as_deref().unwrap_or("?"),
                 request.mac_name,
                 request.code.as_deref().unwrap_or("<code>")
@@ -368,7 +368,7 @@ async fn main() -> Result<()> {
             })
             .await?;
             if !approved {
-                bail!("\nthe pairing code expired; run `bc pair {mac}` again");
+                bail!("\nthe pairing code expired; run `sidle pair {mac}` again");
             }
             println!("\nPaired with {:?}.", request.mac_name);
         }
@@ -380,7 +380,7 @@ async fn main() -> Result<()> {
                     .health()
                     .await
                     .with_context(|| format!("saved {url}, but it does not answer yet"))?;
-                println!("Using the cloud at {url}. Sign in there with `bc login`.");
+                println!("Using the cloud at {url}. Sign in there with `sidle login`.");
             }
         },
         Command::Id => {
@@ -392,7 +392,7 @@ async fn main() -> Result<()> {
             let name = name.unwrap_or_else(default_device_name);
             println!("Asking the Mac to let this device in…");
             let mac = bc_cli::shared::join(&home, key, mac_net(&cloud, false).await, &invite, &name, |code| {
-                println!("Code: {code}\nRead this code to the Mac's owner; they type it into Borrowed Compute Agent.");
+                println!("Code: {code}\nRead this code to the Mac's owner; they type it into Sidle.");
                 print!("Waiting for approval");
                 let _ = std::io::stdout().flush();
             })
@@ -400,12 +400,12 @@ async fn main() -> Result<()> {
             if default_mac(&home).is_none() {
                 set_default_mac(&home, &mac.name)?;
             }
-            println!("\nYou can now run jobs on {:?}: bc run --to {:?} -- <command>", mac.name, mac.name);
+            println!("\nYou can now run jobs on {:?}: sidle run --to {:?} -- <command>", mac.name, mac.name);
         }
         Command::Shared => {
             let macs = bc_cli::shared::list(&home);
             if macs.is_empty() {
-                println!("No shared Macs. Join one with `bc join <invite>`.");
+                println!("No shared Macs. Join one with `sidle join <invite>`.");
             }
             for m in macs {
                 println!("{:<24} {}", m.name, m.id);
@@ -413,13 +413,13 @@ async fn main() -> Result<()> {
         }
         Command::Leave { mac } => {
             if !bc_cli::shared::remove(&home, &mac)? {
-                bail!("no shared Mac called {mac:?}; see `bc shared`");
+                bail!("no shared Mac called {mac:?}; see `sidle shared`");
             }
             println!("Forgot {mac:?} on this device.");
         }
         Command::Use { mac } => {
             set_default_mac(&home, &mac)?;
-            println!("bc run will use {mac}");
+            println!("sidle run will use {mac}");
         }
         Command::Services { to } => {
             let (_, mac) = target_mac(&home, &cloud, to).await?;
@@ -456,7 +456,7 @@ async fn main() -> Result<()> {
         Command::Forward { to } => {
             let (_, mac) = target_mac(&home, &cloud, to).await?;
             let key = load_or_create_key(&key_path)?;
-            eprintln!("bc: forwarding your services' ports; Ctrl+C to stop");
+            eprintln!("sidle: forwarding your services' ports; Ctrl+C to stop");
             bc_cli::forward::forward_services(&key, mac_net(&cloud, false).await, mac.addr, &RouteMemory::at(&home), print_forward, async {
                 let _ = tokio::signal::ctrl_c().await;
             })
@@ -476,7 +476,7 @@ async fn main() -> Result<()> {
                 if let Some(found) = bc_cli::detect::detect(&root, bc_cli::detect::Os::of(mac.kind)) {
                     argv = found.suggestions[0].argv.clone();
                     service |= found.suggestions[0].service;
-                    eprintln!("bc: {} project ({}); running: {}", found.kind, found.reason, argv.join(" "));
+                    eprintln!("sidle: {} project ({}); running: {}", found.kind, found.reason, argv.join(" "));
                 }
             }
             let mut spec = load_spec(&root, spec, argv)?;
@@ -509,7 +509,7 @@ async fn main() -> Result<()> {
                 Some(&root),
                 bc_cli::detect::Os::of(mac.kind),
                 &memory,
-                |text| eprintln!("bc: {text}"),
+                |text| eprintln!("sidle: {text}"),
             );
             let outcome = tokio::select! {
                 outcome = run => outcome?,
@@ -519,18 +519,18 @@ async fn main() -> Result<()> {
             let line = outcome.timings.to_json(&outcome.job_id, &outcome.exit, outcome.usage.as_ref());
             append_timing(&home, &line);
             if timings {
-                eprintln!("bc: {line}");
+                eprintln!("sidle: {line}");
                 if let Some(usage) = &outcome.usage {
-                    eprintln!("bc: {}", usage.summary());
+                    eprintln!("sidle: {}", usage.summary());
                 }
             }
             match &outcome.exit {
                 Exit::Rejected(reason) => {
-                    eprintln!("bc: the Mac rejected the job: {reason}");
-                    eprintln!("bc: if you have not paired yet, run `bc pair {target}`");
+                    eprintln!("sidle: the Mac rejected the job: {reason}");
+                    eprintln!("sidle: if you have not paired yet, run `sidle pair {target}`");
                 }
-                Exit::Failed(reason) => eprintln!("bc: job failed on the Mac: {reason}"),
-                Exit::TimedOut => eprintln!("bc: job timed out"),
+                Exit::Failed(reason) => eprintln!("sidle: job failed on the Mac: {reason}"),
+                Exit::TimedOut => eprintln!("sidle: job timed out"),
                 exit => report_end(&outcome.job_id, exit),
             }
             std::process::exit(outcome.exit.status());
@@ -630,7 +630,7 @@ async fn harbor(action: HarborAction) -> Result<()> {
                 println!("absent   {id}: {reason}");
             }
             if registry.capabilities().is_degraded() {
-                println!("note     coverage degraded — see `bc harbor tools` output and docs/harbor_tools/degradation.md");
+                println!("note     coverage degraded — see `sidle harbor tools` output and docs/harbor_tools/degradation.md");
             }
         }
         #[cfg(feature = "harbor-post")]
@@ -659,7 +659,7 @@ async fn harbor(action: HarborAction) -> Result<()> {
             let activation = harbor_post::activate(&finding, &scope, &evidence, opts).with_context(|| format!("activating on {finding:?}"))?;
             let mut mode = activation.bind(std::sync::Arc::new(harbor_post::LocalWire))?;
             let report = mode.climb(rung).await?;
-            println!("bc: post session over `{finding}` — rung {}, {} stage(s), {} command(s), {} record(s) verified", report.rung.slug(), report.stages.len(), report.commands_used, report.verified);
+            println!("sidle: post session over `{finding}` — rung {}, {} stage(s), {} command(s), {} record(s) verified", report.rung.slug(), report.stages.len(), report.commands_used, report.verified);
             for s in &report.stages {
                 println!("  stage {s}");
             }
@@ -669,7 +669,7 @@ async fn harbor(action: HarborAction) -> Result<()> {
             println!("  cleanup: {} ({} entries) — {}", evidence.join("cleanup.md").display(), report.manifest.entries.len(), report.manifest.note);
         }
         HarborAction::Probe { slug, host, port, no_redact } => {
-            let cat = categories::by_slug(&slug).with_context(|| format!("no category {slug:?}; `bc harbor categories` lists them"))?;
+            let cat = categories::by_slug(&slug).with_context(|| format!("no category {slug:?}; `sidle harbor categories` lists them"))?;
             let probes = cat.probes()?;
             // Evidence is scratch for a one-shot probe; the cassette is the run's script.
             let scratch = tempfile::tempdir()?;
@@ -698,10 +698,10 @@ async fn harbor(action: HarborAction) -> Result<()> {
             let transport = Ported { inner, port };
             let run = exec::run_job(&transport, &job, &probes, &exec).await?;
             if run.confirmations.is_empty() {
-                println!("bc: {} exchanges, nothing confirmed for {slug} against {host}:{port}", run.exchanges);
+                println!("sidle: {} exchanges, nothing confirmed for {slug} against {host}:{port}", run.exchanges);
             }
             for c in &run.confirmations {
-                println!("bc: {:?} ({:?}) via {} — {} evidence artifacts", c.family, c.strength, c.probe, c.evidence.len());
+                println!("sidle: {:?} ({:?}) via {} — {} evidence artifacts", c.family, c.strength, c.probe, c.evidence.len());
             }
         }
     }
@@ -721,7 +721,7 @@ async fn agent(action: AgentAction) -> Result<()> {
         AgentAction::Log { conversation } => {
             let events = memory.run_log(&conversation).read();
             if events.is_empty() {
-                bail!("no run log for {conversation}; `bc agent list` shows the conversations");
+                bail!("no run log for {conversation}; `sidle agent list` shows the conversations");
             }
             println!("{}", bc_cli::agent::log::describe(&events).trim_start());
         }
@@ -737,7 +737,7 @@ async fn agent(action: AgentAction) -> Result<()> {
                     let s = bc_cli::mesh::Session::start(endpoint, Vec::new(), &name, bc_mesh::plan::Goal::Latency, Some("none"), Vec::new(), |s| eprint!("\r\x1b[Kbc: {s}")).await?;
                     eprintln!();
                     let llm = s.llm.clone();
-                    eprintln!("bc: {name} with a context of {} tokens", llm.cfg.context);
+                    eprintln!("sidle: {name} with a context of {} tokens", llm.cfg.context);
                     session = Some(s);
                     llm
                 }
@@ -804,7 +804,7 @@ async fn mesh(cloud: &CloudClient, key_path: &std::path::Path, action: MeshActio
     let me = key.public().to_string();
     let targets = bc_cli::mesh::mesh_targets(cloud, &me, &bc_cli::flows::client_home()?).await?;
     if targets.is_empty() {
-        bail!("this device is not paired with any device yet; pair with `bc pair <device>`, or join a shared one with `bc join`");
+        bail!("this device is not paired with any device yet; pair with `sidle pair <device>`, or join a shared one with `sidle join`");
     }
     let endpoint = bc_net::bind(key, mac_net(cloud, false).await).await?;
     println!("Measuring {} devices at once…", targets.len());
@@ -854,15 +854,15 @@ async fn mesh(cloud: &CloudClient, key_path: &std::path::Path, action: MeshActio
     Ok(())
 }
 
-/// The Mac named by `--to`, else the one set with `bc use`.
+/// The Mac named by `--to`, else the one set with `sidle use`.
 async fn target_mac(home: &std::path::Path, cloud: &CloudClient, to: Option<String>) -> Result<(String, bc_cli::flows::ResolvedMac)> {
     let target = match to {
         Some(mac) => mac,
-        None => default_mac(home).context("no Mac chosen; pass --to <name> or run `bc use <name>`")?,
+        None => default_mac(home).context("no Mac chosen; pass --to <name> or run `sidle use <name>`")?,
     };
     let mac = resolve_mac(cloud, home, &target).await?;
     if let Some(warning) = &mac.offline_warning {
-        eprintln!("bc: warning: {warning}");
+        eprintln!("sidle: warning: {warning}");
     }
     Ok((target, mac))
 }
@@ -870,22 +870,22 @@ async fn target_mac(home: &std::path::Path, cloud: &CloudClient, to: Option<Stri
 fn print_forward(event: bc_cli::forward::ForwardEvent) {
     use bc_cli::forward::ForwardEvent;
     match event {
-        ForwardEvent::Opened(f) if f.local == f.remote => eprintln!("bc: http://localhost:{} now reaches the service on the Mac", f.local),
-        ForwardEvent::Opened(f) => eprintln!("bc: http://localhost:{} now reaches port {} on the Mac (port {} is taken here)", f.local, f.remote, f.remote),
-        ForwardEvent::Closed { job_id } => eprintln!("bc: stopped forwarding {job_id}"),
+        ForwardEvent::Opened(f) if f.local == f.remote => eprintln!("sidle: http://localhost:{} now reaches the service on the Mac", f.local),
+        ForwardEvent::Opened(f) => eprintln!("sidle: http://localhost:{} now reaches port {} on the Mac (port {} is taken here)", f.local, f.remote, f.remote),
+        ForwardEvent::Closed { job_id } => eprintln!("sidle: stopped forwarding {job_id}"),
         ForwardEvent::Services(_) => {}
     }
 }
 
 fn report_end(job_id: &str, exit: &Exit) {
     if *exit == Exit::Detached {
-        eprintln!("bc: service {job_id} keeps running on the Mac. Watch it with `bc attach {job_id}`, reach its ports with `bc forward`, stop it with `bc stop {job_id}`.");
+        eprintln!("sidle: service {job_id} keeps running on the Mac. Watch it with `sidle attach {job_id}`, reach its ports with `sidle forward`, stop it with `sidle stop {job_id}`.");
     }
 }
 
 fn signed_in(cloud: &CloudClient) -> Result<&CloudClient> {
     if cloud.token().is_none() {
-        bail!("not signed in; run `bc login`");
+        bail!("not signed in; run `sidle login`");
     }
     Ok(cloud)
 }
@@ -906,7 +906,7 @@ async fn mesh_run(cloud: &CloudClient, key_path: &std::path::Path, action: MeshA
     let signed = cloud.clone();
     let targets = bc_cli::mesh::mesh_targets(&signed, &me, &bc_cli::flows::client_home()?).await?;
     if targets.is_empty() {
-        bail!("this device is not paired with any device yet; pair with `bc pair <device>`, or join a shared one with `bc join`");
+        bail!("this device is not paired with any device yet; pair with `sidle pair <device>`, or join a shared one with `sidle join`");
     }
     let endpoint = bc_net::bind(key, mac_net(cloud, false).await).await?;
     let (model, draft, throughput) = match &action {
@@ -921,7 +921,7 @@ async fn mesh_run(cloud: &CloudClient, key_path: &std::path::Path, action: MeshA
     eprintln!();
     for (i, p) in session.layout().await.iter().enumerate() {
         let stages: Vec<String> = p.iter().map(|(n, l)| format!("{n} {}..{}", l.start, l.end)).collect();
-        eprintln!("bc: pipeline {}: {}", i + 1, stages.join(" → "));
+        eprintln!("sidle: pipeline {}: {}", i + 1, stages.join(" → "));
     }
     match action {
         MeshAction::Run { prompt, max_tokens, temperature, .. } => {
@@ -937,7 +937,7 @@ async fn mesh_run(cloud: &CloudClient, key_path: &std::path::Path, action: MeshA
             println!();
             let decode_s = (stats.total_ms - stats.first_token_ms).max(1.0) / 1000.0;
             eprintln!(
-                "bc: {} prompt tokens, first token after {:.0} ms; {} tokens in {} passes, {:.1} tokens/s",
+                "sidle: {} prompt tokens, first token after {:.0} ms; {} tokens in {} passes, {:.1} tokens/s",
                 stats.prompt_tokens, stats.first_token_ms, stats.generated, stats.passes, stats.generated.saturating_sub(1) as f64 / decode_s
             );
         }
@@ -951,15 +951,15 @@ async fn mesh_run(cloud: &CloudClient, key_path: &std::path::Path, action: MeshA
                 }),
             ));
             let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.with_context(|| format!("port {port} is taken"))?;
-            eprintln!("bc: serving {} at http://127.0.0.1:{port}/v1 (OpenAI-compatible). Ctrl+C stops it.", session.name);
+            eprintln!("sidle: serving {} at http://127.0.0.1:{port}/v1 (OpenAI-compatible). Ctrl+C stops it.", session.name);
             let balancer = session.clone();
             tokio::spawn(async move {
                 loop {
                     tokio::time::sleep(Duration::from_secs(60)).await;
                     match balancer.rebalance().await {
-                        Ok(true) => eprintln!("bc: moved layers to match how busy each device is"),
+                        Ok(true) => eprintln!("sidle: moved layers to match how busy each device is"),
                         Ok(false) => {}
-                        Err(e) => eprintln!("bc: rebalancing failed: {e:#}"),
+                        Err(e) => eprintln!("sidle: rebalancing failed: {e:#}"),
                     }
                 }
             });

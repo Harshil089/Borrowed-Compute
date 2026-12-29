@@ -1,7 +1,7 @@
 //! The run log: everything that happened in a conversation's turns, one JSON line per
 //! event in `<home>/runs/<conversation>.jsonl`, appended as it happens. The conversation
 //! file holds what the model reads; the log holds what was done, so a turn cut off by a
-//! crash or a quit can say which calls may have run, and `bc agent log` can show a run
+//! crash or a quit can say which calls may have run, and `sidle agent log` can show a run
 //! step by step. Large tool outputs are kept beside it (`<conversation>/<call>.txt`).
 
 use std::io::Write;
@@ -131,7 +131,7 @@ impl RunLog {
     }
 }
 
-/// A run as lines for a person to read: `bc agent log`.
+/// A run as lines for a person to read: `sidle agent log`.
 pub fn describe(events: &[RunEvent]) -> String {
     let clip = |t: &str, n: usize| super::format::clip(&t.replace('\n', " "), n);
     events

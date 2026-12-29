@@ -1,4 +1,4 @@
-//! Cloud API for Borrowed Compute.
+//! Cloud API for Sidle.
 //!
 //! Holds accounts, sessions, devices and pairings. It never sees job contents: jobs flow
 //! device to device, end-to-end encrypted.

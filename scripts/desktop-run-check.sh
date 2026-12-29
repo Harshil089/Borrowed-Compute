@@ -15,7 +15,7 @@
 #
 # Recorded result (2026-12-25, this container): `cargo build -p bc-desktop`
 # finished (only the pre-existing WindowEvent warning); window
-# "Borrowed Compute" 1040x700 mapped on :99; WebKitWebProcess +
+# "Sidle" 1040x700 mapped on :99; WebKitWebProcess +
 # WebKitNetworkProcess alive; window screenshot shows the rendered
 # light-theme UI (2023 distinct colours). Re-verified end-to-end through
 # this script on 2026-12-27; the first scripted pass there exposed the
@@ -216,12 +216,12 @@ i=0
 while [ $i -lt 12 ]; do
     TREE="$(env DISPLAY=":$DN" LD_LIBRARY_PATH="$XV/root/usr/lib/x86_64-linux-gnu" \
         "$XV/root/usr/bin/xwininfo" -root -tree 2>/dev/null || true)"
-    case "$TREE" in *"Borrowed Compute"*) break ;; esac
+    case "$TREE" in *"Sidle"*) break ;; esac
     sleep 5; i=$((i + 1))
 done
 case "$TREE" in
-    *"Borrowed Compute"*) echo "== window mapped ==" ;;
-    *) echo "== FAIL: no 'Borrowed Compute' window on :$DN =="
+    *"Sidle"*) echo "== window mapped ==" ;;
+    *) echo "== FAIL: no 'Sidle' window on :$DN =="
        # The app captures its stderr into agent.log (capture_stderr), so a
        # startup panic shows up there, not on the script's stdout.
        tail -4 "$HOME/.config/BorrowedCompute/logs/agent.log" 2>/dev/null || true

@@ -100,7 +100,7 @@ async fn answer(listener: &TcpListener, state: &str) -> Result<String> {
             continue;
         }
         if let Some(code) = get("code") {
-            reply(&mut sock, "200 OK", "Connected to Borrowed Compute. You can close this tab and go back to the app.").await;
+            reply(&mut sock, "200 OK", "Connected to Sidle. You can close this tab and go back to the app.").await;
             return Ok(code);
         }
         reply(&mut sock, "200 OK", "Not connected. You can close this tab.").await;
@@ -128,7 +128,7 @@ async fn request(sock: &mut TcpStream) -> Option<Url> {
 }
 
 async fn reply(sock: &mut TcpStream, status: &str, text: &str) {
-    let body = format!("<!doctype html><meta charset=utf-8><title>Borrowed Compute</title><body style=\"font:16px system-ui;margin:20vh auto;max-width:28em;text-align:center\">{text}");
+    let body = format!("<!doctype html><meta charset=utf-8><title>Sidle</title><body style=\"font:16px system-ui;margin:20vh auto;max-width:28em;text-align:center\">{text}");
     let head = format!("HTTP/1.1 {status}\r\ncontent-type: text/html; charset=utf-8\r\ncontent-length: {}\r\ncache-control: no-store\r\nreferrer-policy: no-referrer\r\nconnection: close\r\n\r\n", body.len());
     let _ = sock.write_all(format!("{head}{body}").as_bytes()).await;
     let _ = sock.shutdown().await;

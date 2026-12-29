@@ -36,7 +36,7 @@ recorder state.
 ## The reference wire
 
 `LocalWire` (wire.rs) executes each framed payload through `sh -c` (Unix) or
-`cmd /C` (Windows). It is the primitive `bc harbor post` binds and the wire the
+`cmd /C` (Windows). It is the primitive `sidle harbor post` binds and the wire the
 tests use to exercise the full stack without a network. A production transport
 implements `Primitive` the same way and takes its place beneath the bridge.
 

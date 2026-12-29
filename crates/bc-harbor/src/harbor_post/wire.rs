@@ -1,6 +1,6 @@
 //! The reference wire (HARBOR POST PART 2 §2.3): [`LocalWire`] executes each framed
 //! payload on the harness's own host through a shell — `sh -c` on Unix, `cmd /c` on
-//! Windows. It is the primitive the CLI's `bc harbor post` binds when no remote wire
+//! Windows. It is the primitive the CLI's `sidle harbor post` binds when no remote wire
 //! is declared, and the wire the integration tests use to exercise the full stack
 //! without a network.
 //!

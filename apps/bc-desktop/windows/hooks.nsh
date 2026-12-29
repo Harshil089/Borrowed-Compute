@@ -2,7 +2,7 @@
 ;
 ; Check for updates starts this installer and then exits the app, so the app can still be
 ; shutting down when the installer looks for it. Tauri's own check then fails with "Failed
-; to kill Borrowed Compute" and the update stops. Before that check, wait for this user's
+; to kill Sidle" and the update stops. Before that check, wait for this user's
 ; copy of the app to exit, and force it closed if it is still there after 10 seconds.
 
 !include FileFunc.nsh
@@ -45,7 +45,43 @@
   Delete /REBOOTOK "$INSTDIR\${MAINBINARYNAME}.exe.old"
 !macroend
 
+; The app was called Borrowed Compute before it was Sidle. Windows knows an app by its name,
+; so without this the update would install a second one beside it. Instead the existing one
+; is taken over where it is: the same folder, which the firewall rule names, its shortcuts
+; under the new name, and its old entry in the list of installed apps removed.
+!define BC_OLD_NAME "Borrowed Compute"
+!define BC_OLD_UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${BC_OLD_NAME}"
+
+!macro BC_TAKE_OVER_OLD_NAME
+  Push $R7
+  ReadRegStr $R7 SHCTX "${MANUKEY}\${BC_OLD_NAME}" ""
+  ${If} $R7 != ""
+  ${AndIf} ${FileExists} "$R7\${MAINBINARYNAME}.exe"
+    ; Leave the folder made for the new name before removing it; it is empty.
+    SetOutPath "$R7"
+    ${If} $INSTDIR != $R7
+      RMDir "$INSTDIR"
+    ${EndIf}
+    StrCpy $INSTDIR "$R7"
+    ${If} ${FileExists} "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+      Delete "$SMPROGRAMS\${BC_OLD_NAME}.lnk"
+    ${Else}
+      Rename "$SMPROGRAMS\${BC_OLD_NAME}.lnk" "$SMPROGRAMS\${PRODUCTNAME}.lnk"
+    ${EndIf}
+    ${If} ${FileExists} "$DESKTOP\${PRODUCTNAME}.lnk"
+      Delete "$DESKTOP\${BC_OLD_NAME}.lnk"
+    ${Else}
+      Rename "$DESKTOP\${BC_OLD_NAME}.lnk" "$DESKTOP\${PRODUCTNAME}.lnk"
+    ${EndIf}
+    DeleteRegKey SHCTX "${BC_OLD_UNINSTKEY}"
+    DeleteRegKey SHCTX "${MANUKEY}\${BC_OLD_NAME}"
+    ClearErrors
+  ${EndIf}
+  Pop $R7
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
+  !insertmacro BC_TAKE_OVER_OLD_NAME
   !insertmacro BC_CLOSE_APP
   !insertmacro BC_SET_EXE_ASIDE
 !macroend
@@ -61,6 +97,8 @@
 ; whether anything is left to do, so UAC asks only when it is; declining is fine, and
 ; turning on lending offers it again.
 !macro NSIS_HOOK_POSTINSTALL
+  ; Explorer keeps the icon it drew for a program until told that icons changed.
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0x1000, p 0, p 0)'
   Push $R0
   Push $R1
   ${GetParameters} $R0

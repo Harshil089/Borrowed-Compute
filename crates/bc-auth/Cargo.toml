@@ -1,6 +1,6 @@
 [package]
 name = "bc-auth"
-description = "Client for the Borrowed Compute cloud API: sign-in, devices, pairing."
+description = "Client for the Sidle cloud API: sign-in, devices, pairing."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

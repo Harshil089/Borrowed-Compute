@@ -16,7 +16,7 @@ use iroh_mdns_address_lookup::{DiscoveryEvent, MdnsAddressLookup};
 use n0_future::StreamExt;
 use tokio::sync::watch;
 
-/// Our own service name, so we hear only Borrowed Compute devices and not every iroh app.
+/// Our own service name, so we hear only Sidle devices and not every iroh app.
 const SERVICE: &str = "borrowedcompute";
 /// Prefix on the user data, followed by `<kind>:<name>`, so data from anything else under
 /// the same service is ignored.

@@ -1,5 +1,5 @@
 //! Several devices at once, from this one: measure every paired device together, and
-//! plan a model across them. Shared by `bc mesh` and the desktop app.
+//! plan a model across them. Shared by `sidle mesh` and the desktop app.
 
 use std::sync::Arc;
 
@@ -224,7 +224,7 @@ pub async fn resolve_model(name: &str) -> Result<(String, String, Option<String>
         let path = url.split(['?', '#']).next().unwrap_or(&url);
         return Ok((path.rsplit('/').next().unwrap_or(path).to_string(), url, None));
     }
-    bail!("unknown model {name:?}: paste a Hugging Face link or the https address of a .gguf file, or give a name from `bc mesh plan`")
+    bail!("unknown model {name:?}: paste a Hugging Face link or the https address of a .gguf file, or give a name from `sidle mesh plan`")
 }
 
 /// What the planner needs of a model: from the catalog by name, else from its file's

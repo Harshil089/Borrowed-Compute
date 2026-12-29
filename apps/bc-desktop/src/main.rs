@@ -1,4 +1,4 @@
-//! Borrowed Compute: the desktop app, on Mac and Windows. It both uses other devices
+//! Sidle: the desktop app, on Mac and Windows. It both uses other devices
 //! (sends a project and a command to a paired device and streams the output back, the
 //! same flows as the `bc` command) and lends this one (`lend.rs`).
 //!
@@ -281,7 +281,7 @@ async fn get_account(app: AppHandle, state: State<'_, AppState>, lend: State<'_,
         }
         Err(e) => return Err(err_chain(e)),
     };
-    // A session that appeared on disk (for example from `bc login`) starts lending too.
+    // A session that appeared on disk (for example from `sidle login`) starts lending too.
     lend::start(&app);
     let id = device_id(&state.home)?;
     let device_name = cloud
@@ -809,17 +809,45 @@ fn restart_app(app: &AppHandle) {
     app.restart();
 }
 
-/// Opens the app again once this process has exited, killing it if it has not after 20
-/// seconds, so a hung exit never leaves the device without its agent.
+/// The app was called Borrowed Compute (and Borrowed Compute Agent on a Mac) before it was
+/// Sidle. Finder and the Dock show the file's name, so a copy that still has an old one is
+/// renamed and opened again; true when this process should end for that. A copy that cannot
+/// be renamed, or with a Sidle already beside it, just runs under the name it has.
+#[cfg(target_os = "macos")]
+fn take_new_name() -> bool {
+    let Ok(exe) = std::env::current_exe() else { return false };
+    let Some((old, new)) = exe.ancestors().nth(3).and_then(|b| Some((b, renamed_bundle(b)?))) else { return false };
+    std::fs::rename(old, &new).is_ok() && open_after_exit(&new).is_ok()
+}
+
+/// Where the app at `bundle` belongs, when it has an old name and the new one is free.
+#[cfg(target_os = "macos")]
+fn renamed_bundle(bundle: &Path) -> Option<PathBuf> {
+    let name = bundle.file_name()?.to_str()?;
+    let new = bundle.with_file_name("Sidle.app");
+    (matches!(name, "Borrowed Compute.app" | "Borrowed Compute Agent.app") && !new.exists()).then_some(new)
+}
+
+/// Opens the app again once this process has exited.
 #[cfg(target_os = "macos")]
 fn relaunch_after_exit() -> std::io::Result<()> {
-    use std::os::unix::process::CommandExt;
     let exe = std::env::current_exe()?;
-    let bundle = exe.ancestors().nth(3).ok_or_else(|| std::io::Error::other("not inside an app bundle"))?;
+    open_after_exit(exe.ancestors().nth(3).ok_or_else(|| std::io::Error::other("not inside an app bundle"))?)
+}
+
+/// Opens the app at `bundle` once this process has exited, killing it if it has not after
+/// 20 seconds, so a hung exit never leaves the device without its agent. macOS keeps the
+/// icon it drew for an app until told the app changed, so it is told first.
+#[cfg(target_os = "macos")]
+fn open_after_exit(bundle: &Path) -> std::io::Result<()> {
+    use std::os::unix::process::CommandExt;
     std::process::Command::new("/bin/sh")
         .args([
             "-c",
-            "i=0; while kill -0 \"$1\" 2>/dev/null; do i=$((i+1)); [ $i -gt 100 ] && kill -9 \"$1\"; sleep 0.2; done; exec /usr/bin/open -n \"$2\"",
+            "i=0; while kill -0 \"$1\" 2>/dev/null; do i=$((i+1)); [ $i -gt 100 ] && kill -9 \"$1\"; sleep 0.2; done; \
+             /usr/bin/touch \"$2\"; \
+             /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f \"$2\"; \
+             exec /usr/bin/open -n \"$2\"",
             "relaunch",
         ])
         .arg(std::process::id().to_string())
@@ -1029,6 +1057,11 @@ fn context() -> tauri::Context {
 }
 
 fn main() {
+    // An update replaces the app where it is, under the name it was installed with.
+    #[cfg(target_os = "macos")]
+    if take_new_name() {
+        return;
+    }
     // This program also runs as a relay inside a job's AppContainer and as the elevated
     // one-time setup on Windows.
     #[cfg(windows)]
@@ -1058,18 +1091,18 @@ fn main() {
         .setup(move |app| {
             // The app's version comes from tauri.conf.json, which CI sets for each release;
             // the crate version stays 0.1.0.
-            log(format_args!("Borrowed Compute {} starting", app.package_info().version));
+            log(format_args!("Sidle {} starting", app.package_info().version));
             let list = app.state::<AppState>().nearby.clone();
             watch_nearby(app.handle().clone(), home.clone(), list);
             agent::watch_reminders(app.handle().clone(), home.clone());
 
-            let open = MenuItem::with_id(app, "open", "Open Borrowed Compute", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Open Sidle", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit (stops lending)", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&open, &quit])?;
             let tray = TrayIconBuilder::with_id("main")
                 .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))?)
                 .icon_as_template(true)
-                .tooltip("Borrowed Compute")
+                .tooltip("Sidle")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
@@ -1194,7 +1227,7 @@ fn main() {
             lend::set_run_in_background
         ])
         .build(context())
-        .expect("error while building Borrowed Compute")
+        .expect("error while building Sidle")
         .run(|app, event| match event {
             RunEvent::ExitRequested { api, .. } if stays_in_background(app) => {
                 api.prevent_exit();
@@ -1210,6 +1243,21 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn only_a_copy_with_an_old_name_takes_the_new_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let at = |name: &str| dir.path().join(name);
+        assert_eq!(renamed_bundle(&at("Borrowed Compute.app")), Some(at("Sidle.app")));
+        assert_eq!(renamed_bundle(&at("Borrowed Compute Agent.app")), Some(at("Sidle.app")));
+        // Its own name, one the owner chose, and a development build outside a bundle.
+        assert_eq!(renamed_bundle(&at("Sidle.app")), None);
+        assert_eq!(renamed_bundle(&at("My tools.app")), None);
+        assert_eq!(renamed_bundle(&at("target")), None);
+        std::fs::create_dir(at("Sidle.app")).unwrap();
+        assert_eq!(renamed_bundle(&at("Borrowed Compute.app")), None, "never over another copy");
+    }
 
     #[test]
     fn join_command_round_trips_through_split() {

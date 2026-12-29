@@ -20,8 +20,8 @@ The harness tests itself, so a category regression is a build failure:
 
 With the `harbor` feature (`cargo build -p bc-cli --features harbor`):
 
-- `bc harbor categories` — the registry: slug, kind, blast class, description.
-- `bc harbor probe <slug> <host> --port <n>` — runs the category's probes over HTTP/1.1
+- `sidle harbor categories` — the registry: slug, kind, blast class, description.
+- `sidle harbor probe <slug> <host> --port <n>` — runs the category's probes over HTTP/1.1
   and prints the confirmations; the run's cassette lands in a scratch evidence directory.
 
 ## PART 3 — transport layer
@@ -138,7 +138,7 @@ seals artifacts under a local blake3 keystream key (`vault.key`, mode 0600), so 
 evidence directory can leave the machine sealed.
 
 The CAS redaction now strips bearer tokens, JWT-shaped tokens and AWS access key ids
-before an artifact lands; `bc harbor probe` gains `--no-redact` for the operator who
+before an artifact lands; `sidle harbor probe` gains `--no-redact` for the operator who
 wants the evidence as sent. `Report::build_full` attaches `FindingDetail` sections —
 title, severity with the CVSS vector and score, CWE, asset, endpoint template,
 precondition, numbered steps, expected versus observed, impact, remediation,
@@ -151,12 +151,12 @@ requires a composed chain.
 Five blast classes: `R0` read-only, `R1` idempotent write, `R2` creates state, `R3`
 destructive, `R4` unbounded. The policy table carries the per-category defaults and a
 profile may only lower them; `Policy::configure` takes the ceiling and the read-only
-host list, and `bc harbor run --blast-ceiling R0..R4` lowers further at activation.
+host list, and `sidle harbor run --blast-ceiling R0..R4` lowers further at activation.
 
 The kill switch is a file: `halt()` writes `evidence/HALTED`, the scheduler checks it
 before each dispatch and drains within one job — the in-flight job completes, nothing
 new starts. The file persists across restarts, so a restart never resumes a halted
-host; `resume` removes it, idempotently. `bc harbor halt/resume --evidence <dir>` drive
+host; `resume` removes it, idempotently. `sidle harbor halt/resume --evidence <dir>` drive
 the same file.
 
 The account pool (`src/accounts.rs`) loads `tests/harbor/accounts.toml`: role labels
@@ -179,9 +179,9 @@ at the concurrent cap and alerts on the daily byte and per-run request ceilings 
 `ModeStatus::{Active, Halted, Unavailable}`; `HarborMode` implements it and the
 registry lists `["harbor"]`. `src/config.rs` parses `harbor.toml` — the committed shape
 lives in `harbor.example.toml` at the repo root, the operator's copy is git-ignored —
-with strict blast-ceiling parsing and validation. `bc harbor run --scope <path>
+with strict blast-ceiling parsing and validation. `sidle harbor run --scope <path>
 --evidence <dir> [--read-only h1,h2] [--blast-ceiling R0..R4] [--allow-out-of-scope]`
-activates the gate and reports the activation; `bc harbor halt/resume` drive the kill
+activates the gate and reports the activation; `sidle harbor halt/resume` drive the kill
 switch. The CLI subcommands are the mode surface: `--mode harbor` selects this crate,
 and the subcommands run within it.
 

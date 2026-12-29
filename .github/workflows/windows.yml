@@ -1,6 +1,6 @@
 name: windows
 
-# Builds `bc.exe` and the desktop app installers on real Windows, and runs the tests that
+# Builds `sidle.exe` and the desktop app installers on real Windows, and runs the tests that
 # can run there. Cross-compiling from macOS does not work because `ring` needs the Windows
 # SDK headers.
 
@@ -21,7 +21,7 @@ jobs:
         run: rustup toolchain install 1.91 --profile minimal --component clippy,rustfmt
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
-      - name: Build bc.exe
+      - name: Build sidle.exe
         run: cargo build --release -p bc-cli
 
       # Cloud API tests skip themselves without BC_TEST_DATABASE_URL; Unix-only tests
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bc-windows-x86_64
-          path: target/release/bc.exe
+          path: target/release/sidle.exe
           if-no-files-found: error
 
       # The desktop app's Windows installers. The Tauri CLI downloads NSIS and WiX itself.
@@ -40,7 +40,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build Borrowed Compute installers
+      - name: Build Sidle installers
         working-directory: apps/bc-desktop
         run: npx --yes @tauri-apps/cli@2.12.4 build --bundles nsis,msi
 
@@ -52,15 +52,49 @@ jobs:
             target/release/bundle/msi/*.msi
           if-no-files-found: error
 
+      # The app was called Borrowed Compute until 0.3.59-7. An update from it must take that
+      # copy over where it is, not install a second one beside it.
+      - name: Update a copy with the old name
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $old = "$env:LOCALAPPDATA\Borrowed Compute"
+          $new = "$env:LOCALAPPDATA\Sidle"
+          $apps = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
+          $menu = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs"
+          Invoke-WebRequest https://github.com/Harshil089/Borrowed-Compute-releases/releases/download/client-v0.3.59-7/BorrowedCompute-setup.exe -OutFile old-setup.exe
+          Start-Process ./old-setup.exe -ArgumentList '/S' -Wait
+          $exe = "$old\bc-desktop.exe"
+          if (-not (Test-Path $exe) -or -not (Test-Path "$menu\Borrowed Compute.lnk")) { throw "the old version did not install as expected" }
+          $before = (Get-FileHash $exe).Hash
+          $app = Start-Process $exe -PassThru
+          Start-Sleep 8
+          $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
+          $update = Start-Process $setup.FullName -ArgumentList '/P', '/UPDATE' -Wait -PassThru
+          if ($update.ExitCode -ne 0) { throw "the update exited with $($update.ExitCode)" }
+          if (-not $app.HasExited) { throw "the old app is still running" }
+          if ((Get-FileHash $exe).Hash -eq $before) { throw "the app was not replaced" }
+          if (Test-Path $new) { throw "a second copy was installed" }
+          if (Test-Path "$apps\Borrowed Compute") { throw "the old entry is still listed" }
+          if ((Get-ItemProperty "$apps\Sidle").InstallLocation.Trim('"') -ne $old) { throw "Sidle is not listed where it is installed" }
+          if (Test-Path "$menu\Borrowed Compute.lnk") { throw "the old shortcut is still there" }
+          if (-not (Test-Path "$menu\Sidle.lnk")) { throw "there is no Sidle shortcut" }
+          # And again, as every later update: it stays where it is.
+          $again = Start-Process $setup.FullName -ArgumentList '/P', '/UPDATE' -Wait -PassThru
+          if ($again.ExitCode -ne 0 -or (Test-Path $new) -or -not (Test-Path $exe)) { throw "a second update moved the app" }
+          Start-Process "$old\uninstall.exe" -ArgumentList '/S', "_?=$old" -Wait
+          if ((Test-Path $exe) -or (Test-Path "$apps\Sidle") -or (Test-Path "$menu\Sidle.lnk")) { throw "uninstalling left something behind" }
+          Remove-Item -Recurse -Force $old, 'HKCU:\Software\borrowedcompute' -ErrorAction SilentlyContinue
+
       # Check for updates runs the new installer while the app is still open. That must
-      # close the app and finish, never stop at "Failed to kill Borrowed Compute".
+      # close the app and finish, never stop at "Failed to kill Sidle".
       - name: Update over a running app
         timeout-minutes: 5
         shell: pwsh
         run: |
           $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
-          $exe = Get-ChildItem "$env:LOCALAPPDATA\Borrowed Compute\*.exe" | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Sidle\*.exe" | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
           $app = Start-Process $exe.FullName -PassThru
           Start-Sleep 8
           if ($app.HasExited) { throw "the app did not stay open (exit $($app.ExitCode))" }
@@ -93,12 +127,12 @@ jobs:
 
       # The uninstaller must finish even when another program still holds the app's file
       # open, as File Explorer does while it reads the icon; Windows will not close those
-      # for the installer, which used to stop with "Failed to kill Borrowed Compute".
+      # for the installer, which used to stop with "Failed to kill Sidle".
       - name: Uninstall while another program holds the app's file
         timeout-minutes: 5
         shell: pwsh
         run: |
-          $dir = "$env:LOCALAPPDATA\Borrowed Compute"
+          $dir = "$env:LOCALAPPDATA\Sidle"
           $exe = Get-ChildItem "$dir\*.exe" | Where-Object Name -ne 'uninstall.exe' | Select-Object -First 1
           Get-Process | Where-Object { $_.Path -eq $exe.FullName } | Stop-Process -Force
           $holder = Start-Process pwsh -PassThru -ArgumentList '-NoProfile', '-Command', "`$f = [IO.File]::Open('$($exe.FullName)', 'Open', 'Read', 'ReadWrite, Delete'); Start-Sleep 120"

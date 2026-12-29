@@ -1,0 +1,23 @@
+<!-- The app icon: a hermit crab, which lives in a borrowed shell; its shell is a processor with a core at work. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#17181c"/>
+  <g transform="translate(35.84 35.84) scale(.93)" stroke-linecap="round" stroke-linejoin="round">
+    <g>
+      <path d="M352 660H300A62 62 0 0 1 238 598V580" fill="none" stroke="#f5a524" stroke-width="52"/>
+      <circle cx="238" cy="536" r="82" fill="#f5a524"/>
+      <path d="M238 548L206 430H300z" fill="#17181c" stroke="#17181c" stroke-width="16"/>
+    </g>
+    <g transform="matrix(-1 0 0 1 1024 0)">
+      <path d="M352 660H300A62 62 0 0 1 238 598V580" fill="none" stroke="#f5a524" stroke-width="52"/>
+      <circle cx="238" cy="536" r="82" fill="#f5a524"/>
+      <path d="M238 548L206 430H300z" fill="#17181c" stroke="#17181c" stroke-width="16"/>
+    </g>
+    <path d="M392 724L344 806M464 744L446 824M632 724L680 806M560 744L578 824" fill="none" stroke="#f5a524" stroke-width="46"/>
+    <rect x="308" y="548" width="408" height="206" rx="100" fill="#f5a524"/>
+    <rect x="304" y="196" width="416" height="410" rx="136" fill="#f3f3f0"/>
+    <path d="M402 492V376A78 78 0 0 1 480 298H544A78 78 0 0 1 622 376V428A78 78 0 0 1 544 506H512" fill="none" stroke="#17181c" stroke-width="42"/>
+    <rect x="464" y="358" width="96" height="96" rx="28" fill="#f5a524"/>
+    <circle cx="436" cy="650" r="34" fill="#17181c"/><circle cx="588" cy="650" r="34" fill="#17181c"/>
+    <circle cx="448" cy="638" r="11" fill="#f3f3f0"/><circle cx="600" cy="638" r="11" fill="#f3f3f0"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<!-- The icon at 32 pixels and under: no legs, no shell line, everything else bigger. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect x="1" y="1" width="30" height="30" rx="7" fill="#17181c"/>
+  <path d="M7.4 21.2C5.4 21 5 19.6 5 18M24.6 21.2C26.6 21 27 19.6 27 18" fill="none" stroke="#f5a524" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="5.6" cy="15.6" r="3.1" fill="#f5a524"/><circle cx="26.4" cy="15.6" r="3.1" fill="#f5a524"/>
+  <path d="M5.6 16.2L4.2 11.4H8zM26.4 16.2L27.8 11.4H24z" fill="#17181c"/>
+  <rect x="7" y="16" width="18" height="10.6" rx="5.3" fill="#f5a524"/>
+  <rect x="8" y="4.4" width="16" height="14.6" rx="5" fill="#f3f3f0"/>
+  <rect x="13" y="8.6" width="6" height="6" rx="1.7" fill="#f5a524"/>
+  <circle cx="12.6" cy="22.2" r="1.7" fill="#17181c"/><circle cx="19.4" cy="22.2" r="1.7" fill="#17181c"/>
+</svg>

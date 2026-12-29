@@ -1,4 +1,4 @@
-//! `bc mesh serve` end to end: two devices run a model's layers, fetched from a web
+//! `sidle mesh serve` end to end: two devices run a model's layers, fetched from a web
 //! server by byte range, and an OpenAI-style client chats with it on localhost.
 
 use std::sync::Arc;

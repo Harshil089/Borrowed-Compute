@@ -93,7 +93,7 @@ jobs:
       # usually because a disk image from an earlier attempt is still attached. Retry up to
       # three times, detaching stale images and removing the half-written dmg in between.
       # Compiled code is cached, so a retry repeats only the bundling.
-      - name: Build Borrowed Compute for Mac
+      - name: Build Sidle for Mac
         working-directory: apps/bc-desktop
         env:
           CI: "true"
@@ -119,8 +119,8 @@ jobs:
       - name: Collect
         run: |
           mkdir dist
-          cp "target/release/bundle/macos/Borrowed Compute.app.tar.gz" dist/BorrowedComputeAgent.app.tar.gz
-          cp "target/release/bundle/macos/Borrowed Compute.app.tar.gz.sig" dist/BorrowedComputeAgent.app.tar.gz.sig
+          cp "target/release/bundle/macos/Sidle.app.tar.gz" dist/BorrowedComputeAgent.app.tar.gz
+          cp "target/release/bundle/macos/Sidle.app.tar.gz.sig" dist/BorrowedComputeAgent.app.tar.gz.sig
           cp target/release/bundle/dmg/*.dmg dist/BorrowedComputeAgent.dmg
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -149,7 +149,7 @@ jobs:
         shell: bash
         run: node .github/set-version.mjs apps/bc-desktop/tauri.conf.json "$VERSION"
 
-      - name: Build Borrowed Compute
+      - name: Build Sidle
         working-directory: apps/bc-desktop
         shell: bash
         env:
@@ -232,13 +232,13 @@ jobs:
           shown() { echo "$1" | awk -F'[.-]' 'NF==4 { print $1 "." $2 "." $3-1 "." $4; next } { print }'; }
           if [ "$AGENT" = true ]; then
             gh release create "agent-v$AGENT_VERSION" --repo "$RELEASES_REPO" \
-              --title "Borrowed Compute $(shown "$AGENT_VERSION") (Mac)" \
+              --title "Sidle $(shown "$AGENT_VERSION") (Mac)" \
               --notes "Mac app, built from $short. Install BorrowedComputeAgent.dmg; installed apps update themselves. BorrowedCompute-setup.exe is the current Windows app." \
               dist/BorrowedComputeAgent.dmg dist/BorrowedComputeAgent.app.tar.gz dist/BorrowedCompute-setup.exe dist/agent.json dist/client.json
           fi
           if [ "$CLIENT" = true ]; then
             gh release create "client-v$CLIENT_VERSION" --repo "$RELEASES_REPO" \
-              --title "Borrowed Compute $(shown "$CLIENT_VERSION") (Windows)" \
+              --title "Sidle $(shown "$CLIENT_VERSION") (Windows)" \
               --notes "Windows app, built from $short. Install BorrowedCompute-setup.exe; installed apps update themselves. BorrowedComputeAgent.dmg is the current Mac app." \
               dist/BorrowedCompute-setup.exe dist/BorrowedComputeAgent.dmg dist/agent.json dist/client.json
           fi

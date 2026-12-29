@@ -113,7 +113,7 @@ impl JobSpec {
         Ok(spec)
     }
 
-    /// Builds a spec from a command line, as in `bc run -- cargo test`.
+    /// Builds a spec from a command line, as in `sidle run -- cargo test`.
     pub fn from_argv(argv: Vec<String>) -> Result<Self, SpecError> {
         let spec = JobSpec {
             version: SPEC_VERSION,

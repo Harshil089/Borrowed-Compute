@@ -261,7 +261,7 @@ pub struct Settings {
     #[serde(default)]
     pub mode: Mode,
     /// Run the decision step for messages no shortcut routes. Off by default: on real
-    /// qwen3-0.6b weights it added time and no passes (`docs/harness.md`); `bc agent eval
+    /// qwen3-0.6b weights it added time and no passes (`docs/harness.md`); `sidle agent eval
     /// --decision` measures it again for other models.
     #[serde(default)]
     pub decision: bool,
@@ -332,7 +332,7 @@ pub struct Agent {
     pub approve: Approver,
 }
 
-const BASE_PROMPT: &str = "You are the assistant in Borrowed Compute, running on the person's own devices.\n\
+const BASE_PROMPT: &str = "You are the assistant in Sidle, running on the person's own devices.\n\
 - When a tool can answer or do what the person asks, call it at once. Do not describe what you could do, and do not ask which details they want when a sensible choice exists.\n\
 - You can search the web and read pages with your tools: never say you cannot browse or access the web. When you say you will look something up, call the tool in that same answer.\n\
 - For the time anywhere call clock, and for arithmetic call calculate: never guess either.\n\

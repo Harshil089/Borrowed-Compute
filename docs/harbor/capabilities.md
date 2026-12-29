@@ -22,12 +22,12 @@ layers before it leaves the machine:
 ## Command surface
 
 ```
-bc harbor categories                       # list the category matrix
-bc harbor probe <slug> --host <host>       # run one category against a host
-bc harbor run --scope <path> --evidence <dir>
+sidle harbor categories                       # list the category matrix
+sidle harbor probe <slug> --host <host>       # run one category against a host
+sidle harbor run --scope <path> --evidence <dir>
              [--read-only h1,h2] [--blast-ceiling R0..R4] [--allow-out-of-scope]
-bc harbor halt   --evidence <dir>          # kill switch: drain within one job
-bc harbor resume --evidence <dir>          # lift the kill switch
+sidle harbor halt   --evidence <dir>          # kill switch: drain within one job
+sidle harbor resume --evidence <dir>          # lift the kill switch
 ```
 
 `--read-only` merges extra hosts into the scope file's list; a read-only host caps at
@@ -62,7 +62,7 @@ composed chain.
 ## Determinism and replay
 
 Two runs of the same profile agree exactly (confirmations and artifact hashes). A
-recorded cassette replays byte-exact with the network down: `bc harbor replay` re-executes
+recorded cassette replays byte-exact with the network down: `sidle harbor replay` re-executes
 from the cassette, and any divergence fails loudly.
 
 ## Ops checklist

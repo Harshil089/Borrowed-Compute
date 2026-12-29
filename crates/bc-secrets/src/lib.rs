@@ -76,7 +76,7 @@ pub fn read(path: &Path) -> Result<Option<Vec<u8>>> {
     };
     secret.map(Some).with_context(|| {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        format!("the keychain did not give Borrowed Compute access to its {name}; quit, open it again and choose Always Allow")
+        format!("the keychain did not give Sidle access to its {name}; quit, open it again and choose Always Allow")
     })
 }
 

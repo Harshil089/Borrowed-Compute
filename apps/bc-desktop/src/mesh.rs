@@ -1,5 +1,5 @@
 //! The Mesh page: run a model across this account's paired devices and serve it on this
-//! computer. The steps live in `bc_cli::mesh` and `bc_cli::serve`, shared with `bc mesh`.
+//! computer. The steps live in `bc_cli::mesh` and `bc_cli::serve`, shared with `sidle mesh`.
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;

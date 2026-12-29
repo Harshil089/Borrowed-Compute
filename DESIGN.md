@@ -1,5 +1,5 @@
 ---
-name: Borrowed Compute
+name: Sidle
 description: Porcelain and ink by day, midnight lacquer by night; Geist type, one ink accent, motion that shows what is happening.
 colors:
   bg: "#f4f4f2"
@@ -64,7 +64,7 @@ spacing:
   2xl: "32px"
 ---
 
-# Design System: Borrowed Compute
+# Design System: Sidle
 
 ## Overview
 

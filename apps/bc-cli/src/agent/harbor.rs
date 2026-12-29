@@ -1,11 +1,11 @@
 //! The harbor harness as one agent tool (HARBOR MODE / HARBOR TOOLS): the
 //! categories it checks, the external tools it drives, and one category's probes
-//! against a target — the same code paths as `bc harbor categories|tools|probe`,
+//! against a target — the same code paths as `sidle harbor categories|tools|probe`,
 //! so any exploit-work prompt the model receives reaches the harness directly.
 //!
 //! Conservative choices, stated: the registration summary is computed once per
 //! process (probing 33 binaries per call is wasted work and load); the probe runs
-//! in a scratch evidence dir exactly as `bc harbor probe` does; and the tool's
+//! in a scratch evidence dir exactly as `sidle harbor probe` does; and the tool's
 //! risk level is `Risk::Net` (see [`super::tools`]) — the name-only risk cannot
 //! tell a probe from a listing, so the higher level covers all three actions.
 
@@ -51,7 +51,7 @@ pub async fn call(args: &Value) -> Result<String> {
     }
 }
 
-/// Every category: slug, kind, blast and description — the `bc harbor categories`
+/// Every category: slug, kind, blast and description — the `sidle harbor categories`
 /// list, one line per category.
 fn categories_text() -> String {
     bc_harbor::categories::all()
@@ -66,7 +66,7 @@ fn categories_text() -> String {
 static TOOLS: OnceLock<bc_harbor::harbor::tools::Registered> = OnceLock::new();
 
 /// The harness's tool coverage: bwrap, caps, the present tools and every typed
-/// absence — the `bc harbor tools` list, for the model to route around.
+/// absence — the `sidle harbor tools` list, for the model to route around.
 pub async fn tools_text() -> Result<String> {
     let registered = match TOOLS.get() {
         Some(r) => r.clone(),
@@ -90,7 +90,7 @@ pub async fn tools_text() -> Result<String> {
 }
 
 /// Runs one category's probes against a host and reports the confirmations —
-/// the `bc harbor probe <slug> <host>` path, with a scratch evidence dir.
+/// the `sidle harbor probe <slug> <host>` path, with a scratch evidence dir.
 async fn probe(slug: &str, host: &str, port: Option<u16>) -> Result<String> {
     use bc_harbor::cas::Cas;
     use bc_harbor::categories;
@@ -148,7 +148,7 @@ async fn probe(slug: &str, host: &str, port: Option<u16>) -> Result<String> {
 }
 
 /// A transport that redirects every request to a fixed port: the probe's request
-/// carries port 0 and the target decides. Mirrors the CLI's `bc harbor probe`.
+/// carries port 0 and the target decides. Mirrors the CLI's `sidle harbor probe`.
 struct Ported {
     inner: Box<dyn bc_harbor::transport::Transport>,
     port: u16,

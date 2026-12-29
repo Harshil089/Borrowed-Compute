@@ -1,4 +1,4 @@
-// Borrowed Compute window. The Rust side does the work; this file renders state and
+// Sidle window. The Rust side does the work; this file renders state and
 // forwards clicks.
 
 const { invoke } = window.__TAURI__.core;
@@ -232,7 +232,7 @@ const faceOf = (m) => pixel.face(m?.endpoint_id, m?.shared ? undefined : m?.kind
 function renderMacs() {
   const macs = allMacs();
   if (!macs.length) {
-    $("macs").innerHTML = `<p class="empty-note">No other computer lends itself on this account yet. Install Borrowed Compute on it, sign in with the same account and turn on Lend this device, or join one someone shared with you.</p>`;
+    $("macs").innerHTML = `<p class="empty-note">No other computer lends itself on this account yet. Install Sidle on it, sign in with the same account and turn on Lend this device, or join one someone shared with you.</p>`;
     setRoute();
     return;
   }
@@ -676,7 +676,7 @@ async function updateOnStart() {
 
 $("signout").addEventListener("click", async () => {
   if (!status.signed_in) { wantSignIn = true; await loadStatus(); return; }
-  if (!(await ask("Sign out of Borrowed Compute on this computer?", "Sign out", true))) return;
+  if (!(await ask("Sign out of Sidle on this computer?", "Sign out", true))) return;
   await invoke("logout");
   devices = null;
   await loadStatus();

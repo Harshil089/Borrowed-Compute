@@ -1,6 +1,6 @@
 [package]
 name = "bc-proto"
-description = "Job spec and wire messages shared by the Borrowed Compute client, agent and cloud."
+description = "Job spec and wire messages shared by the Sidle client, agent and cloud."
 version.workspace = true
 edition.workspace = true
 license.workspace = true
