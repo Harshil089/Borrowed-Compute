@@ -58,6 +58,15 @@ jobs:
         timeout-minutes: 5
         shell: pwsh
         run: |
+          # Windows scans a program it has just seen for the first time, and nothing else can
+          # read the file until that is done.
+          function Get-AppHash($path) {
+            for ($i = 0; $i -lt 45; $i++) {
+              try { return (Get-FileHash $path -ErrorAction Stop).Hash } catch { Start-Sleep 2 }
+            }
+            Get-Process | Where-Object { $_.Path -like "$old*" -or $_.Name -match 'setup|MsMpEng' } | Format-Table Id, Name, Path | Out-String | Write-Host
+            throw "still cannot read $path after 90 seconds"
+          }
           $old = "$env:LOCALAPPDATA\Borrowed Compute"
           $new = "$env:LOCALAPPDATA\Sidle"
           $apps = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall'
@@ -66,14 +75,14 @@ jobs:
           Start-Process ./old-setup.exe -ArgumentList '/S' -Wait
           $exe = "$old\bc-desktop.exe"
           if (-not (Test-Path $exe) -or -not (Test-Path "$menu\Borrowed Compute.lnk")) { throw "the old version did not install as expected" }
-          $before = (Get-FileHash $exe).Hash
+          $before = Get-AppHash $exe
           $app = Start-Process $exe -PassThru
           Start-Sleep 8
           $setup = Get-ChildItem target/release/bundle/nsis/*-setup.exe | Select-Object -First 1
           $update = Start-Process $setup.FullName -ArgumentList '/P', '/UPDATE' -Wait -PassThru
           if ($update.ExitCode -ne 0) { throw "the update exited with $($update.ExitCode)" }
           if (-not $app.HasExited) { throw "the old app is still running" }
-          if ((Get-FileHash $exe).Hash -eq $before) { throw "the app was not replaced" }
+          if ((Get-AppHash $exe) -eq $before) { throw "the app was not replaced" }
           if (Test-Path $new) { throw "a second copy was installed" }
           if (Test-Path "$apps\Borrowed Compute") { throw "the old entry is still listed" }
           if ((Get-ItemProperty "$apps\Sidle").InstallLocation.Trim('"') -ne $old) { throw "Sidle is not listed where it is installed" }
