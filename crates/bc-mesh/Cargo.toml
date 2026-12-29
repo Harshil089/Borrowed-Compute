@@ -18,6 +18,9 @@ rand.workspace = true
 sysinfo = { version = "0.37", default-features = false, features = ["system"] }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread", "sync", "time"] }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_System_Power"] }
+
 [dev-dependencies]
 tokio = { workspace = true, features = ["net", "io-util"] }
 bc-net = { path = "../bc-net", features = ["test-utils"] }
