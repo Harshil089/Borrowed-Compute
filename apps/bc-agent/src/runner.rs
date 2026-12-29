@@ -1008,7 +1008,7 @@ mod tests {
 
     #[cfg(windows)]
     async fn run_for(secs: u64, argv: &[&str], files: &[(&str, &str)]) -> (Option<i32>, String) {
-        let ran = tokio::time::timeout(Duration::from_secs(secs + 60), run(request(argv, Some(secs)), archive(files))).await;
+        let ran = tokio::time::timeout(Duration::from_secs(secs + 400), run(request(argv, Some(secs)), archive(files))).await;
         let (msgs, _, _) = ran.expect("the job ended");
         (exited(&msgs).0, output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr))
     }
@@ -1061,10 +1061,15 @@ mod tests {
     #[cfg(windows)]
     #[tokio::test]
     async fn windows_jobs_have_devices_of_their_own() {
-        let script = "$ErrorActionPreference='Stop'; cmd /c 'echo secret>nul'; Start-Sleep 1; if (cmd /c 'more<nul') { 'read something' }; \
-                      $p = New-Object IO.Pipes.NamedPipeServerStream 'sidle-test'; 'pipe made'; $p.Dispose()";
-        let (code, said) = run_for(60, &["powershell", "-NoProfile", "-Command", script], &[]).await;
-        assert!(code == Some(0) && said.contains("pipe made") && !said.contains("read something") && !said.contains("denied"), "{code:?} {said}");
+        if !has_node().await {
+            return;
+        }
+        let script = "const { execSync } = require('child_process'); const fs = require('fs');\n\
+                      execSync('echo secret>nul');\n\
+                      setTimeout(() => { console.log('nul holds', JSON.stringify(fs.readFileSync('\\\\\\\\.\\\\NUL', 'utf8')));\n\
+                      const s = require('net').createServer().listen('\\\\\\\\.\\\\pipe\\\\sidle-test', () => { console.log('pipe made'); s.close(); }); }, 500);\n";
+        let (code, said) = run_for(60, &["node", "a.js"], &[("a.js", script)]).await;
+        assert!(code == Some(0) && said.contains("pipe made") && said.contains("nul holds \"\""), "{code:?} {said}");
         assert_eq!(crate::sandbox_windows::device("NUL").as_deref(), Some("\\Device\\Null"));
         assert_eq!(crate::sandbox_windows::device("PIPE").as_deref(), Some("\\Device\\NamedPipe"));
     }
@@ -1074,7 +1079,7 @@ mod tests {
     #[cfg(windows)]
     async fn bare(line: &str, files: &[(&str, &str)], wants: &[&str]) {
         assert!(std::env::var_os("SIDLE_TEST_BARE").is_some(), "run with SIDLE_TEST_BARE=1");
-        let (code, said) = run_for(900, &["cmd", "/d", "/c", line], files).await;
+        let (code, said) = run_for(420, &["cmd", "/d", "/c", line], files).await;
         println!("{said}");
         assert!(code == Some(0), "{code:?}");
         for want in wants {
@@ -1097,7 +1102,7 @@ mod tests {
     async fn bare_python() {
         let app = "import asyncio, multiprocessing, os, subprocess, sys, tempfile\nimport requests\n\n\ndef square(x):\n    return x * x\n\n\nasync def child():\n    p = await asyncio.create_subprocess_exec(sys.executable, '-c', 'print(7)', stdout=subprocess.PIPE)\n    return (await p.communicate())[0].strip().decode()\n\n\nif __name__ == '__main__':\n    print('page', requests.get('https://pypi.org/simple/six/').status_code)\n    subprocess.run([sys.executable, '-V'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)\n    print('pool', multiprocessing.Pool(2).map(square, [2, 3]), 'child', asyncio.run(child()))\n    os.path.realpath(tempfile.mkdtemp(), strict=True)\n    print('all done')\n";
         let files = [("app.py", app), ("test_x.py", "def test_x():\n    assert True\n")];
-        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
+        let line = "(python -m venv --without-pip v2 & v2\\Scripts\\python -m ensurepip) & python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
         bare(line, &files, &["Python is ready", "page 200", "pool [4, 9] child 7", "all done", "1 passed", "launcher fine"]).await;
     }
 

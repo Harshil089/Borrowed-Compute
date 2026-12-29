@@ -41,6 +41,8 @@ pub struct Tool {
     parts: &'static [Part],
     /// Folders with its programs, for the PATH.
     bin: &'static [&'static str],
+    /// Its programs ask for files' paths, and must get an answer (`pe.rs`).
+    paths: bool,
     /// `{}` stands for the tool's folder.
     env: &'static [(&'static str, &'static str)],
     /// Files written into the tool's folder.
@@ -62,6 +64,7 @@ static NODE: Tool = Tool {
     needs: None,
     parts: &[part("https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip", "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc", 1, "")],
     bin: &[""],
+    paths: false,
     env: &[],
     scripts: &[],
     check: "",
@@ -78,6 +81,7 @@ static PYTHON: Tool = Tool {
     // The full Python that python.org publishes for tools, as a NuGet package.
     parts: &[Part { url: "https://www.nuget.org/api/v2/package/python/3.13.17", sha256: "dce409744b088f94c6e37ba41f8100c384c27e029e843237364c602d30d475e5", strip: 1, only: "tools", to: "" }],
     bin: &[""],
+    paths: true,
     env: &[],
     scripts: &[
         // The launcher's `-3.12` asks for a version there is no second one of here.
@@ -98,6 +102,7 @@ static GO: Tool = Tool {
     needs: None,
     parts: &[part("https://go.dev/dl/go1.27.5.windows-amd64.zip", "d32fac0b088b92c35df5c230fd5e8a71f3b68c5196c5c53dd349cbcb989e1847", 1, "")],
     bin: &["bin"],
+    paths: false,
     env: &[("GOROOT", "{}")],
     scripts: &[],
     check: "go run .",
@@ -116,6 +121,7 @@ static CPP: Tool = Tool {
         part("https://github.com/ninja-build/ninja/releases/download/v1.13.2/ninja-win.zip", "07fc8261b42b20e71d1720b39068c2e14ffcee6396b76fb7a795fb460b78dc65", 0, "ninja"),
     ],
     bin: &["cmake/bin", "llvm/bin", "ninja"],
+    paths: true,
     env: &[("CMAKE_GENERATOR", "Ninja")],
     scripts: &[],
     check: "cmake -S . -B b && cmake --build b",
@@ -136,6 +142,7 @@ static RUST: Tool = Tool {
         part("https://static.rust-lang.org/dist/2026-12-24/rust-std-1.101.0-x86_64-pc-windows-gnullvm.tar.gz", "ad3dfa69245565ee7e096ee442a14b3154ba7c427e3b7de99f5f5de585ca2b60", 2, ""),
     ],
     bin: &["bin"],
+    paths: true,
     env: &[],
     scripts: &[],
     // Unpacking a package and linking a program are what a job cannot always do.
@@ -155,6 +162,7 @@ static JAVA: Tool = Tool {
         part("https://services.gradle.org/distributions/gradle-9.9.4-bin.zip", "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b", 1, "gradle"),
     ],
     bin: &["jdk/bin", "maven/bin", "gradle/bin"],
+    paths: true,
     // Gradle watches folders in a way a job may not; without it, it reads them again. Maven
     // looks for its project in the folders above, which a job may not open.
     env: &[("JAVA_HOME", "{}/jdk"), ("GRADLE_OPTS", "-Dorg.gradle.vfs.watch=false"), ("MAVEN_BASEDIR", ".")],
@@ -171,6 +179,7 @@ static DOTNET: Tool = Tool {
     needs: None,
     parts: &[part("https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip", "d88229e853e254122027af63a802d62bbc70e3e83779b1a7adfebb00def9c794", 0, "")],
     bin: &[""],
+    paths: false,
     // Projects written for an older .NET run on this one.
     env: &[("DOTNET_ROOT", "{}"), ("DOTNET_ROLL_FORWARD", "Major"), ("DOTNET_NOLOGO", "1")],
     scripts: &[],
@@ -211,7 +220,7 @@ mod imp {
     use sha2::{Digest, Sha256};
     use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
-    use super::{Part, Tool, NODE, PATH_DLL, PATH_DLL_BYTES};
+    use super::{Part, Tool, PATH_DLL, PATH_DLL_BYTES};
     use crate::sandbox_windows::{open_for_jobs, spawn, wait, Confinement};
 
     /// What a job gets for its tools: folders to put first on its PATH, and variables.
@@ -398,8 +407,7 @@ mod imp {
         for (name, text) in tool.scripts {
             std::fs::write(into.join(name), text)?;
         }
-        // Node's programs are made ready by `job_node.rs`.
-        if !std::ptr::eq(tool, &NODE) {
+        if tool.paths {
             redirect(into)?;
             for bin in tool.bin {
                 std::fs::write(into.join(bin).join(PATH_DLL), PATH_DLL_BYTES)?;

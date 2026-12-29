@@ -38,10 +38,10 @@ use std::sync::Arc;
 
 use windows_sys::core::BOOL;
 use windows_sys::Win32::Foundation::{
-    DuplicateHandle, LocalFree, SetHandleInformation, DUPLICATE_CLOSE_SOURCE, DUPLICATE_SAME_ACCESS, HANDLE, HANDLE_FLAG_INHERIT,
+    DuplicateHandle, LocalFree, RtlNtStatusToDosError, SetHandleInformation, DUPLICATE_CLOSE_SOURCE, DUPLICATE_SAME_ACCESS, HANDLE, HANDLE_FLAG_INHERIT,
 };
 use windows_sys::Win32::Security::Authorization::{
-    GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
     NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_WELL_KNOWN_GROUP, TRUSTEE_W,
 };
 use windows_sys::Win32::Security::Isolation::{CreateAppContainerProfile, DeleteAppContainerProfile};
@@ -51,7 +51,7 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows_sys::Win32::Security::{
     CreateWellKnownSid, DeriveCapabilitySidsFromName, DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf,
-    SecurityImpersonation, TokenImpersonation, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
+    GetTokenInformation, SecurityImpersonation, TokenImpersonation, TokenStatistics, TOKEN_STATISTICS, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
     InitializeSecurityDescriptor, SetFileSecurityW, SetSecurityDescriptorControl, SetSecurityDescriptorDacl,
     WinBuiltinAnyPackageSid, WinCapabilityInternetClientSid, WinCapabilityPrivateNetworkClientServerSid,
     ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_CAPABILITIES,
@@ -59,7 +59,7 @@ use windows_sys::Win32::Security::{
     WELL_KNOWN_SID_TYPE,
 };
 use windows_sys::Win32::Storage::FileSystem::{
-    DefineDosDeviceW, GetFinalPathNameByHandleW, QueryDosDeviceW, DDD_NO_BROADCAST_SYSTEM, DDD_RAW_TARGET_PATH, VOLUME_NAME_NT,
+    GetFinalPathNameByHandleW, QueryDosDeviceW, VOLUME_NAME_NT,
     FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES,
 };
 use windows_sys::Win32::System::JobObjects::{
@@ -174,6 +174,8 @@ struct Shared {
 struct Devices {
     parent: OwnedHandle,
     nul: File,
+    /// The names, which last as long as these are open.
+    _links: Vec<OwnedHandle>,
 }
 
 impl Devices {
@@ -185,13 +187,26 @@ impl Devices {
         // SAFETY: plain data, with its size set below.
         let (mut startup, mut info): (STARTUPINFOW, PROCESS_INFORMATION) = unsafe { (zeroed(), zeroed()) };
         startup.cb = size_of::<STARTUPINFOW>() as u32;
-        // SAFETY: NUL-terminated strings, a mutable command line, and output space.
-        check(unsafe {
-            CreateProcessWithLogonW(
-                user.as_ptr(), domain.as_ptr(), password.as_ptr(), LOGON_NETCREDENTIALS_ONLY, program.as_ptr(), line.as_mut_ptr(),
-                CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &startup, &mut info,
-            )
-        })?;
+        let mut start = || {
+            // SAFETY: NUL-terminated strings, a mutable command line, and output space.
+            check(unsafe {
+                CreateProcessWithLogonW(
+                    user.as_ptr(), domain.as_ptr(), password.as_ptr(), LOGON_NETCREDENTIALS_ONLY, program.as_ptr(), line.as_mut_ptr(),
+                    CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &startup, &mut info,
+                )
+            })
+        };
+        // Windows starts its service for this on first use, and turns away whoever asks
+        // while it does.
+        for _ in 0..20 {
+            if start().is_ok() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        if info.hProcess.is_null() {
+            start()?;
+        }
         // SAFETY: fresh handles that we now own.
         let (parent, _thread) = unsafe { (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) };
         let made = Self::define(job, &parent, workspace);
@@ -199,10 +214,11 @@ impl Devices {
             // SAFETY: a valid process handle.
             unsafe { TerminateProcess(parent.as_raw_handle(), 1) };
         }
-        Ok(Devices { nul: made?, parent })
+        let (nul, links) = made?;
+        Ok(Devices { nul, parent, _links: links })
     }
 
-    fn define(job: &OwnedHandle, parent: &OwnedHandle, workspace: &Path) -> io::Result<File> {
+    fn define(job: &OwnedHandle, parent: &OwnedHandle, workspace: &Path) -> io::Result<(File, Vec<OwnedHandle>)> {
         // It dies with the job, even if the agent crashes.
         // SAFETY: valid handles.
         check(unsafe { AssignProcessToJobObject(job.as_raw_handle(), parent.as_raw_handle()) })?;
@@ -210,40 +226,10 @@ impl Devices {
         let mut target = vec![0u16; 32768];
         // SAFETY: a buffer of the size passed.
         check(unsafe { GetFinalPathNameByHandleW(nul.as_raw_handle(), target.as_mut_ptr(), target.len() as u32, VOLUME_NAME_NT) } as BOOL)?;
-        let (mut token, mut own) = (null_mut(), null_mut());
-        // SAFETY: valid handles, and output space for new ones, owned right after.
-        let own = unsafe {
-            check(OpenProcessToken(parent.as_raw_handle(), TOKEN_DUPLICATE | TOKEN_IMPERSONATE | TOKEN_QUERY, &mut token))?;
-            let token = OwnedHandle::from_raw_handle(token);
-            check(DuplicateTokenEx(token.as_raw_handle(), TOKEN_IMPERSONATE | TOKEN_QUERY, null(), SecurityImpersonation, TokenImpersonation, &mut own))?;
-            OwnedHandle::from_raw_handle(own)
-        };
-        let flags = DDD_RAW_TARGET_PATH | DDD_NO_BROADCAST_SYSTEM;
-        let [nul_name, pipe, local] = ["NUL", "PIPE", "\\Device\\NamedPipe\\LOCAL"].map(|s| wide(OsStr::new(s)));
-        // Names are defined in the session of whoever asks, so this thread becomes the
-        // stand-in for these two calls. In the agent's own session they would change what
-        // the owner's programs see, so nothing is defined unless that worked.
-        // SAFETY: a valid token and NUL-terminated strings; the thread always goes back.
-        let defined = unsafe {
-            check(ImpersonateLoggedOnUser(own.as_raw_handle()))?;
-            let defined = check(DefineDosDeviceW(flags, nul_name.as_ptr(), target.as_ptr())).and_then(|()| check(DefineDosDeviceW(flags, pipe.as_ptr(), local.as_ptr())));
-            if RevertToSelf() == 0 {
-                // A thread stuck as someone else must not go on.
-                std::process::abort();
-            }
-            defined
-        };
-        defined?;
-        // Never expected: were the name defined for the owner instead, take it back.
-        if device("NUL").is_some_and(|d| !d.eq_ignore_ascii_case("\\Device\\Null")) {
-            use windows_sys::Win32::Storage::FileSystem::{DDD_EXACT_MATCH_ON_REMOVE, DDD_REMOVE_DEFINITION};
-            for (name, to) in [(&nul_name, &target), (&pipe, &local)] {
-                // SAFETY: NUL-terminated strings.
-                unsafe { DefineDosDeviceW(flags | DDD_REMOVE_DEFINITION | DDD_EXACT_MATCH_ON_REMOVE, name.as_ptr(), to.as_ptr()) };
-            }
-            return Err(io::Error::other("Windows defined the job's devices for this whole session"));
-        }
-        Ok(nul)
+        let end = target.iter().position(|c| *c == 0).unwrap_or(target.len());
+        let names = session_names(parent)?;
+        let links = vec![link(&names, "NUL", &target[..end])?, link(&names, "PIPE", &"\\Device\\NamedPipe\\LOCAL".encode_utf16().collect::<Vec<_>>())?];
+        Ok((nul, links))
     }
 
     /// Reads of `NUL` find nothing, so what was written to it goes away again and again.
@@ -266,6 +252,107 @@ impl Drop for Devices {
         // SAFETY: a valid process handle.
         unsafe { TerminateProcess(self.parent.as_raw_handle(), 0) };
     }
+}
+
+#[repr(C)]
+struct NtName {
+    length: u16,
+    capacity: u16,
+    text: *const u16,
+}
+
+impl NtName {
+    fn new(text: &[u16]) -> Self {
+        let length = (text.len() * 2) as u16;
+        NtName { length, capacity: length, text: text.as_ptr() }
+    }
+}
+
+#[repr(C)]
+struct NtObject {
+    size: u32,
+    root: HANDLE,
+    name: *const NtName,
+    attributes: u32,
+    security: *const core::ffi::c_void,
+    quality: *const core::ffi::c_void,
+}
+
+const OBJ_CASE_INSENSITIVE: u32 = 0x40;
+const DIRECTORY_QUERY: u32 = 1;
+const DIRECTORY_TRAVERSE: u32 = 2;
+const DIRECTORY_CREATE_OBJECT: u32 = 4;
+const SYMBOLIC_LINK_QUERY: u32 = 1;
+
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn NtOpenDirectoryObject(handle: *mut HANDLE, access: u32, object: *const NtObject) -> i32;
+    fn NtCreateSymbolicLinkObject(handle: *mut HANDLE, access: u32, object: *const NtObject, target: *const NtName) -> i32;
+}
+
+fn check_nt(status: i32) -> io::Result<()> {
+    // SAFETY: a plain conversion.
+    if status < 0 { Err(io::Error::from_raw_os_error(unsafe { RtlNtStatusToDosError(status) } as i32)) } else { Ok(()) }
+}
+
+fn open_directory(name: &str, access: u32) -> io::Result<OwnedHandle> {
+    let text: Vec<u16> = name.encode_utf16().collect();
+    let name = NtName::new(&text);
+    let object = NtObject { size: size_of::<NtObject>() as u32, root: null_mut(), name: &name, attributes: OBJ_CASE_INSENSITIVE, security: null(), quality: null() };
+    let mut handle = null_mut();
+    // SAFETY: output space, and an object description whose pointers outlive the call.
+    check_nt(unsafe { NtOpenDirectoryObject(&mut handle, access, &object) })?;
+    // SAFETY: a fresh handle that we now own.
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
+}
+
+/// The directory of device names of the logon session `process` is in, found by that
+/// session's number. Never through `DefineDosDevice`: asked by an administrator, it changes
+/// `NUL` for the whole computer.
+fn session_names(process: &OwnedHandle) -> io::Result<OwnedHandle> {
+    let (mut token, mut own) = (null_mut(), null_mut());
+    // SAFETY: valid handles, and output space for new ones, owned right after.
+    let (token, own) = unsafe {
+        check(OpenProcessToken(process.as_raw_handle(), TOKEN_DUPLICATE | TOKEN_IMPERSONATE | TOKEN_QUERY, &mut token))?;
+        let token = OwnedHandle::from_raw_handle(token);
+        check(DuplicateTokenEx(token.as_raw_handle(), TOKEN_IMPERSONATE | TOKEN_QUERY, null(), SecurityImpersonation, TokenImpersonation, &mut own))?;
+        (token, OwnedHandle::from_raw_handle(own))
+    };
+    // SAFETY: plain data of the size passed.
+    let mut about: TOKEN_STATISTICS = unsafe { zeroed() };
+    let mut size = 0;
+    check(unsafe { GetTokenInformation(token.as_raw_handle(), TokenStatistics, &mut about as *mut _ as _, size_of::<TOKEN_STATISTICS>() as u32, &mut size) })?;
+    let session = about.AuthenticationId;
+    let name = format!("\\Sessions\\0\\DosDevices\\{:08x}-{:08x}", session.HighPart, session.LowPart);
+    // Windows makes the directory when the session first looks a device up.
+    // SAFETY: a valid token; the thread always goes back to itself.
+    unsafe {
+        check(ImpersonateLoggedOnUser(own.as_raw_handle()))?;
+        let _ = open_directory("\\??", DIRECTORY_QUERY);
+        if RevertToSelf() == 0 {
+            // A thread stuck as someone else must not go on.
+            std::process::abort();
+        }
+    }
+    open_directory(&name, DIRECTORY_CREATE_OBJECT | DIRECTORY_TRAVERSE)
+}
+
+/// Makes `name` in `directory` stand for `target`, for every program that may look there.
+fn link(directory: &OwnedHandle, name: &str, target: &[u16]) -> io::Result<OwnedHandle> {
+    let sddl = wide(OsStr::new("D:(A;;GA;;;OW)(A;;GR;;;WD)(A;;GR;;;AC)"));
+    let mut security = null_mut();
+    // SAFETY: a NUL-terminated string and output space; freed below.
+    check(unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), SECURITY_DESCRIPTOR_REVISION, &mut security, null_mut()) })?;
+    let text: Vec<u16> = name.encode_utf16().collect();
+    let (name, target) = (NtName::new(&text), NtName::new(target));
+    let object = NtObject { size: size_of::<NtObject>() as u32, root: directory.as_raw_handle(), name: &name, attributes: OBJ_CASE_INSENSITIVE, security, quality: null() };
+    let mut handle = null_mut();
+    // SAFETY: output space, and an object description whose pointers outlive the call.
+    let made = check_nt(unsafe { NtCreateSymbolicLinkObject(&mut handle, SYMBOLIC_LINK_QUERY, &object, &target) });
+    unsafe { LocalFree(security as _) };
+    made?;
+    // SAFETY: a fresh handle that we now own.
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle) })
 }
 
 /// What a device name stands for in the agent's own session.
