@@ -116,7 +116,7 @@ jobs:
       # do more: this account may not, and no setup has run for it.
       - name: Test as someone who is not an administrator
         if: matrix.language == 'as an ordinary user'
-        timeout-minutes: 25
+        timeout-minutes: 30
         shell: pwsh
         run: |
           $built = cargo test -p bc-agent --lib --no-run --message-format=json | ConvertFrom-Json | Where-Object executable
@@ -139,7 +139,7 @@ jobs:
           C:\ordinary\t.exe windows_jobs --nocapture
           if errorlevel 1 set failed=1
           set SIDLE_TEST_BARE=1
-          for %%t in (next go cmake node python java) do (
+          for %%t in (next go cmake python java dotnet rust) do (
             C:\ordinary\t.exe bare_%%t --ignored --nocapture
             if errorlevel 1 set failed=1
           )
