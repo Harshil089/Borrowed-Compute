@@ -205,7 +205,7 @@ impl Devices {
             std::thread::sleep(std::time::Duration::from_millis(100));
         }
         if info.hProcess.is_null() {
-            start()?;
+            return Err(io::Error::other("Windows would not start a session for it"));
         }
         // SAFETY: fresh handles that we now own.
         let (parent, _thread) = unsafe { (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) };
