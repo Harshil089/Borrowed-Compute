@@ -4,6 +4,7 @@
 pub mod cloud_sync;
 pub mod events;
 pub mod guests;
+mod job_node;
 pub mod paired;
 pub mod runner;
 pub mod sandbox;

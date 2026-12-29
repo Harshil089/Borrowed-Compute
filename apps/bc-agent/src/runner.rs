@@ -217,6 +217,7 @@ fn isolated_env(cache: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
 /// (`/usr/bin:/bin:/usr/sbin:/sbin`), which hides tools installed by Homebrew, rustup,
 /// nvm and the like. Jobs get the PATH of the user's login shell instead, the one their
 /// terminal uses, asked once and then reused.
+#[cfg(unix)]
 pub async fn job_path() -> Option<std::ffi::OsString> {
     static PATH: tokio::sync::OnceCell<Option<std::ffi::OsString>> = tokio::sync::OnceCell::const_new();
     PATH.get_or_init(login_shell_path).await.clone()
@@ -252,9 +253,11 @@ async fn login_shell_path() -> Option<std::ffi::OsString> {
     std::env::join_paths(dirs).ok()
 }
 
-#[cfg(not(unix))]
-async fn login_shell_path() -> Option<std::ffi::OsString> {
-    None
+/// On Windows an app keeps the PATH it was started with, so a tool installed since would
+/// stay unknown until the app restarts. This is the one a new terminal would get.
+#[cfg(windows)]
+pub async fn job_path() -> Option<std::ffi::OsString> {
+    crate::sandbox_windows::current_path()
 }
 
 async fn execute(
@@ -276,6 +279,10 @@ async fn execute(
     let (program, args) = req.argv.split_first().context("empty argv")?;
 
     let path = job_path().await;
+    // The Microsoft Store's stand-ins (`python.exe` that opens the Store) cannot start in
+    // a job and hide the real program behind them.
+    #[cfg(windows)]
+    let path = path.and_then(|p| std::env::join_paths(std::env::split_paths(&p).filter(|d| !d.ends_with("Microsoft\\WindowsApps"))).ok());
     // Resolve the program on the job's PATH; Command looks it up on the agent's own.
     let lookup = path.clone().or_else(|| std::env::var_os("PATH"));
     let program_path = find_program(program, lookup.as_deref(), &workdir);
@@ -828,16 +835,6 @@ mod tests {
         if !find_program("npm", std::env::var_os("PATH").as_deref(), Path::new(".")).is_absolute() {
             return eprintln!("npm is not installed; skipping");
         }
-        // A sandboxed job reads only what grants "ALL APPLICATION PACKAGES" access, as a
-        // normal Program Files install does. Where npm's files do not, that is this
-        // machine's setup, not batch handling.
-        let npm = find_program("npm", std::env::var_os("PATH").as_deref(), Path::new("."));
-        let cli = npm.with_file_name("node_modules").join("npm").join("bin").join("npm-cli.js");
-        let read = format!("require('fs').readFileSync({:?})", cli.display().to_string());
-        let node = run_within(request(&["node", "-e", &read], None), archive(&[])).await;
-        if exited(&node).0 != Some(0) {
-            return eprintln!("npm's files are not open to AppContainers on this machine; skipping: {}", output(&node, OutputStream::Stderr));
-        }
         let msgs = run_within(request(&["npm", "--version"], None), archive(&[])).await;
         assert_eq!(exited(&msgs).0, Some(0), "{}", output(&msgs, OutputStream::Stderr));
     }
@@ -946,6 +943,67 @@ mod tests {
         let (application, line) = crate::sandbox_windows::command_line_for_tests(&shim, &["install".into()], Path::new("C:\\work"));
         assert_eq!(application, dir.path().join("node.exe").display().to_string());
         assert!(line.ends_with("yarn.js install"), "{line}");
+    }
+
+    /// Node is on this machine, or the test has nothing to say. Anything else is a failure:
+    /// these tests used to skip themselves on the very problem they were for.
+    #[cfg(windows)]
+    async fn has_node() -> bool {
+        let found = find_program("node", job_path().await.as_deref(), Path::new(".")).is_absolute();
+        if !found {
+            eprintln!("Node is not installed; skipping");
+        }
+        found
+    }
+
+    #[cfg(windows)]
+    async fn run_for(secs: u64, argv: &[&str], files: &[(&str, &str)]) -> (Option<i32>, String) {
+        let ran = tokio::time::timeout(Duration::from_secs(secs + 60), run(request(argv, Some(secs)), archive(files))).await;
+        let (msgs, _, _) = ran.expect("the job ended");
+        (exited(&msgs).0, output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr))
+    }
+
+    /// Node starts programs and reads what they print, wherever it is installed. Without
+    /// `job_node` it waits for ever.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_node_starts_programs() {
+        if !has_node().await {
+            return;
+        }
+        let script = "const c=require('child_process');console.log('child says '+c.execFileSync(process.execPath,['-p','6*7']));\
+                      c.fork(process.argv[1]||__filename,['x'],{execArgv:['-e','process.send(1)']}).on('message',()=>console.log('and answers'))";
+        for argv in [&["node", "-e", script][..], &["cmd", "/d", "/c", "node main.js && npm --version"]] {
+            let (code, said) = run_for(60, argv, &[("main.js", "const c=require('child_process');console.log('child says '+c.execSync('node -p 6*7'));console.log('quiet child',c.spawnSync('node',['-v'],{stdio:'ignore'}).status);c.spawn('node',['-e','process.exit(7)'],{stdio:['ignore','ignore','inherit']}).on('exit',n=>console.log('and later',n));const fs=require('fs');fs.writeFileSync(fs.mkdtempSync(require('os').tmpdir()+'/t')+'/a','x');console.log('real',fs.realpathSync.native('main.js'))")]).await;
+            assert!(code == Some(0) && said.contains("child says 42"), "{argv:?}: {code:?} {said}");
+            assert!(!said.contains("quiet child") || said.contains("quiet child 0") && said.contains("and later 7"), "{said}");
+        }
+    }
+
+    /// What people lend a PC for: a real project's packages install and its tools build it.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_installs_and_builds_a_node_project() {
+        if !has_node().await {
+            return;
+        }
+        let package = r#"{"private":true,"type":"module","scripts":{"build":"vite build && node -e \"console.log('all done')\""},"devDependencies":{"vite":"6.4.1"}}"#;
+        let files = [("package.json", package), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        let (code, said) = run_for(240, &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build"], &files).await;
+        assert!(code == Some(0) && said.contains("built in") && said.contains("all done"), "{code:?} {said}");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_builds_and_serves_a_next_app() {
+        let package = r#"{"private":true,"scripts":{"build":"next build","start":"next start -p 38123"},"dependencies":{"next":"16.3.8","react":"19.2.0","react-dom":"19.2.0"}}"#;
+        let files = [
+            ("package.json", package), ("app/layout.js", "export default ({children}) => <html><body>{children}</body></html>"), ("app/page.js", "export default () => <p>hi</p>"),
+            ("ask.js", "const c=require('child_process').spawn('npm run start',{shell:true});c.stdout.on('data',d=>{process.stdout.write(d);if(/Ready/.test(d))fetch('http://localhost:38123').then(r=>r.text()).then(t=>{console.log('page says',/<p>hi/.test(t));process.exit(0)})});c.stderr.pipe(process.stderr);setTimeout(()=>process.exit(3),60000)"),
+        ];
+        let (code, said) = run_for(400, &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build && node ask.js"], &files).await;
+        println!("{said}");
+        assert!(code == Some(0) && said.contains("page says true"), "{code:?}");
     }
 
     #[cfg(windows)]

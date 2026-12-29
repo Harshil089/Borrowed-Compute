@@ -65,6 +65,9 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
+use windows_sys::Win32::System::Registry::{
+    RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+};
 use windows_sys::Win32::System::Threading::{
     CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
     ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
@@ -99,7 +102,7 @@ const TOOLCHAIN_CAPABILITY: &str = "borrowedComputeToolchains";
 /// Toolchain folders inside the user's profile, relative to `%USERPROFILE%`.
 const PROFILE_TOOLCHAINS: &[&str] = &[".rustup", ".cargo\\bin", ".bun", ".deno", "go\\bin", "scoop"];
 /// Relative to `%LOCALAPPDATA%`: per-user installs of Python, Node and the like.
-const LOCAL_TOOLCHAINS: &[&str] = &["Programs", "Volta", "fnm", "uv\\python"];
+const LOCAL_TOOLCHAINS: &[&str] = &["Programs", "Volta", "fnm", "nvm", "uv\\python"];
 /// Relative to `%APPDATA%`: nvm-windows and npm's global commands.
 const ROAMING_TOOLCHAINS: &[&str] = &["nvm", "npm"];
 
@@ -401,12 +404,35 @@ pub fn spawn(
             Some(container)
         }
     };
+    // Windows points a contained program's TEMP and TMP at this folder, under the
+    // LOCALAPPDATA it is given, and makes it only in the owner's own.
+    if let (Some(container), Some((_, local))) = (&container, env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("LOCALAPPDATA"))) {
+        let name = String::from_utf16_lossy(&container.name);
+        std::fs::create_dir_all(Path::new(local).join("Packages").join(name.trim_end_matches('\0')).join("AC").join("Temp"))?;
+    }
     let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false) });
 
-    let path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
+    let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;
+    let mut preload = None;
+    let mut env = env.to_vec();
+    let mut program = program.to_path_buf();
     if let Some(toolchains) = toolchain_capability() {
-        grant_toolchains(toolchains, workspace.parent().unwrap_or(workspace));
+        let work_root = workspace.parent().unwrap_or(workspace);
+        grant_toolchains(toolchains, work_root);
+        let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+        let node = path.as_deref().filter(|_| confinement != Confinement::Off).and_then(|p| crate::job_node::folder(work_root, p, share));
+        if let (Some(node), Some(old)) = (node, &path) {
+            let first = std::iter::once(node.clone()).chain(std::env::split_paths(old));
+            if let Ok(new) = std::env::join_paths(first) {
+                if program.file_name().is_some_and(|n| n.eq_ignore_ascii_case("node.exe")) {
+                    program = node.join("node.exe");
+                }
+                env.push(("PATH".into(), new.clone()));
+                path = Some(new);
+            }
+        }
+        preload = crate::job_node::preload(work_root, share).inspect_err(|e| eprintln!("could not write the script for Node jobs: {e}")).ok();
         paths_resolve = open_folder_attributes(toolchains, &resolved_folders(workspace, path.as_deref())).is_empty();
     }
 
@@ -415,10 +441,9 @@ pub fn spawn(
     let (stderr_read, stderr_write) = pipe()?;
     let stdin = File::open("NUL")?;
 
-    let (application, command_line) = command_line(program, args, cwd, path.as_deref());
-    let mut env = env.to_vec();
+    let (application, command_line) = command_line(&program, args, cwd, path.as_deref());
     if confinement != Confinement::Off {
-        env.push(("NODE_OPTIONS".into(), node_options(&env, paths_resolve)));
+        env.push(("NODE_OPTIONS".into(), node_options(&env, paths_resolve, preload.as_deref())));
         // Windows does not let an AppContainer create junctions, which pnpm links every
         // package with; its hoisted layout copies packages into place like npm instead.
         env.push(("npm_config_node_linker".into(), "hoisted".into()));
@@ -608,8 +633,79 @@ fn toolchain_capability() -> Option<PSID> {
     sid.map(|s| s as PSID)
 }
 
-/// The toolchain folders that exist on this PC: the fixed list, and every PATH folder
-/// inside the user's profile.
+/// A string from the registry, with its `%NAME%` parts filled in from the environment
+/// stored beside it, else from this process's own.
+fn environment_value(root: HKEY, name: &str, expand: bool) -> Option<String> {
+    let key = if root == HKEY_LOCAL_MACHINE { "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" } else { "Environment" };
+    let (key, value) = (wide(OsStr::new(key)), wide(OsStr::new(name)));
+    let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND;
+    let mut bytes = 0u32;
+    // SAFETY: NUL-terminated names; the first call only asks for the size.
+    if unsafe { RegGetValueW(root, key.as_ptr(), value.as_ptr(), flags, null_mut(), null_mut(), &mut bytes) } != 0 {
+        return None;
+    }
+    let mut buffer = vec![0u16; bytes as usize / 2 + 1];
+    bytes = size_of_val(buffer.as_slice()) as u32;
+    // SAFETY: a buffer of `bytes` bytes.
+    if unsafe { RegGetValueW(root, key.as_ptr(), value.as_ptr(), flags, null_mut(), buffer.as_mut_ptr() as _, &mut bytes) } != 0 {
+        return None;
+    }
+    let text = String::from_utf16_lossy(&buffer[..buffer.iter().position(|c| *c == 0).unwrap_or(buffer.len())]);
+    if !expand {
+        return Some(text);
+    }
+    let known = |n: &str| {
+        environment_value(HKEY_CURRENT_USER, n, false).or_else(|| environment_value(HKEY_LOCAL_MACHINE, n, false)).filter(|v| !v.contains('%')).or_else(|| std::env::var(n).ok())
+    };
+    // Odd pieces between percent signs are names; an unknown one stays as it was.
+    Some(text.split('%').enumerate().map(|(i, part)| if i % 2 == 1 { known(part).unwrap_or_else(|| format!("%{part}%")) } else { part.to_string() }).collect())
+}
+
+/// The PATH a program started now would get: this PC's and this user's, then anything else
+/// this process has.
+pub fn current_path() -> Option<OsString> {
+    let stored = [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].map(|root| environment_value(root, "Path", true).unwrap_or_default());
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for dir in stored.iter().flat_map(std::env::split_paths).chain(std::env::split_paths(&own)) {
+        if dir.is_absolute() && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    std::env::join_paths(dirs).ok()
+}
+
+/// The PATH folders that hold installed programs, with the folders their links lead to:
+/// nvm-windows, for one, puts a link outside the profile on PATH. Not Windows' own, which
+/// every job can read, nor a folder that holds the user's profile.
+fn program_dirs() -> Vec<PathBuf> {
+    let Some(path) = current_path() else { return Vec::new() };
+    let profile = std::env::var_os("USERPROFILE").map(PathBuf::from);
+    let windows = std::env::var_os("SystemRoot").map(PathBuf::from);
+    let mut all = Vec::new();
+    for dir in std::env::split_paths(&path) {
+        // canonicalize gives \\?\C:\…, which nothing else here compares equal to.
+        let real = std::fs::canonicalize(&dir).ok().and_then(|d| Some(PathBuf::from(d.to_str()?.strip_prefix(r"\\?\")?))).filter(|d| d.is_absolute());
+        all.extend(real.filter(|r| *r != dir));
+        all.push(dir);
+    }
+    all.retain(|d| {
+        // Not a drive itself.
+        d.parent().is_some()
+            && !windows.as_ref().is_some_and(|w| d.starts_with(w))
+            && !profile.as_ref().is_some_and(|p| p.starts_with(d))
+    });
+    all
+}
+
+/// Whether jobs can already list, read and run what is in `dir`.
+fn open_to_jobs(dir: &Path, capability: PSID) -> bool {
+    let needed = FILE_GENERIC_READ | FILE_GENERIC_EXECUTE;
+    rights(dir, capability) & needed == needed
+}
+
+/// The toolchain folders that exist on this PC: the fixed list, and every PATH folder that
+/// holds programs, unless jobs can read it already, as they can most of Program Files.
 fn toolchain_dirs() -> Vec<PathBuf> {
     let under = |var: &str, dirs: &[&str]| -> Vec<PathBuf> {
         std::env::var_os(var).map_or_else(Vec::new, |base| dirs.iter().map(|d| Path::new(&base).join(d)).collect())
@@ -617,9 +713,8 @@ fn toolchain_dirs() -> Vec<PathBuf> {
     let mut all = under("USERPROFILE", PROFILE_TOOLCHAINS);
     all.extend(under("LOCALAPPDATA", LOCAL_TOOLCHAINS));
     all.extend(under("APPDATA", ROAMING_TOOLCHAINS));
-    if let (Some(profile), Some(path)) = (std::env::var_os("USERPROFILE"), std::env::var_os("PATH")) {
-        all.extend(std::env::split_paths(&path).filter(|d| d.starts_with(&profile)));
-    }
+    let capability = toolchain_capability();
+    all.extend(program_dirs().into_iter().filter(|d| !capability.is_some_and(|c| open_to_jobs(d, c))));
     all.retain(|d| d.is_dir());
     all.sort();
     all.dedup();
@@ -846,7 +941,14 @@ fn rights(path: &Path, capability: PSID) -> u32 {
 /// to jobs, or the app's firewall rule.
 pub fn setup_needed() -> bool {
     let Some(capability) = toolchain_capability() else { return false };
-    !open_folder_attributes(capability, &setup_folders()).is_empty() || !firewall_rule_exists()
+    !open_folder_attributes(capability, &setup_folders()).is_empty() || !closed_programs(capability).is_empty() || !firewall_rule_exists()
+}
+
+/// PATH folders jobs cannot read and this process may not open to them: Node in a Program
+/// Files whose defaults were changed, or a folder an administrator made.
+fn closed_programs(capability: PSID) -> Vec<PathBuf> {
+    let access = FILE_GENERIC_READ | FILE_GENERIC_EXECUTE;
+    program_dirs().into_iter().filter(|d| d.is_dir() && !open_to_jobs(d, capability) && grant(d, capability, access).is_err()).collect()
 }
 
 /// The one-time setup that needs an administrator, run elevated from the installer or when
@@ -857,7 +959,8 @@ pub fn setup_needed() -> bool {
 pub fn setup() -> io::Result<()> {
     let mut failed = Vec::new();
     if let Some(capability) = toolchain_capability() {
-        failed = open_folder_attributes(capability, &setup_folders());
+        failed = closed_programs(capability);
+        failed.extend(open_folder_attributes(capability, &setup_folders()));
     }
     let program = std::env::current_exe()?;
     let netsh = |args: &[&str]| {
@@ -988,8 +1091,8 @@ impl Drop for AttributeList {
 /// through cmd.exe. Its metacharacters in arguments are not escaped: the job runs code of
 /// its sender's choosing anyway, confined the same either way.
 ///
-/// Inside the AppContainer cmd.exe runs a batch file only by a path relative to the job's
-/// folder: given a full path it says "Access is denied", and it finds nothing on PATH. So a
+/// Inside the AppContainer cmd.exe runs a batch file by a path relative to the job's folder,
+/// or by name from a folder on PATH that jobs may read; a full path is refused. So a
 /// batch file in the job's folder is named relative to it; batch files that only start a
 /// Node script (`npm.cmd`, `yarn.cmd`, `pnpm.cmd`) run that script with Node directly
 /// ([`node_shim`]); any other batch file outside the job's folder is named by its name
@@ -1044,7 +1147,8 @@ fn command_line(program: &Path, args: &[String], cwd: &Path, path: Option<&OsStr
 /// read until [`setup`] has run ("EPERM: operation not permitted, lstat 'C:\'"), so no
 /// script would load. Keeping paths as given skips that walk; the cost is that a
 /// symlinked package (pnpm's layout) loads by its link path and misses its dependencies.
-fn node_options(env: &[(OsString, OsString)], paths_resolve: bool) -> OsString {
+/// `preload` is loaded before the program ([`crate::job_node`]).
+fn node_options(env: &[(OsString, OsString)], paths_resolve: bool, preload: Option<&Path>) -> OsString {
     let own = env
         .iter()
         .rev()
@@ -1052,22 +1156,42 @@ fn node_options(env: &[(OsString, OsString)], paths_resolve: bool) -> OsString {
         .map(|(_, v)| v.clone())
         .or_else(|| std::env::var_os("NODE_OPTIONS"))
         .unwrap_or_default();
-    if paths_resolve {
-        return own;
+    let mut options = Vec::new();
+    if !paths_resolve {
+        options.push(OsString::from("--preserve-symlinks --preserve-symlinks-main"));
     }
-    let mut options = OsString::from("--preserve-symlinks --preserve-symlinks-main");
+    if let Some(file) = preload {
+        // Node reads a backslash inside the quotes as an escape.
+        options.push(format!("--require \"{}\"", file.display().to_string().replace('\\', "/")).into());
+    }
     if !own.is_empty() {
-        options.push(" ");
         options.push(own);
     }
-    options
+    options.join(OsStr::new(" "))
 }
 
 /// For a batch file that only starts a Node script: `node.exe` and the script. That is
 /// Node's own `npm.cmd` and `npx.cmd`, and every shim npm writes for a global package
 /// (`yarn.cmd`, `pnpm.cmd` in `%APPDATA%\npm`) or Corepack's in Node's folder. Node is
-/// the one beside the batch file, else the first on `path`.
+/// the first on `path`, which is the one made for jobs ([`crate::job_node`]), else the one
+/// beside the batch file.
 fn node_shim(program: &Path, path: Option<&OsStr>) -> Option<(PathBuf, PathBuf)> {
+    let dir = program.parent()?;
+    let script = node_script(program)?;
+    let node = path.into_iter().flat_map(std::env::split_paths).chain([dir.to_path_buf()]).map(|d| d.join("node.exe")).find(|n| n.is_file())?;
+    Some((node, script))
+}
+
+/// The batch files in Node's own folder that only start a script with it, and the scripts.
+pub(crate) fn node_commands(dir: &Path) -> Vec<(OsString, PathBuf)> {
+    let files = std::fs::read_dir(dir).into_iter().flatten().filter_map(|e| Some(e.ok()?.path()));
+    files.filter(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("cmd")))
+        .filter_map(|f| Some((f.file_name()?.to_os_string(), node_script(&f)?)))
+        .collect()
+}
+
+/// The script a batch file only starts with Node, if that is all it does.
+fn node_script(program: &Path) -> Option<PathBuf> {
     let dir = program.parent()?;
     let name = program.file_stem()?.to_str()?.to_ascii_lowercase();
     let script = if name == "npm" || name == "npx" {
@@ -1076,10 +1200,7 @@ fn node_shim(program: &Path, path: Option<&OsStr>) -> Option<(PathBuf, PathBuf)>
         let text = std::fs::read(program).ok().filter(|t| t.len() < 64 << 10)?;
         dir.join(shim_script(&String::from_utf8_lossy(&text))?)
     };
-    let node = Some(dir.join("node.exe"))
-        .filter(|n| n.is_file())
-        .or_else(|| std::env::split_paths(path?).map(|d| d.join("node.exe")).find(|n| n.is_file()))?;
-    script.is_file().then_some((node, script))
+    script.is_file().then_some(script)
 }
 
 /// The script a cmd-shim batch file runs, relative to its folder. Its last line ends in
@@ -1202,8 +1323,10 @@ mod tests {
     #[test]
     fn node_keeps_the_job_s_own_options() {
         let own = [("node_options".into(), "--max-old-space-size=4096".into())];
-        assert_eq!(node_options(&own, false), "--preserve-symlinks --preserve-symlinks-main --max-old-space-size=4096");
-        assert_eq!(node_options(&own, true), "--max-old-space-size=4096");
+        assert_eq!(node_options(&own, false, None), "--preserve-symlinks --preserve-symlinks-main --max-old-space-size=4096");
+        assert_eq!(node_options(&own, true, None), "--max-old-space-size=4096");
+        let script = Path::new(r"C:\A b\job.cjs");
+        assert_eq!(node_options(&own, true, Some(script)), "--require \"C:/A b/job.cjs\" --max-old-space-size=4096");
     }
 
     #[test]

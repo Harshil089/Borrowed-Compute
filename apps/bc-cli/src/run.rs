@@ -173,6 +173,9 @@ pub async fn run_on_mac(
         }
         let output = String::from_utf8_lossy(&std::mem::take(&mut *tail.lock().unwrap())).into_owned();
         let Some(fix) = autofix::after_failure(project, &spec.job.argv, &output, os).filter(|f| !tried.contains(&f.argv)) else {
+            if let Some(why) = autofix::missing_tool(&output) {
+                notice(&why);
+            }
             break;
         };
         notice(&format!("Auto-fix {round}/{MAX_FIXES}: {}. Running again: {}", fix.reason, fix.argv.join(" ")));
