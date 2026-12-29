@@ -7,9 +7,9 @@ laptop mesh is weak at planning and at deciding when to call a tool, so the harn
 carry as much of the work as it can: **the quality of an answer should depend on the
 harness first and the model second.**
 
-This document maps a full "universal platform harness" brief onto Borrowed Compute. Much
+This document maps a full "universal platform harness" brief onto Sidle. Much
 of that brief assumes a hosted multi-tenant service (Kubernetes, Postgres, S3, RBAC,
-SOC 2 audit). Borrowed Compute is one person's devices, local-first, with zero data on
+SOC 2 audit). Sidle is one person's devices, local-first, with zero data on
 lenders (owner decision 2026-10-25) and weights in RAM only (2026-11-06). Those parts are
 listed under "Not doing" with the reason; everything else is planned here in phases,
 each one a PR with tests.
@@ -54,18 +54,18 @@ model text, tool results and fetched pages, always treated as untrusted and kept
 | Loop, approvals, stop | Steps until no call, 25-step cap, a 16,384-token budget per turn, repeat guard, Allow / Always / Deny, Stop at the next token | `agent/mod.rs` |
 | Prompt and KV reuse | Conversations kept as token ids, append-only; the stages keep the stream; a step sends only new tokens (98–99% reuse measured in the app); per-message notes (time, context use) go at the end of the user turn, never into the prefix | `Cached` in `bc-mesh/src/llm.rs`, `agent/mod.rs` |
 | Router | Shortcuts that read the message: a reminder with a time; news or the web; past-conversation phrases ("I mentioned", "we discussed"); folder words or a named file; and on a conversation's first message, a small folder (at most 4 files of 16 KB) is read whatever the words. The harness then makes the calls itself: a search and its top 2 pages, the files, or recall. A **decision step** (the model picks one numbered action, decoding held to those digit tokens by `Sampling::allow`) is built but off by default: see the measurements below | `agent/route.rs`, `harness_calls`, `files_for` |
-| Run log | `<home>/runs/<conversation>.jsonl`: message, route, each answer with token counts, each call before and after, compaction, end reason. A turn cut off by a crash is reported, with the calls that may have run, to the person and the model. `bc agent list`, `bc agent log <id>` | `agent/log.rs` |
+| Run log | `<home>/runs/<conversation>.jsonl`: message, route, each answer with token counts, each call before and after, compaction, end reason. A turn cut off by a crash is reported, with the calls that may have run, to the person and the model. `sidle agent list`, `sidle agent log <id>` | `agent/log.rs` |
 | Context | Tool output past its room is kept whole as an artifact (`read_artifact`); old tool results trimmed; then everything before the current turn replaced by the model's summary | `run_call`, `fit`, `summarize` |
 | Model gateway | The mesh `Llm`, or any OpenAI-compatible server (Ollama, LM Studio, llama.cpp, vLLM) through `/v1/completions` with a byte-level vocabulary in the model's chat format, used when no mesh model runs | `agent/http.rs`, `Tokenizer::byte_level` |
 | Tools | Folder-confined files, `run` in the job sandbox here or on a paired device, `web_search` (news and web), `fetch_url` (public https only), `recall`, `remember`, `remind`, `read_artifact`, `use_skill`, `task` | `agent/tools.rs` |
 | MCP | stdio and Streamable HTTP servers from `<home>/mcp.json`; tools as `<server>__<tool>`; `find_tools` (BM25) past 30 tools; each call asks unless the server is `readOnly` | `agent/mcp.rs` |
 | Sub-agents | `task(goal)`: a helper with the same model and tools less `task`, a fresh context and the same approvals; only its answer returns | `subtask` |
 | Memory | Saved conversations, BM25 recall (the latest conversations when no words match) pulled in when a message refers to the past, notes, reminders (notifications), skills (`<home>/skills/<name>/SKILL.md`) | `agent/memory.rs`, `agent/remind.rs` |
-| Evals | `bc agent eval <cases> --url --model`: cases with an expected route, tool and answer words, each in a fresh home, side effects denied; 20 starting cases | `agent/eval.rs`, `docs/agent-evals/` |
+| Evals | `sidle agent eval <cases> --url --model`: cases with an expected route, tool and answer words, each in a fresh home, side effects denied; 20 starting cases | `agent/eval.rs`, `docs/agent-evals/` |
 | Streaming API | OpenAI-compatible endpoint with tool calls and prompt reuse | `apps/bc-cli/src/serve.rs` |
 | Sandbox | Per-job Seatbelt or AppContainer, workspace deleted after each job | `apps/bc-agent` |
 
-Measured with `bc agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b` on an M-series
+Measured with `sidle agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b` on an M-series
 MacBook Air, the model on this computer alone (2026-11-23):
 
 | Harness | Passed | Time |
@@ -108,7 +108,7 @@ and its answer is not taken for a repeat of the last one.
 
 The decision step picked "answer" for every message before it had worked examples, and
 afterwards added time without a pass the shortcuts missed, so it is off by default
-(`Settings::decision`; `bc agent eval --decision` measures it for other models). One run
+(`Settings::decision`; `sidle agent eval --decision` measures it for other models). One run
 with it on stopped with "the GPU stopped with status Error" on a long web-results prompt,
 an engine bug to chase. qwen3-8b is not measured yet.
 
@@ -186,8 +186,8 @@ The design each part follows; section 2 says what of it is built.
 - Approval waits are already suspendable in memory; with the log they survive a restart:
   the pending call shows again when the conversation opens.
 - Replay feeds recorded `Model` and `Finished` events instead of calling the model and
-  tools, so any run becomes a deterministic test (`bc agent replay`), and a recorded run
-  with a new model or prompt becomes an eval (`bc agent eval`): same tool results,
+  tools, so any run becomes a deterministic test (`sidle agent replay`), and a recorded run
+  with a new model or prompt becomes an eval (`sidle agent eval`): same tool results,
   compare the calls and the answer.
 
 ### 5.2 Router: the harness acts before the model
@@ -246,7 +246,7 @@ one person, the rest are listed as maybe someone else. Namesakes whose pages sha
 words (two software engineers) are not told apart, and are answered as before.
 `docs/agent-evals/names.json` checks it live.
 
-`bc agent eval` measures it: about 50 cases (`docs/agent-evals/cases.json`) across chat,
+`sidle agent eval` measures it: about 50 cases (`docs/agent-evals/cases.json`) across chat,
 follow-ups (`before`), facts, the web, a named site, the folder, past conversations,
 reminders and notes, with `expect_not` for refusals and `max_calls` for loops; `loops.json` holds the cases above, and `--answers` prints every answer, since a made-up fact passes a word check. Each failure
 is sorted by kind (format, loop, refusal, ungrounded, wrong tool, wrong answer), and the run
@@ -289,7 +289,7 @@ and MCP tools share it.
   it in a hidden web view (WebKit or WebView2, a private session, never the person's own
   browser profile) when it comes back nearly empty or refused. On 30 pages with one known
   fact each, the fact was in the text of 21 pages before and 30 after; the 8 passages the
-  model is given (6 before) held it for 16 before and 27 after. Without the app (`bc agent
+  model is given (6 before) held it for 16 before and 27 after. Without the app (`sidle agent
   eval`) and on macOS before 14, pages are only downloaded.
 
 ### 5.5 Context manager

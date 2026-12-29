@@ -2,7 +2,7 @@
 
 Goal: one device uses several of the owner's devices at once, on any network, and runs work across them that none could run alone — first of all a large language model, with no cloud. A coordinator in the middle decides where work goes and moves it as devices get busier or freer.
 
-Other tools that split a model over several computers (exo, llama.cpp's RPC backend, Petals-style swarms of strangers aside) assume the computers share a local network. Borrowed Compute already connects paired devices across the internet, through NATs, with a relay as the fallback. The mesh builds on that. The hard part is the one the owner named: **won't the constant movement of data make it slow?** This document answers that with numbers, then describes what is built and what comes next.
+Other tools that split a model over several computers (exo, llama.cpp's RPC backend, Petals-style swarms of strangers aside) assume the computers share a local network. Sidle already connects paired devices across the internet, through NATs, with a relay as the fallback. The mesh builds on that. The hard part is the one the owner named: **won't the constant movement of data make it slow?** This document answers that with numbers, then describes what is built and what comes next.
 
 ## 1. Where the bytes are
 
@@ -110,7 +110,7 @@ Each stage runs three tasks joined by short queues: reading, computing and writi
 
 ## 4. The engine (`crates/bc-infer`)
 
-Borrowed Compute runs models with its own engine, written for this design: any contiguous range of layers runs on its own, and weights are read by byte range straight into memory.
+Sidle runs models with its own engine, written for this design: any contiguous range of layers runs on its own, and weights are read by byte range straight into memory.
 
 **Weights stay compressed in memory.** GGUF stores each layer as blocks of 32 or 256 weights sharing one or two f16 scales. The engine supports these block formats, which together cover every common 4-, 5-, 6- and 8-bit file:
 
@@ -195,16 +195,16 @@ Decoding is bandwidth-bound, and a GPU reads memory several times faster than a 
 - **Live balancing:** every 60 seconds `rebalance` turns the measured stage times back into an effective speed per device. A device whose owner got busy looks slower and gets fewer layers. Layers move only when the new plan is at least 15% better.
 - **Measured links:** before planning, every pair of devices measures the link between them, at once. Device A connects to device B with a ticket the coordinator signed, and B accepts it only from a coordinator it is paired with. The planner then orders the ring by real device-to-device round trips instead of an upper bound.
 - **Recovery:** when a pipeline fails, `recover` probes again, leaves out devices that do not answer, plans again and retries the request once.
-- **Endpoint:** `bc mesh serve` exposes `POST /v1/chat/completions` (streamed or not) and `GET /v1/models` on localhost, so any OpenAI client uses the mesh.
+- **Endpoint:** `sidle mesh serve` exposes `POST /v1/chat/completions` (streamed or not) and `GET /v1/models` on localhost, so any OpenAI client uses the mesh.
 
 **Commands and app:**
 
 | Command | Does |
 |---|---|
-| `bc mesh probe` | Measures every paired device at once |
-| `bc mesh plan [model] [--throughput] [--speculate N]` | Shows where each part would run and how fast |
-| `bc mesh run <model> "<prompt>" [--draft <model>|none]` | Answers one prompt |
-| `bc mesh serve <model> [--port 8484] [--throughput]` | Serves the model until Ctrl+C |
+| `sidle mesh probe` | Measures every paired device at once |
+| `sidle mesh plan [model] [--throughput] [--speculate N]` | Shows where each part would run and how fast |
+| `sidle mesh run <model> "<prompt>" [--draft <model>|none]` | Answers one prompt |
+| `sidle mesh serve <model> [--port 8484] [--throughput]` | Serves the model until Ctrl+C |
 
 `<model>` is a Hugging Face link, any other GGUF https address, or a catalog name (Qwen2.5 0.5B to 72B, Llama 3.1 8B, 3.2 1B, 3.3 70B, Hermes 3 405B). A link may be a model's page, a folder of it or one file (`bc_cli::hf`): from a page or folder, the 4-bit Q4_K_M file is taken, else the next format the engine reads. A link to a file the catalog knows uses the catalog's draft model. Split GGUF files (`…-00001-of-00007.gguf`) are read as one model: the header merges every file's tensors, and each device fetches its layers from whichever files hold them.
 

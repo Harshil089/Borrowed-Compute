@@ -1,4 +1,4 @@
-//! Client for the cloud API, shared by `bc` and `bc-agent`.
+//! Client for the cloud API, shared by `sidle` and `bc-agent`.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -116,7 +116,7 @@ impl CloudClient {
         Ok(format!("http://{}", bc_net::cloud_proxy(mac).await?))
     }
 
-    /// Confirms a Borrowed Compute cloud answers at this address.
+    /// Confirms a Sidle cloud answers at this address.
     pub async fn health(&self) -> Result<()> {
         #[derive(serde::Deserialize)]
         struct Health {
@@ -124,7 +124,7 @@ impl CloudClient {
         }
         let health: Health = self.get("/v1/health").await?;
         if health.service != "borrowed-compute-cloud" {
-            bail!("{} answered, but it is not a Borrowed Compute cloud", self.base);
+            bail!("{} answered, but it is not a Sidle cloud", self.base);
         }
         Ok(())
     }
@@ -147,7 +147,7 @@ impl CloudClient {
             .send()
             .await
             .with_context(|| match self.base.starts_with(MAC_CODE_SCHEME) {
-                true => "cannot reach the Mac's cloud: open Borrowed Compute on the Mac and keep it awake".to_string(),
+                true => "cannot reach the Mac's cloud: open Sidle on the Mac and keep it awake".to_string(),
                 false => format!("cannot reach the cloud at {}", self.base),
             })?;
         let status = resp.status();

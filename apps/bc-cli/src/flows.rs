@@ -1,4 +1,4 @@
-//! Client steps shared by the `bc` command and the desktop app.
+//! Client steps shared by the `sidle` command and the desktop app.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};

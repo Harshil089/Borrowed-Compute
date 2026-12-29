@@ -62,5 +62,5 @@ crates/bc-harbor/
     mutate.rs, nonhttp.rs,              mutation gate, non-HTTP gates
     oracle_selftest.rs, selftest.rs     oracle replay cases, recall/precision gates
 crates/harbor-oob/                      the OOB callback receiver used by oob_callback tests
-apps/bc-cli/                            the CLI: `bc harbor categories|probe|run|halt|resume`
+apps/bc-cli/                            the CLI: `sidle harbor categories|probe|run|halt|resume`
 ```

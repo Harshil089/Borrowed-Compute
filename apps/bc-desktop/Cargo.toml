@@ -1,6 +1,6 @@
 [package]
 name = "bc-desktop"
-description = "Borrowed Compute: the desktop app that uses other devices and lends this one."
+description = "Sidle: the desktop app that uses other devices and lends this one."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

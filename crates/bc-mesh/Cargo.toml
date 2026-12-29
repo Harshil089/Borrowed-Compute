@@ -1,6 +1,6 @@
 [package]
 name = "bc-mesh"
-description = "Several devices working as one: link probes, placement planning and pipelined activation transport for Borrowed Compute."
+description = "Several devices working as one: link probes, placement planning and pipelined activation transport for Sidle."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

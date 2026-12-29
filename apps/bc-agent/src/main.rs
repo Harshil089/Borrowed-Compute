@@ -6,7 +6,7 @@ use bc_net::{home_dir, load_or_create_key, EndpointId};
 use bc_proto::cloud::{DeviceKind, PairingStatus};
 use clap::{Parser, Subcommand};
 
-/// Borrowed Compute agent for the Mac.
+/// Sidle agent for the Mac.
 #[derive(Parser)]
 #[command(name = "bc-agent", version)]
 struct Cli {

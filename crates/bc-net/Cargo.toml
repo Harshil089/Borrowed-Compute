@@ -1,6 +1,6 @@
 [package]
 name = "bc-net"
-description = "Device-to-device connections for Borrowed Compute, built on iroh."
+description = "Device-to-device connections for Sidle, built on iroh."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

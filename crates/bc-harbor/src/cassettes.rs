@@ -2,7 +2,7 @@
 //!
 //! Each job writes `<evidence root>/cassettes/<job id>.jsonl`: one JSON object per
 //! exchange with the pinned fingerprint profile, the redacted request bytes, the response
-//! bytes and the timings. `bc harbor replay <job>` re-executes byte-exact with the network
+//! bytes and the timings. `sidle harbor replay <job>` re-executes byte-exact with the network
 //! down; the oracle unit tests all run on cassettes, which is the regression net against
 //! the harness's own false positives.
 

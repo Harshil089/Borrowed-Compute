@@ -1,6 +1,6 @@
 //! Measuring the agent: a list of messages with what should happen for each (the route
 //! the harness takes, a tool that gets called, words in the answer), run against a
-//! model, each in a fresh home so nothing carries over. `bc agent eval` runs a file of
+//! model, each in a fresh home so nothing carries over. `sidle agent eval` runs a file of
 //! them; `docs/agent-evals/cases.json` is the starting set. A case can send earlier
 //! messages first (`before`) to test follow-ups, and a failed case is sorted by kind. Calls that change files or run
 //! commands are denied, so a run has no side effects; reading the web is allowed.

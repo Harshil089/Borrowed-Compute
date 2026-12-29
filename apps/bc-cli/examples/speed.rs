@@ -1,5 +1,5 @@
 //! Prefill and decode speed of a catalog model on this computer, through the same path the
-//! agent uses (`bc agent eval --mesh`): `cargo run --release -p bc-cli --example speed -- qwen3-0.6b`.
+//! agent uses (`sidle agent eval --mesh`): `cargo run --release -p bc-cli --example speed -- qwen3-0.6b`.
 
 use std::time::Instant;
 

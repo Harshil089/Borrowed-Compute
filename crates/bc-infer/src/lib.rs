@@ -1,4 +1,4 @@
-//! Borrowed Compute's own inference engine: runs a quantized transformer, or any
+//! Sidle's own inference engine: runs a quantized transformer, or any
 //! contiguous range of its layers, on the CPU. Weights stay compressed in memory and are
 //! read from the model's published GGUF file by byte range, never stored on disk.
 

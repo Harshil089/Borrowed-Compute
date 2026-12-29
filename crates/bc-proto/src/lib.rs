@@ -1,4 +1,4 @@
-//! Shared types for Borrowed Compute.
+//! Shared types for Sidle.
 //!
 //! - [`spec`]: the `bc.toml` job spec that users write.
 //! - [`wire`]: the messages the client and agent exchange over the network.

@@ -14,7 +14,7 @@ A solo developer who works on a Windows PC and also owns a Mac with Apple Silico
 
 ## Product Purpose
 
-Borrowed Compute runs code jobs from a Windows PC on the user's own paired Mac. The PC sends the project source plus a job spec; the Mac runs its native arm64 toolchain in a throwaway workspace and streams output back live. Success: the developer forgets the job ran on another machine, except that it was faster.
+Sidle runs code jobs from a Windows PC on the user's own paired Mac. The PC sends the project source plus a job spec; the Mac runs its native arm64 toolchain in a throwaway workspace and streams output back live. Success: the developer forgets the job ran on another machine, except that it was faster.
 
 ## Positioning
 
@@ -22,10 +22,10 @@ Not pixels (remote desktop, cloud streaming) and not infrastructure (SSH build f
 
 ## Operating Context
 
-- One app, **Borrowed Compute**, on Mac and Windows, borrowing in any direction (PC to Mac, Mac to PC, PC to PC, Mac to Mac):
+- One app, **Sidle**, on Mac and Windows, borrowing in any direction (PC to Mac, Mac to PC, PC to PC, Mac to Mac):
   - **Use**: pick a paired device, pick a project folder, type a command or use the folder's `bc.toml`, watch live output, see timings (connect, upload, first output, total, direct vs relay) and what the other computer used (CPU time, cores, peak memory, run time). Each run's log is saved locally.
   - **This device**: Lend this device (on by default on a Mac, off on a PC), approve pairing requests by typing the requester's code, paired devices, the code other devices sign in with when the account lives here, sharing with guests, recent jobs with compute usage, logs, Run in background.
-- A `bc` command-line tool does the same as the client app; both share one device identity.
+- A `sidle` command-line tool does the same as the client app; both share one device identity.
 - Sign-in is GitHub device flow: the app shows a code, the user enters it on github.com.
 - Jobs are batch only: no remote shells, debuggers or language servers.
 - Typical jobs: `cargo test`, `npm run build`, `python train.py`, benchmarks lasting seconds to an hour.
@@ -43,6 +43,8 @@ Not pixels (remote desktop, cloud streaming) and not infrastructure (SSH build f
 - Undecided: pricing, team/admin features, start at login, Developer ID signing.
 
 ## Brand Commitments
+
+Owner decision, 2026-12-29: the product is called **Sidle**, after the way a crab walks: work sidles over to another computer. Its mark is a hermit crab, which lives in a borrowed shell; the shell is a processor with a core at work (`design/icon.svg`, `icon-small.svg` for 32 pixels and under). The crab stays in the icon and small moments; the apps keep their precise, quiet language. Amber (#f5a524) belongs to the mark and to measured load, never to controls. It was called Borrowed Compute before, and names the software relies on keep that: bundle identifiers, the data folder, keychain entries, network protocols, `bc.toml`, invites and the release feeds.
 
 Owner decision, 2026-11-05, refining the 2026-11-01 one: the apps follow a precise, quiet language, not a themed or novel world. Ink is the only accent (black in light mode, near-white in dark), never purple or indigo. The type is Geist and Geist Mono, bundled with the app. Structure follows native apps: sidebar navigation and native window frames. Motion is suave but functional: it shows what changed, never decorates. The one place colour carries meaning beyond status is the live core grid, which moves from ink through yellow to red as measured load rises. Light is the default with a matching dark mode. Earlier themed looks (the jet-age ticket wallet, Silicon Die) were rejected; do not reintroduce metaphors or novelty palettes. One exception, owner decision 2026-12-29: the Mesh page draws computers as small pixel pictures with their maker's mark, joined by dragging plugs, in the same ink palette.
 

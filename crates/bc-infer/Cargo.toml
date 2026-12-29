@@ -1,6 +1,6 @@
 [package]
 name = "bc-infer"
-description = "Borrowed Compute's inference engine: quantized transformers run a layer range at a time, weights read by byte range into memory."
+description = "Sidle's inference engine: quantized transformers run a layer range at a time, weights read by byte range into memory."
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -52,7 +52,7 @@ pub fn remove(home: &Path, target: &str) -> Result<bool> {
     Ok(macs.len() != before)
 }
 
-/// Adds or renames the entry for `id`, keeping names unique so `bc use <name>` is never
+/// Adds or renames the entry for `id`, keeping names unique so `sidle use <name>` is never
 /// ambiguous.
 fn remember(home: &Path, id: &str, mac_name: &str) -> Result<SharedMac> {
     let mut macs = list(home);
@@ -101,8 +101,8 @@ pub async fn request_access(
     on_code: impl FnOnce(&str),
 ) -> Result<String> {
     // Not reaching it at all almost always means the other computer is off, asleep, or
-    // has Borrowed Compute closed; say so instead of iroh's "timed out: timed out".
-    const UNREACHABLE: &str = "could not reach the shared computer: check that it is on, awake and online, with Borrowed Compute open, then try again";
+    // has Sidle closed; say so instead of iroh's "timed out: timed out".
+    const UNREACHABLE: &str = "could not reach the shared computer: check that it is on, awake and online, with Sidle open, then try again";
     let conn = tokio::time::timeout(CONNECT_TIMEOUT, endpoint.connect(mac, GUEST_ALPN))
         .await
         .map_err(|_| anyhow::anyhow!(UNREACHABLE))?

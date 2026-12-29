@@ -171,7 +171,7 @@ fn sub_requirements(project: &Path) -> Vec<String> {
 /// The oldest Python a retry falls back to.
 const OLDEST_PYTHON: u32 = 9;
 /// Printed by a retry that found no older Python, followed by the package that failed.
-const NO_OLDER_PYTHON: &str = "bc: no older Python on this device for ";
+const NO_OLDER_PYTHON: &str = "sidle: no older Python on this device for ";
 /// The requirements a retry installs without the package that failed to build.
 const RELAXED: &str = ".bc-requirements.txt";
 
@@ -422,7 +422,7 @@ mod tests {
         assert!(line(&again).starts_with("PY=$(for v in 11 10 9;"), "{}", line(&again));
 
         // No older Python left: the newest release of the package instead of the pin.
-        let out = "bc: no older Python on this device for psycopg2-binary\n";
+        let out = "sidle: no older Python on this device for psycopg2-binary\n";
         let last = after_failure(p.path(), &again.argv, out, Os::Unix).unwrap();
         assert_eq!(
             line(&last),

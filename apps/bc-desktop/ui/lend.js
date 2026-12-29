@@ -416,7 +416,7 @@ function renderConnect() {
   const body = code ? `
       <p>Your account lives on this computer. Your other devices sign in through it with its code:</p>
       <div class="address"><span class="mono code">${esc(code)}</span><button data-copy="${esc(code)}">${copyIcon}</button></div>
-      <p class="muted">In Borrowed Compute on another computer, paste this code where it asks where your account lives, or pick this one from its network list. The connection is encrypted end to end. You still approve each device before it can send jobs.</p>`
+      <p class="muted">In Sidle on another computer, paste this code where it asks where your account lives, or pick this one from its network list. The connection is encrypted end to end. You still approve each device before it can send jobs.</p>`
     : `<div class="row"><span class="spinner"></span><span class="muted">Starting…</span></div>`;
   if (box.dataset.html !== body) { box.dataset.html = body; box.innerHTML = body; }
 }
@@ -640,7 +640,7 @@ $("invite-form").addEventListener("submit", async (event) => {
     const invite = await invoke("create_invite", { name });
     const host = account?.device_name || "my computer";
     // A message ready to paste into any chat or email; the invite itself is never shown again.
-    const message = `You're invited to run code on ${host} with Borrowed Compute (${SITE_URL}).\n\n` +
+    const message = `You're invited to run code on ${host} with Sidle (${SITE_URL}).\n\n` +
       `1. Install the app: ${SITE_URL}/download\n` +
       `2. Open it, choose "Use a shared device" and paste this invite:\n${invite}\n\n` +
       `It works once, within 7 days. Read me the code it shows so I can let you in.\n` +
