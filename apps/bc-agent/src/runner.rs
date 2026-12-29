@@ -336,6 +336,8 @@ async fn execute(
         (t0, pid, GroupGuard(Some(pid)), wait, stdout, stderr)
     };
     #[cfg(windows)]
+    let mut no_node = None;
+    #[cfg(windows)]
     let (t0, pid, group, mut wait, stdout, stderr) = {
         // The AppContainer starts the program itself, so a missing one fails at start.
         if !(program_path.is_absolute() && program_path.is_file()) {
@@ -343,9 +345,13 @@ async fn execute(
         }
         let confinement = crate::sandbox_windows::Confinement::for_job(config.guest);
         let t0 = Instant::now();
-        let spawned = crate::sandbox_windows::spawn(&program_path, args, &workdir, &envs, workspace, confinement)
+        // On its own thread: the first job may wait while Node is made ready.
+        let (args, dir, space) = (args.to_vec(), workdir.clone(), workspace.to_path_buf());
+        let spawned = tokio::task::spawn_blocking(move || crate::sandbox_windows::spawn(&program_path, &args, &dir, &envs, &space, confinement))
+            .await?
             .with_context(|| format!("starting {program:?}"))?;
         let process = spawned.process;
+        no_node = spawned.no_node.or(no_node);
         let wait = tokio::task::spawn_blocking(move || {
             crate::sandbox_windows::wait(&process).map(|code| (std::os::windows::process::ExitStatusExt::from_raw(code), None))
         });
@@ -363,6 +369,12 @@ async fn execute(
     let _ = tx.send(AgentMsg::Started).await;
 
     let seq = Arc::new(AtomicU64::new(0));
+    // Only this computer knows why; the job itself sees no more than "not recognized".
+    #[cfg(windows)]
+    if let Some(why) = no_node.filter(|_| uses_node(&req.argv)) {
+        let data = format!("Sidle: {why}\r\n").into_bytes();
+        let _ = tx.send(AgentMsg::Output { stream: OutputStream::Stderr, seq: seq.fetch_add(1, Ordering::Relaxed), data }).await;
+    }
     let stdout = tokio::spawn(pump(stdout, OutputStream::Stdout, seq.clone(), tx.clone()));
     let stderr = tokio::spawn(pump(stderr, OutputStream::Stderr, seq, tx.clone()));
 
@@ -432,6 +444,13 @@ fn wait_with_usage(child: std::process::Child) -> std::io::Result<(ExitStatus, O
         max_rss_bytes: ru.ru_maxrss as u64 * rss_unit,
     };
     Ok((ExitStatus::from_raw(status), Some(usage)))
+}
+
+/// Whether a command names one of Node's programs, in a shell script too.
+#[cfg(any(windows, test))]
+fn uses_node(argv: &[String]) -> bool {
+    let words = argv.iter().flat_map(|a| a.split(|c: char| c.is_whitespace() || "&|;\"()".contains(c)));
+    words.map(|w| w.trim_end_matches(".cmd").trim_end_matches(".exe")).any(|w| ["node", "npm", "npx", "pnpm", "yarn", "corepack"].contains(&w))
 }
 
 async fn pump(
@@ -789,7 +808,8 @@ mod tests {
     /// The Windows runner: an AppContainer and a Job Object around each job.
     #[cfg(windows)]
     async fn run_within(req: JobRequest, archive: Archive) -> Vec<AgentMsg> {
-        tokio::time::timeout(Duration::from_secs(60), run(req, archive))
+        // The first job of all waits for the toolchains and Node to be made ready.
+        tokio::time::timeout(Duration::from_secs(180), run(req, archive))
             .await
             .expect("the job's output closed once it ended")
             .0
@@ -930,6 +950,13 @@ mod tests {
 
     /// Global packages npm installs (yarn, pnpm) come with a batch file that only starts
     /// their script with Node; the runner starts the script directly.
+    #[test]
+    fn node_programs_are_recognized_in_a_command() {
+        let uses = |argv: &[&str]| uses_node(&argv.iter().map(|a| a.to_string()).collect::<Vec<_>>());
+        assert!(uses(&["npm", "ci"]) && uses(&["cmd", "/d", "/c", "npm ci && npm run build"]) && uses(&["node.exe", "a.js"]));
+        assert!(!uses(&["python", "node_check.py"]) && !uses(&["cargo", "build"]));
+    }
+
     #[cfg(windows)]
     #[test]
     fn windows_runs_npm_shims_with_node() {
