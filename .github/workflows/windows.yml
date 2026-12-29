@@ -127,7 +127,15 @@ jobs:
           net user ordinary $password /add | Out-Null
           icacls C:\ordinary /grant "ordinary:(OI)(CI)F" /Q
           Set-Content C:\ordinary\run.cmd @'
-          whoami /groups | findstr /c:"S-1-5-32-544" && echo THIS IS AN ADMINISTRATOR
+          @echo off
+          rem Started from an administrator's session, it has that one's folders.
+          set USERPROFILE=C:\Users\ordinary
+          set APPDATA=%USERPROFILE%\AppData\Roaming
+          set LOCALAPPDATA=%USERPROFILE%\AppData\Local
+          set TEMP=%LOCALAPPDATA%\Temp
+          set TMP=%TEMP%
+          if not exist %TEMP% mkdir %TEMP%
+          whoami & whoami /groups | findstr /c:"S-1-5-32-544" && echo THIS IS AN ADMINISTRATOR
           C:\ordinary\t.exe windows_jobs --nocapture
           if errorlevel 1 set failed=1
           set SIDLE_TEST_BARE=1
