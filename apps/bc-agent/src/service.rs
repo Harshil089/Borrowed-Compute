@@ -167,8 +167,12 @@ impl Agent {
             let lending = self.lending();
             let mesh = self.mesh.clone();
             tokio::spawn(async move {
+                let accepted = incoming.accept();
+                if accepted.as_ref().is_err_and(bc_net::is_stray) {
+                    return;
+                }
                 let result = async {
-                    let conn = incoming.await?;
+                    let conn = accepted?.await?;
                     if conn.alpn() == bc_net::CLOUD_ALPN {
                         // A busy cloud turns new connections away rather than queueing them.
                         let (Some(port), Ok(_slot)) = (config.cloud_port, config.cloud_slots.clone().try_acquire_owned())
