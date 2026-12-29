@@ -1,4 +1,28 @@
 {
+  "agent-v0.3.59-13": [
+    "The downloads are called Sidle.dmg and Sidle-setup.exe."
+  ],
+  "client-v0.3.59-13": [
+    "The downloads are called Sidle.dmg and Sidle-setup.exe."
+  ],
+  "agent-v0.3.59-12": [
+    "A new run box: at most one Build, one Run and one Test, and only what your project really has. Everything else it can run is behind the arrow.",
+    "Sidle installs and builds what a project needs first, and says so before you press Run.",
+    "It recovers from more failures by itself: a lockfile out of step, packages in conflict, a port in use, a missing package manager.",
+    "Astro projects run on a Mac, and Python shows its output as it goes."
+  ],
+  "client-v0.3.59-12": [
+    "A new run box: at most one Build, one Run and one Test, and only what your project really has. Everything else it can run is behind the arrow.",
+    "Sidle installs and builds what a project needs first, and says so before you press Run.",
+    "It recovers from more failures by itself: a lockfile out of step, packages in conflict, a port in use, a missing package manager.",
+    "Astro projects run on a Mac, and Python shows its output as it goes."
+  ],
+  "agent-v0.3.59-11": [
+    "Invites link to the new website, getsidle.vercel.app."
+  ],
+  "client-v0.3.59-11": [
+    "Invites link to the new website, getsidle.vercel.app."
+  ],
   "agent-v0.3.59-9": [
     "Borrowed Compute is now called Sidle, with a hermit crab for an icon. Your sign-in, paired devices and settings stay as they are."
   ],

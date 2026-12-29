@@ -65,12 +65,12 @@
     },
     {
       "source": "/download/windows",
-      "destination": "https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe",
+      "destination": "https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/Sidle-setup.exe",
       "permanent": false
     },
     {
       "source": "/download/mac",
-      "destination": "https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedComputeAgent.dmg",
+      "destination": "https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/Sidle.dmg",
       "permanent": false
     }
   ]

@@ -19,9 +19,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedComputeAgent.dmg"><b>Download for Mac</b></a>
+  <a href="https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/Sidle.dmg"><b>Download for Mac</b></a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe"><b>Download for Windows</b></a>
+  <a href="https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/Sidle-setup.exe"><b>Download for Windows</b></a>
   &nbsp;·&nbsp;
   <a href="https://getsidle.vercel.app">Website</a>
 </p>
@@ -38,8 +38,8 @@ other computer, works there, and leaves the place empty. To *sidle* is to move s
 which is where the work goes: not up to a cloud, just across.
 
 > Sidle was called **Borrowed Compute** until December 2026. Installed copies become Sidle
-> through an ordinary update. The download files, the releases repository and `bc.toml`
-> keep their earlier names.
+> through an ordinary update. The releases repository and `bc.toml` keep
+> their earlier names.
 
 ```
    This computer                                         Your other computer
@@ -85,8 +85,8 @@ other computer once the job ends.
 ## Get started
 
 1. **Install the app** on each computer:
-   [Mac](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedComputeAgent.dmg) ·
-   [Windows](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe).
+   [Mac](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/Sidle.dmg) ·
+   [Windows](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/Sidle-setup.exe).
    > The Mac app is not notarized yet: the first time, open **System Settings › Privacy & Security** and click **Open Anyway**. On Windows, SmartScreen may warn; choose **More info › Run anyway**.
 2. **On your first computer**, sign in with GitHub and choose **Keep the account on this device**.
 3. **On each other computer**, the app asks *Where does your account live?* Pick your first computer from the network list, or paste its code (shown in **Settings**, under **Paired devices**), and sign in with the same account.
