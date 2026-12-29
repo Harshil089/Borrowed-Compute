@@ -55,6 +55,8 @@ mod imp {
 
     use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
 
+    use crate::tools::{PATH_DLL, PATH_DLL_BYTES, PATH_FUNCTIONS};
+
     /// The folder to put first on a job's PATH, made on first use under `root` and
     /// kept for later jobs, or why there is none, for the person running the job. `share`
     /// lets jobs read a new folder.
@@ -135,18 +137,21 @@ mod imp {
         let real = if real.is_file() { real } else { found.to_path_buf() };
         let about = real.metadata()?;
         let changed = about.modified()?.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-        let folder = root.join(format!(".node-{:x}-{changed:x}-npm", about.len()));
+        let folder = root.join(format!(".node-{:x}-{changed:x}-path", about.len()));
         if folder.join("node.exe").is_file() {
             return Ok(folder);
         }
         let node = std::fs::read(&real)?;
         let node = super::corrected(node.clone()).unwrap_or(node);
+        // Loads the DLL, which then answers for the native modules of a project as well.
+        let node = crate::pe::redirect(&node, PATH_DLL, &PATH_FUNCTIONS).unwrap_or(node);
         // Under another name until it is whole, so a job never finds half of it.
         let part = tempfile::Builder::new().prefix(".node-part-").tempdir_in(root)?;
         // Before it has files, which then take this over; afterwards means one by one.
         share(part.path())?;
         let copy = part.path().join("node.exe");
         std::fs::write(&copy, node)?;
+        std::fs::write(part.path().join(PATH_DLL), PATH_DLL_BYTES)?;
         // The correction undoes the file's signature, and some PCs run signed programs only.
         let ran = std::process::Command::new(&copy).arg("-v").current_dir(root).creation_flags(CREATE_NO_WINDOW).output();
         if !ran.is_ok_and(|o| o.status.success()) {

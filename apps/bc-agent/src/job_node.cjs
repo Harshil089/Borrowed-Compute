@@ -1,18 +1,18 @@
 // Loaded before every Node program of a Windows job (see job_node.rs).
 //
-// On many Windows versions an AppContainer may not ask which drive letter a file is under,
-// so `realpath.native` fails with EPERM for every file, and Vite, Vitest and TypeScript
-// with it. Node's own walk needs no such question. Where Windows answers, nothing changes.
+// On many Windows versions an AppContainer may not ask which drive letter a file is under.
+// `sidle-path.dll`, which the job's Node loads, answers that for everything in it. Should
+// it not take effect, `realpath.native` fails with EPERM, or names the folder behind the
+// job's drive, and Vite, Vitest and TypeScript break; then Node's own walk stands in here.
 const fs = require('fs');
 const path = require('path');
 const refused = (e) => e.code === 'EPERM' || e.code === 'EACCES';
 
-// On a drive of the job's own, Windows would answer with the folder's name outside it.
-let closed = Boolean(process.env.SIDLE_JOB_DRIVES);
+let closed = false;
 try {
-  fs.realpathSync.native(__dirname);
+  closed = fs.realpathSync.native(__dirname).toLowerCase() !== __dirname.toLowerCase();
 } catch (e) {
-  closed ||= refused(e);
+  closed = refused(e);
 }
 
 if (closed) {
@@ -46,7 +46,7 @@ if (closed) {
     // Next before 16 has no such switch and uses webpack unless told otherwise.
     const asks = !rest.includes('--webpack') && fs.readFileSync(script, 'utf8').includes("'--webpack'");
     process.argv.splice(2, Infinity, ...rest, ...(asks ? ['--webpack'] : []));
-    console.error('Sidle: Turbopack cannot run in the job sandbox on Windows, so Next.js uses webpack.');
+    console.error('Sidle: Turbopack cannot run in the job sandbox on this version of Windows, so Next.js uses webpack.');
   }
 }
 

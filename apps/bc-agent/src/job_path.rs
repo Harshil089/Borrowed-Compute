@@ -9,11 +9,16 @@
 //! agent looks up outside and passes in `SIDLE_DRIVES` (`\Device\HarddiskVolume3|C:;…`), with
 //! the job's own drives in `SIDLE_JOB_DRIVES`.
 //! Nothing is opened, listed or read that the job could not reach before.
+//!
+//! A program often loads code of its project, which asks the same (Next.js brings its
+//! compiler as a Node module). So on loading, the DLL also takes these functions' places in
+//! this process's kernel32, through which such code reaches them ([`take_places`]).
 
 #![allow(clippy::missing_safety_doc)] // Each has the contract of the function it stands for.
 
 use std::ffi::c_void;
 use std::os::windows::ffi::OsStrExt;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const ACCESS_DENIED: u32 = 5;
 const VOLUME_NAME_MASK: u32 = 7;
@@ -43,8 +48,99 @@ extern "system" {
     fn GetFileAttributesExW(name: *const u16, level: i32, about: *mut c_void) -> i32;
     fn GetModuleHandleExW(flags: u32, address: *const c_void, module: *mut *mut c_void) -> i32;
     fn GetModuleFileNameW(module: *mut c_void, name: *mut u16, size: u32) -> u32;
+    fn GetModuleHandleW(name: *const u16) -> *mut c_void;
+    fn VirtualProtect(address: *mut c_void, size: usize, access: u32, old: *mut u32) -> i32;
     fn GetLastError() -> u32;
     fn SetLastError(code: u32);
+}
+
+type FinalPath = unsafe extern "system" fn(*mut c_void, *mut u16, u32, u32) -> u32;
+type LongPath = unsafe extern "system" fn(*const u16, *mut u16, u32) -> u32;
+type FindFirst = unsafe extern "system" fn(*const u16, *mut FindData) -> *mut c_void;
+type VolumePath = unsafe extern "system" fn(*const u16, *mut u16, u32) -> i32;
+
+/// Windows' own functions, once this DLL has taken their places; 0 before.
+static WINDOWS: [AtomicUsize; 4] = [const { AtomicUsize::new(0) }; 4];
+
+fn windows(index: usize, imported: usize) -> usize {
+    match WINDOWS[index].load(Ordering::Acquire) {
+        0 => imported,
+        own => own,
+    }
+}
+
+unsafe fn final_path(file: *mut c_void, path: *mut u16, size: u32, flags: u32) -> u32 {
+    std::mem::transmute::<usize, FinalPath>(windows(0, GetFinalPathNameByHandleW as FinalPath as usize))(file, path, size, flags)
+}
+
+unsafe fn long_path(short: *const u16, long: *mut u16, size: u32) -> u32 {
+    std::mem::transmute::<usize, LongPath>(windows(1, GetLongPathNameW as LongPath as usize))(short, long, size)
+}
+
+unsafe fn find_first(name: *const u16, data: *mut FindData) -> *mut c_void {
+    std::mem::transmute::<usize, FindFirst>(windows(2, FindFirstFileW as FindFirst as usize))(name, data)
+}
+
+unsafe fn volume_path(file: *const u16, volume: *mut u16, size: u32) -> i32 {
+    std::mem::transmute::<usize, VolumePath>(windows(3, GetVolumePathNameW as VolumePath as usize))(file, volume, size)
+}
+
+#[no_mangle]
+pub unsafe extern "system" fn DllMain(_module: *mut c_void, reason: u32, _reserved: *mut c_void) -> i32 {
+    const PROCESS_ATTACH: u32 = 1;
+    if reason == PROCESS_ATTACH {
+        take_places();
+    }
+    1
+}
+
+/// kernel32's versions of these functions only jump to the real ones, through its own
+/// import table. The four entries there are changed, in this process alone. Where a
+/// version of Windows has no such entry, nothing is changed.
+unsafe fn take_places() {
+    const PAGE_READWRITE: u32 = 4;
+    let changes: [(&[u8], usize); 4] = [
+        (b"GetFinalPathNameByHandleW\0", sidle_final_path as FinalPath as usize),
+        (b"GetLongPathNameW\0", sidle_long_path as LongPath as usize),
+        (b"FindFirstFileW\0", sidle_find_first as FindFirst as usize),
+        (b"GetVolumePathNameW\0", sidle_volume_path as VolumePath as usize),
+    ];
+    let name: Vec<u16> = "kernel32.dll\0".encode_utf16().collect();
+    let base = GetModuleHandleW(name.as_ptr()) as *const u8;
+    if base.is_null() {
+        return;
+    }
+    // The layout `pe.rs` describes, as loaded: addresses count from `base`.
+    let number = |at: usize| base.add(at).cast::<u32>().read_unaligned() as usize;
+    let imports = number(number(0x3c) + 24 + 112 + 8);
+    if imports == 0 {
+        return;
+    }
+    for entry in (0..).map(|i| imports + i * 20).take_while(|e| number(e + 12) != 0) {
+        let (names, places) = (number(entry), number(entry + 16));
+        if names == 0 {
+            continue;
+        }
+        for i in 0.. {
+            let name = base.add(names + i * 8).cast::<u64>().read_unaligned();
+            if name == 0 {
+                break;
+            }
+            if name >> 63 != 0 {
+                continue;
+            }
+            let name = base.add(name as usize + 2);
+            let Some(index) = changes.iter().position(|(n, _)| n.iter().enumerate().all(|(j, c)| *name.add(j) == *c)) else { continue };
+            let place = base.add(places + i * 8) as *mut usize;
+            let mut old = 0;
+            if VirtualProtect(place.cast(), 8, PAGE_READWRITE, &mut old) == 0 {
+                continue;
+            }
+            WINDOWS[index].store(place.read(), Ordering::Release);
+            place.write_volatile(changes[index].1);
+            VirtualProtect(place.cast(), 8, old, &mut old);
+        }
+    }
 }
 
 unsafe fn text<'a>(at: *const u16) -> &'a [u16] {
@@ -67,16 +163,16 @@ unsafe fn give(found: &[u16], to: *mut u16, size: u32) -> u32 {
 #[no_mangle]
 pub unsafe extern "system" fn sidle_final_path(file: *mut c_void, path: *mut u16, size: u32, flags: u32) -> u32 {
     if flags & VOLUME_NAME_MASK != 0 {
-        return GetFinalPathNameByHandleW(file, path, size, flags);
+        return final_path(file, path, size, flags);
     }
     let mut name = vec![0u16; 32768];
-    let length = GetFinalPathNameByHandleW(file, name.as_mut_ptr(), name.len() as u32, flags | VOLUME_NAME_NT) as usize;
+    let length = final_path(file, name.as_mut_ptr(), name.len() as u32, flags | VOLUME_NAME_NT) as usize;
     let name = name.get(..length).filter(|n| !n.is_empty());
     // The job's own drives first: Windows would name the folder they start at.
     if let Some(found) = name.and_then(|n| with_drive(n, "SIDLE_JOB_DRIVES")) {
         return give(&found, path, size);
     }
-    let length = GetFinalPathNameByHandleW(file, path, size, flags);
+    let length = final_path(file, path, size, flags);
     if length != 0 || GetLastError() != ACCESS_DENIED {
         return length;
     }
@@ -104,7 +200,7 @@ fn with_drive(name: &[u16], drives: &str) -> Option<Vec<u16>> {
 /// A path whose folders may not be listed stays as it was written, which is as good a name.
 #[no_mangle]
 pub unsafe extern "system" fn sidle_long_path(short: *const u16, long: *mut u16, size: u32) -> u32 {
-    let length = GetLongPathNameW(short, long, size);
+    let length = long_path(short, long, size);
     if length != 0 || GetLastError() != ACCESS_DENIED {
         return length;
     }
@@ -115,7 +211,7 @@ pub unsafe extern "system" fn sidle_long_path(short: *const u16, long: *mut u16,
 /// `C:\` of a path that starts with it.
 #[no_mangle]
 pub unsafe extern "system" fn sidle_volume_path(file: *const u16, volume: *mut u16, size: u32) -> i32 {
-    let found = GetVolumePathNameW(file, volume, size);
+    let found = volume_path(file, volume, size);
     if found != 0 || GetLastError() != ACCESS_DENIED {
         return found;
     }
@@ -139,7 +235,7 @@ pub unsafe extern "system" fn sidle_volume_path(file: *const u16, volume: *mut u
 /// still says what it is. A pattern is a real listing, and stays refused.
 #[no_mangle]
 pub unsafe extern "system" fn sidle_find_first(name: *const u16, data: *mut FindData) -> *mut c_void {
-    let found = FindFirstFileW(name, data);
+    let found = find_first(name, data);
     if found != INVALID_HANDLE || GetLastError() != ACCESS_DENIED {
         return found;
     }
@@ -167,7 +263,7 @@ pub unsafe extern "system" fn sidle_find_first(name: *const u16, data: *mut Find
     {
         return refused();
     }
-    let search = FindFirstFileW(own.as_ptr(), data);
+    let search = find_first(own.as_ptr(), data);
     if search == INVALID_HANDLE {
         return refused();
     }
