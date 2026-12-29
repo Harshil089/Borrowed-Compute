@@ -25,10 +25,11 @@ jobs:
           icacls "C:\Program Files\nodejs"
           icacls "C:\Program Files"
           icacls C:\
-      - name: Probe as an ordinary PC, Program Files open to app packages
+          Get-Service mpssvc, bfe | Format-Table Name, Status, StartType | Out-String
+          Get-NetFirewallProfile | Format-Table Name, Enabled | Out-String
+      - name: Probe with Node where the installer puts it
         shell: pwsh
         run: |
-          icacls "C:\Program Files\nodejs" /grant "*S-1-15-2-1:(OI)(CI)RX" /T /Q
           cargo test -p bc-agent --lib windows_shell_probe -- --nocapture
       - name: Probe with Node behind a link outside the profile, as nvm-windows has it
         if: always()

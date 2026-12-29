@@ -217,6 +217,7 @@ fn isolated_env(cache: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
 /// (`/usr/bin:/bin:/usr/sbin:/sbin`), which hides tools installed by Homebrew, rustup,
 /// nvm and the like. Jobs get the PATH of the user's login shell instead, the one their
 /// terminal uses, asked once and then reused.
+#[cfg(unix)]
 pub async fn job_path() -> Option<std::ffi::OsString> {
     static PATH: tokio::sync::OnceCell<Option<std::ffi::OsString>> = tokio::sync::OnceCell::const_new();
     PATH.get_or_init(login_shell_path).await.clone()
@@ -252,9 +253,11 @@ async fn login_shell_path() -> Option<std::ffi::OsString> {
     std::env::join_paths(dirs).ok()
 }
 
-#[cfg(not(unix))]
-async fn login_shell_path() -> Option<std::ffi::OsString> {
-    None
+/// On Windows an app keeps the PATH it was started with, so a tool installed since would
+/// stay unknown until the app restarts. This is the one a new terminal would get.
+#[cfg(windows)]
+pub async fn job_path() -> Option<std::ffi::OsString> {
+    crate::sandbox_windows::current_path()
 }
 
 async fn execute(
@@ -276,6 +279,10 @@ async fn execute(
     let (program, args) = req.argv.split_first().context("empty argv")?;
 
     let path = job_path().await;
+    // The Microsoft Store's stand-ins (`python.exe` that opens the Store) cannot start in
+    // a job and hide the real program behind them.
+    #[cfg(windows)]
+    let path = path.and_then(|p| std::env::join_paths(std::env::split_paths(&p).filter(|d| !d.ends_with("Microsoft\\WindowsApps"))).ok());
     // Resolve the program on the job's PATH; Command looks it up on the agent's own.
     let lookup = path.clone().or_else(|| std::env::var_os("PATH"));
     let program_path = find_program(program, lookup.as_deref(), &workdir);
@@ -959,12 +966,19 @@ mod tests {
         ];
         let real = r#"{"name":"r","private":true,"type":"module","scripts":{"build":"vite build","both":"vite build && node -e \"console.log('after')\"","env":"cross-env A=b node -e \"console.log(process.env.A)\""},"devDependencies":{"vite":"6.4.1","cross-env":"7.0.3"}}"#;
         let vite = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        let ask = "const t=Date.now(),say=(n)=>(r)=>console.log(n,Date.now()-t+'ms',r&&(r.status||r.address||r.code||(r.cause&&r.cause.code)||String(r)));\
+                   require('dns').lookup('registry.npmjs.org',(e,a)=>say('lookup')(e||{address:a}));\
+                   require('dns').promises.resolve4('registry.npmjs.org').then(say('resolve4'),say('resolve4 failed'));\
+                   fetch('https://registry.npmjs.org/is-odd').then(say('fetch'),say('fetch failed'));\
+                   const s=require('net').connect(443,'104.16.0.34',()=>{say('tcp')();s.end()}).on('error',say('tcp failed'));\
+                   setTimeout(()=>process.exit(),12000)";
         for argv in [
-            &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build"][..],
-            &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run both && npm run env"],
+            &["node", "-e", ask][..],
+            &["cmd", "/d", "/c", "curl.exe -sS -m 8 -o NUL -w %{http_code} https://registry.npmjs.org/is-odd"],
+            &["cmd", "/d", "/c", "npm install --no-audit --no-fund --loglevel=http --fetch-timeout=8000 --fetch-retries=0"],
         ] {
-            let (msgs, _, _) = tokio::time::timeout(Duration::from_secs(150), run(request(argv, Some(140)), archive(&vite))).await.unwrap();
-            println!("\nPROBE {argv:?}\n  end {:?}\n  out {:?}\n  err {:?}", exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
+            let msgs = run_within(request(argv, Some(45)), archive(&vite)).await;
+            println!("\nPROBE {:?}\n  end {:?}\n  out {:?}\n  err {:?}", &argv[..1], exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
         }
         for argv in [
             &["cmd", "/d", "/c", "where node & where npm"][..],

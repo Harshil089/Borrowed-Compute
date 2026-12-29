@@ -65,6 +65,9 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
 };
 use windows_sys::Win32::System::Pipes::CreatePipe;
+use windows_sys::Win32::System::Registry::{
+    RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
+};
 use windows_sys::Win32::System::Threading::{
     CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
     ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
@@ -99,7 +102,7 @@ const TOOLCHAIN_CAPABILITY: &str = "borrowedComputeToolchains";
 /// Toolchain folders inside the user's profile, relative to `%USERPROFILE%`.
 const PROFILE_TOOLCHAINS: &[&str] = &[".rustup", ".cargo\\bin", ".bun", ".deno", "go\\bin", "scoop"];
 /// Relative to `%LOCALAPPDATA%`: per-user installs of Python, Node and the like.
-const LOCAL_TOOLCHAINS: &[&str] = &["Programs", "Volta", "fnm", "uv\\python"];
+const LOCAL_TOOLCHAINS: &[&str] = &["Programs", "Volta", "fnm", "nvm", "uv\\python"];
 /// Relative to `%APPDATA%`: nvm-windows and npm's global commands.
 const ROAMING_TOOLCHAINS: &[&str] = &["nvm", "npm"];
 
@@ -608,8 +611,79 @@ fn toolchain_capability() -> Option<PSID> {
     sid.map(|s| s as PSID)
 }
 
-/// The toolchain folders that exist on this PC: the fixed list, and every PATH folder
-/// inside the user's profile.
+/// A string from the registry, with its `%NAME%` parts filled in from the environment
+/// stored beside it, else from this process's own.
+fn environment_value(root: HKEY, name: &str, expand: bool) -> Option<String> {
+    let key = if root == HKEY_LOCAL_MACHINE { "SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment" } else { "Environment" };
+    let (key, value) = (wide(OsStr::new(key)), wide(OsStr::new(name)));
+    let flags = RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ | RRF_NOEXPAND;
+    let mut bytes = 0u32;
+    // SAFETY: NUL-terminated names; the first call only asks for the size.
+    if unsafe { RegGetValueW(root, key.as_ptr(), value.as_ptr(), flags, null_mut(), null_mut(), &mut bytes) } != 0 {
+        return None;
+    }
+    let mut buffer = vec![0u16; bytes as usize / 2 + 1];
+    bytes = size_of_val(buffer.as_slice()) as u32;
+    // SAFETY: a buffer of `bytes` bytes.
+    if unsafe { RegGetValueW(root, key.as_ptr(), value.as_ptr(), flags, null_mut(), buffer.as_mut_ptr() as _, &mut bytes) } != 0 {
+        return None;
+    }
+    let text = String::from_utf16_lossy(&buffer[..buffer.iter().position(|c| *c == 0).unwrap_or(buffer.len())]);
+    if !expand {
+        return Some(text);
+    }
+    let known = |n: &str| {
+        environment_value(HKEY_CURRENT_USER, n, false).or_else(|| environment_value(HKEY_LOCAL_MACHINE, n, false)).filter(|v| !v.contains('%')).or_else(|| std::env::var(n).ok())
+    };
+    // Odd pieces between percent signs are names; an unknown one stays as it was.
+    Some(text.split('%').enumerate().map(|(i, part)| if i % 2 == 1 { known(part).unwrap_or_else(|| format!("%{part}%")) } else { part.to_string() }).collect())
+}
+
+/// The PATH a program started now would get: this PC's and this user's, then anything else
+/// this process has.
+pub fn current_path() -> Option<OsString> {
+    let stored = [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].map(|root| environment_value(root, "Path", true).unwrap_or_default());
+    let own = std::env::var_os("PATH").unwrap_or_default();
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    for dir in stored.iter().flat_map(std::env::split_paths).chain(std::env::split_paths(&own)) {
+        if dir.is_absolute() && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    }
+    std::env::join_paths(dirs).ok()
+}
+
+/// The PATH folders that hold installed programs, with the folders their links lead to:
+/// nvm-windows, for one, puts a link outside the profile on PATH. Not Windows' own, which
+/// every job can read, nor a folder that holds the user's profile.
+fn program_dirs() -> Vec<PathBuf> {
+    let Some(path) = current_path() else { return Vec::new() };
+    let profile = std::env::var_os("USERPROFILE").map(PathBuf::from);
+    let windows = std::env::var_os("SystemRoot").map(PathBuf::from);
+    let mut all = Vec::new();
+    for dir in std::env::split_paths(&path) {
+        // canonicalize gives \\?\C:\…, which nothing else here compares equal to.
+        let real = std::fs::canonicalize(&dir).ok().and_then(|d| Some(PathBuf::from(d.to_str()?.strip_prefix(r"\\?\")?))).filter(|d| d.is_absolute());
+        all.extend(real.filter(|r| *r != dir));
+        all.push(dir);
+    }
+    all.retain(|d| {
+        // Not a drive itself.
+        d.parent().is_some()
+            && !windows.as_ref().is_some_and(|w| d.starts_with(w))
+            && !profile.as_ref().is_some_and(|p| p.starts_with(d))
+    });
+    all
+}
+
+/// Whether jobs can already list, read and run what is in `dir`.
+fn open_to_jobs(dir: &Path, capability: PSID) -> bool {
+    let needed = FILE_GENERIC_READ | FILE_GENERIC_EXECUTE;
+    rights(dir, capability) & needed == needed
+}
+
+/// The toolchain folders that exist on this PC: the fixed list, and every PATH folder that
+/// holds programs, unless jobs can read it already, as they can most of Program Files.
 fn toolchain_dirs() -> Vec<PathBuf> {
     let under = |var: &str, dirs: &[&str]| -> Vec<PathBuf> {
         std::env::var_os(var).map_or_else(Vec::new, |base| dirs.iter().map(|d| Path::new(&base).join(d)).collect())
@@ -617,9 +691,8 @@ fn toolchain_dirs() -> Vec<PathBuf> {
     let mut all = under("USERPROFILE", PROFILE_TOOLCHAINS);
     all.extend(under("LOCALAPPDATA", LOCAL_TOOLCHAINS));
     all.extend(under("APPDATA", ROAMING_TOOLCHAINS));
-    if let (Some(profile), Some(path)) = (std::env::var_os("USERPROFILE"), std::env::var_os("PATH")) {
-        all.extend(std::env::split_paths(&path).filter(|d| d.starts_with(&profile)));
-    }
+    let capability = toolchain_capability();
+    all.extend(program_dirs().into_iter().filter(|d| !capability.is_some_and(|c| open_to_jobs(d, c))));
     all.retain(|d| d.is_dir());
     all.sort();
     all.dedup();
@@ -846,7 +919,14 @@ fn rights(path: &Path, capability: PSID) -> u32 {
 /// to jobs, or the app's firewall rule.
 pub fn setup_needed() -> bool {
     let Some(capability) = toolchain_capability() else { return false };
-    !open_folder_attributes(capability, &setup_folders()).is_empty() || !firewall_rule_exists()
+    !open_folder_attributes(capability, &setup_folders()).is_empty() || !closed_programs(capability).is_empty() || !firewall_rule_exists()
+}
+
+/// PATH folders jobs cannot read and this process may not open to them: Node in a Program
+/// Files whose defaults were changed, or a folder an administrator made.
+fn closed_programs(capability: PSID) -> Vec<PathBuf> {
+    let access = FILE_GENERIC_READ | FILE_GENERIC_EXECUTE;
+    program_dirs().into_iter().filter(|d| d.is_dir() && !open_to_jobs(d, capability) && grant(d, capability, access).is_err()).collect()
 }
 
 /// The one-time setup that needs an administrator, run elevated from the installer or when
@@ -857,7 +937,8 @@ pub fn setup_needed() -> bool {
 pub fn setup() -> io::Result<()> {
     let mut failed = Vec::new();
     if let Some(capability) = toolchain_capability() {
-        failed = open_folder_attributes(capability, &setup_folders());
+        failed = closed_programs(capability);
+        failed.extend(open_folder_attributes(capability, &setup_folders()));
     }
     let program = std::env::current_exe()?;
     let netsh = |args: &[&str]| {
