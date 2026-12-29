@@ -74,7 +74,7 @@ The owner chose a precise, quiet language (owner decision, 2026-11-05, replacing
 
 Warm-grey window, white cards, ink text in three steps. The accent is ink itself: black in light mode, near-white in dark mode. It marks the primary button, the selected item, progress, switches and focus. Anything filled with the accent carries `--on-accent` for its text or knob, so it stays visible in both modes. There is no purple or indigo anywhere.
 
-Green, amber and red appear only as status: outlined pills and banners.
+Green, amber and red appear only as status: outlined pills and banners, and the added and removed lines of a file change.
 
 The live core grid is the one place colour carries load. Each cell's opacity is that core's measured use. The whole grid shifts from ink (light load) to a yellow gradient (medium, average over 40%) to a red gradient (heavy, over 66%), gliding between bands.
 
@@ -94,15 +94,26 @@ Geist and Geist Mono, bundled in `ui/fonts/` (SIL OFL, `OFL.txt`), with the syst
 Both apps are a sidebar and a main area.
 
 **Sidebar:**
-- **Use:** devices to run on, with "On this network" below them.
-- **Running:** servers you started.
-- **This device:** Overview, Activity, Paired devices, Sharing, Settings, with the lending status beside the heading.
-- **Foot:** the account and appearance.
+- **Pages:** Mesh, Agent and This device, with the lending status at the end of its row. Only what people open every day gets a row here; anything set once lives in Settings.
+- **Run on:** computers to run on, each as its pixel drawing at one pixel a square, with "On this network" and the servers you started below them. A row has a button only when there is something to do (Pair, Leave).
+- **Foot:** the account, which opens Settings.
 - One sliding highlight marks where you are.
 
+**Native feel:** the web view never shows. The arrow cursor everywhere but text links, the system's right-click menu only in fields and on selected text, and no page shortcuts such as reload, print or find (`motion.js`, `tauri.conf.json`).
+
 **Main area:**
-- **New run:** the page header, then the run card. The run card holds the folder and the command with suggestions, a four-step progress bar, then options and the Run button. Below it sits the output card, with the log on the left and the measured summary on the right.
-- **Overview:** the lending switch, requests to approve, the current run (with the live core grid) and running servers.
+- **New run:** the page header, then the run card. The run card shows the two computers with the wire between them, the folder and the command with suggestions, then options and the Run button; a four-step progress bar appears while a run is on. Below it sits the output card, with the log on the left and the measured summary on the right.
+- **Mesh:** a desk of the account's computers, always measuring while the page is on screen.
+  - Each computer is a pixel drawing (`pixel.js`, 2px squares, 96 by 60) with its maker's mark: a laptop from behind, or a desktop from the front with its machine beside the screen (flat for a Mac mini, taller for a Mac Studio, a tower for a PC; an iMac is one piece). Makers without a drawn mark have their name in pixel letters. Apple lids are silver, the rest graphite.
+  - **Interconnected** (the default): every computer that can help is connected. Plugs fly out one after another (420ms each, 300ms apart) along the planner's own order, each computer's layers showing as its plug lands. Computers the plan rests are joined to this one by a grey cable. It plays when the plan changes, never in a loop.
+  - **Manual**: dragging a plug from one computer to another joins them, and the planner splits the model over every computer joined to this one. A click, or Enter, on a plug and then on the other computer does the same.
+  - The split is one square for each layer, grouped by the computer that holds it.
+- **Agent:** a work log, not a chat: no bubbles, no cards around the conversation.
+  - The start page is the composer over the past conversations.
+  - An open conversation fills the main area. Each request opens a turn as its heading; under it, what the agent did is a ledger of one-line steps (verb, what it worked on, what came of it, read from the result), and a step opens to its diff or output.
+  - Only a step that waits for approval is raised off the page, with the whole change or command on it.
+- **This device:** the lending switch, requests to approve, the current run (with the live core grid; shown while something runs and for a minute after), running servers, and recent runs with how long ago each ended.
+- **Settings:** Account, Paired devices, Sharing, Appearance and App, one below the other: what each is on the left, its controls on the right, a line between them. The Agent page's Memory and servers follows the same layout.
 
 ## Components
 

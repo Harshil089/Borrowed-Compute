@@ -76,7 +76,7 @@ other computer once the job ends.
    [Windows](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe).
    > The Mac app is not notarized yet: the first time, open **System Settings › Privacy & Security** and click **Open Anyway**. On Windows, SmartScreen may warn; choose **More info › Run anyway**.
 2. **On your first computer**, sign in with GitHub or Google and choose **Keep the account on this computer**.
-3. **On each other computer**, the app asks *Where does your account live?* Pick your first computer from the network list, or paste its code (shown under **Paired devices**), and sign in with the same account.
+3. **On each other computer**, the app asks *Where does your account live?* Pick your first computer from the network list, or paste its code (shown in **Settings**, under **Paired devices**), and sign in with the same account.
 4. **Pair once.** Click **Pair** next to the computer you want to use. It shows a code; type that code into the request on the other computer.
 5. **Run.** Choose a project folder, pick or type a command, and press **Run**.
 

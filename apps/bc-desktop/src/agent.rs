@@ -102,7 +102,7 @@ async fn brain(state: &AppState, mesh: &MeshState, agent: &AgentState) -> CmdRes
     }
     let server = model_server(state);
     if !server.is_set() {
-        return Err("Start a model on the Mesh page, or set a model server under Memory.".into());
+        return Err("Start a model on the Mesh page, or set a model server under Memory and servers.".into());
     }
     let mut kept = agent.server.lock().unwrap();
     if kept.as_ref().is_none_or(|(s, _)| *s != server) {

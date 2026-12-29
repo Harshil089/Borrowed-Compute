@@ -23,17 +23,17 @@
     <symbol id="i-doc" viewBox="0 0 16 16"><path d="M4 1.75h5.5l3 3v9.5H4z"/><path d="M9.5 1.75v3h3M6 8.5h4.5M6 11h4.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
     <symbol id="i-x" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></symbol>
-    <symbol id="i-key" viewBox="0 0 16 16"><circle cx="5.5" cy="10.5" r="3"/><path d="m7.6 8.4 5.4-5.4M11 5l1.6 1.6"/></symbol>
     <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7.5 8 11l3.5-3.5M3 13.5h10"/></symbol>
     <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.2"/><path d="M10.75 5.25V3.5c0-.7-.55-1.25-1.25-1.25H3.5c-.7 0-1.25.55-1.25 1.25v6c0 .7.55 1.25 1.25 1.25h1.75"/></symbol>
-    <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6.5H10v-4H6v4H2.5z"/></symbol>
-    <symbol id="i-list" viewBox="0 0 16 16"><path d="M5.5 4h8M5.5 8h8M5.5 12h8M2.5 4h.5M2.5 8h.5M2.5 12h.5"/></symbol>
     <symbol id="i-laptop" viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="7.5" rx="1"/><path d="M1.5 13h13"/></symbol>
-    <symbol id="i-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.5"/><path d="M1.5 13.5c.4-2.4 2.2-3.8 4.5-3.8s4.1 1.4 4.5 3.8M10.5 3.2a2.4 2.4 0 0 1 0 4.6M12 9.9c1.4.5 2.3 1.7 2.5 3.6"/></symbol>
     <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.8v1.6M8 12.6v1.6M14.2 8h-1.6M3.4 8H1.8M12.4 3.6l-1.1 1.1M4.7 11.3l-1.1 1.1M12.4 12.4l-1.1-1.1M4.7 4.7 3.6 3.6"/></symbol>
     <symbol id="i-mesh" viewBox="0 0 16 16"><circle cx="3.5" cy="4" r="1.75"/><circle cx="12.5" cy="4" r="1.75"/><circle cx="8" cy="12" r="1.75"/><path d="M5.25 4h5.5M4.4 5.5l2.7 5M11.6 5.5l-2.7 5"/></symbol>
     <symbol id="i-agent" viewBox="0 0 16 16"><path d="M3 4.5 6.5 8 3 11.5M8.5 11.5H13"/></symbol>
     <symbol id="i-sidebar" viewBox="0 0 16 16"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 2.75v10.5"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 7 9"><path d="M1 0h1v3H1zM5 0h1v3H5zM0 3h7v3H0zM1 6h5v1H1zM2 7h3v1H2zM3 8h1v1H3z"/></symbol>
+    <symbol id="i-plug-loose" viewBox="0 0 12 9"><path d="M0 0h1v6H0zM1 5h3v1H1zM4 4h1v3H4zM5 3h1v5H5zM6 2h3v7H6zM9 3h3v1H9zM9 7h3v1H9z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 16 16"><path d="M4.5 6.5 8 10l3.5-3.5"/></symbol>
     <symbol id="i-out" viewBox="0 0 16 16"><path d="M6 13.5H3.5a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1H6M10.5 11 13.5 8l-3-3M13.5 8H6"/></symbol>
   </svg>
 
@@ -86,17 +86,21 @@
       <div class="nav-pill" id="nav-pill" aria-hidden="true"></div>
       <div class="side-brand brand"><svg><use href="#i-mark"/></svg><span class="wordmark">Borrowed Compute</span></div>
 
+      <nav class="side-section side-pages" aria-label="Pages">
+        <button class="nav-item" data-nav="mesh" data-title="Mesh"><svg class="icon"><use href="#i-mesh"/></svg>Mesh<span id="mesh-live" class="count hidden">On</span></button>
+        <button class="nav-item" data-nav="agent" data-title="Agent"><svg class="icon"><use href="#i-agent"/></svg>Agent<span id="agent-live" class="count hidden">Working</span></button>
+        <button id="lend-nav" class="nav-item hidden" data-nav="overview" data-title="This device"><svg class="icon"><use href="#i-laptop"/></svg>This device<span id="nav-count" class="count hidden"></span><span id="lend-pill" class="pill"><span>Starting</span></span></button>
+      </nav>
+
       <div class="side-section">
         <div class="side-title">
-          <span>Use</span>
+          <span>Run on</span>
           <span class="side-actions">
             <button id="add-open" class="icon-btn" title="Add a device" aria-label="Add a device"><svg class="icon"><use href="#i-plus"/></svg></button>
             <button id="refresh" class="icon-btn" title="Refresh" aria-label="Refresh"><svg class="icon"><use href="#i-refresh"/></svg></button>
           </span>
         </div>
         <div id="macs" class="macs"></div>
-        <button class="nav-item" data-nav="mesh" data-title="Mesh"><svg class="icon"><use href="#i-mesh"/></svg>Mesh<span id="mesh-live" class="count hidden">On</span></button>
-        <button class="nav-item" data-nav="agent" data-title="Agent"><svg class="icon"><use href="#i-agent"/></svg>Agent<span id="agent-live" class="count hidden">Working</span></button>
       </div>
 
       <div id="nearby-box" class="side-section hidden">
@@ -110,21 +114,8 @@
         <p class="side-note">Servers keep running and keep that computer awake until you stop them.</p>
       </div>
 
-      <nav id="lend-nav" class="side-section hidden" aria-label="This device">
-        <div class="side-title"><span>This device</span><span id="lend-pill" class="pill"><span>Starting</span></span></div>
-        <button class="nav-item" data-nav="overview" data-title="Overview"><svg class="icon"><use href="#i-home"/></svg>Overview<span id="nav-count" class="count hidden"></span></button>
-        <button class="nav-item" data-nav="activity" data-title="Activity"><svg class="icon"><use href="#i-list"/></svg>Activity</button>
-        <button class="nav-item" data-nav="devices" data-title="Paired devices"><svg class="icon"><use href="#i-laptop"/></svg>Paired devices</button>
-        <button class="nav-item" data-nav="sharing" data-title="Sharing"><svg class="icon"><use href="#i-users"/></svg>Sharing</button>
-        <button class="nav-item" data-nav="settings" data-title="Settings"><svg class="icon"><use href="#i-gear"/></svg>Settings</button>
-      </nav>
-
       <div class="side-foot">
-        <div class="who"><span id="me-code" class="avatar" aria-hidden="true">PC</span><span class="who-text"><b id="account"></b><span id="me-kind">This computer</span></span></div>
-        <div class="segmented" role="group" aria-label="Appearance"><button data-appearance="light">Light</button><button data-appearance="dark">Dark</button><button data-appearance="system">Auto</button></div>
-        <button id="settings" class="nav-item"><svg class="icon"><use href="#i-key"/></svg>Account device</button>
-        <button id="updates" class="nav-item"><svg class="icon"><use href="#i-down"/></svg>Updates</button>
-        <button id="signout" class="nav-item"><svg class="icon"><use href="#i-out"/></svg><span>Sign out</span></button>
+        <button class="nav-item who" data-nav="settings" data-title="Settings"><span id="me-pc" class="mini"></span><span class="who-text"><b id="account"></b><span>Settings</span></span><svg class="icon"><use href="#i-gear"/></svg></button>
       </div>
     </aside>
 
@@ -133,10 +124,8 @@
       <header class="page-head">
         <div>
           <h1 class="page-title">New run</h1>
-          <p class="page-sub"><span id="route-from-name">This computer</span> <span class="arrow">→</span> <span id="route-to-name">Choose a device</span></p>
-          <span id="route-from" class="hidden">PC</span><span id="route-to" class="hidden">MAC</span>
         </div>
-        <div class="tabs"><span id="run-tab" class="tab red">Ready</span><span id="date-tab" class="tab"></span></div>
+        <div class="tabs"><span id="run-tab" class="tab red hidden">Ready</span></div>
       </header>
 
       <div class="main-scroll">
@@ -144,15 +133,15 @@
 
         <section class="card run">
           <div class="route" aria-hidden="true">
-            <div class="node" id="node-from"><span class="node-ico" id="node-from-code">PC</span><span class="node-text"><b>This computer</b><small id="node-from-name"></small></span></div>
+            <div class="node" id="node-from"><span class="node-pc" id="node-from-pc"></span><span class="node-text"><b>This computer</b><small id="node-from-name"></small></span></div>
             <div class="wire" id="wire"><span class="wire-label" id="wire-label">direct · encrypted</span><i class="wire-fill" id="wire-fill"></i><i class="packet" id="packet"></i></div>
-            <div class="node to" id="node-to"><span class="node-ico" id="node-to-code">DEV</span><span class="node-text"><b id="node-to-name">Choose a device</b><small id="node-to-kind"></small></span></div>
+            <div class="node to" id="node-to"><span class="node-pc" id="node-to-pc"></span><span class="node-text"><b id="node-to-name">Choose a device</b><small id="node-to-kind"></small></span></div>
           </div>
           <div class="run-fields">
             <label class="field" for="folder">
               <span class="label">Project folder</span>
               <div class="inline">
-                <input id="folder" type="text" placeholder="Choose the folder to send" spellcheck="false">
+                <input id="folder" type="text" placeholder="Choose the folder to send" spellcheck="false" autocomplete="off">
                 <button id="choose" type="button"><svg class="icon"><use href="#i-folder"/></svg>Choose</button>
               </div>
             </label>
@@ -190,7 +179,7 @@
 
         <section class="card output">
           <div class="card-head">
-            <div class="output-title"><h2 class="heading">Output</h2><span id="phase" class="phase">Output appears here as the other computer produces it.</span></div>
+            <div class="output-title"><h2 class="heading">Output</h2><span id="phase" class="phase"></span></div>
             <button id="clear" class="link">Clear</button>
           </div>
           <div class="output-body">
@@ -202,20 +191,18 @@
      </div>
 
      <div id="lend-view" class="view hidden">
-      <header class="page-head"><h1 id="page-title" class="page-title">Overview</h1></header>
+      <header class="page-head"><h1 id="page-title" class="page-title">This device</h1></header>
       <div class="main-scroll lend-scroll">
       <div id="lend-error" class="banner bad hidden"></div>
-      <!-- Overview -->
+      <!-- This device: lending, what runs now and what ran -->
       <div class="page" data-page="overview">
-        <section class="card settings">
-          <label class="setting">
-            <span class="setting-text">
-              <strong>Lend this device</strong>
-              <span id="lend-about">Paired devices on your account can run jobs here, each walled off in its own workspace.</span>
-            </span>
-            <span class="switch"><input id="lending" type="checkbox"><span></span></span>
-          </label>
-        </section>
+        <label class="setting lend-row">
+          <span class="setting-text">
+            <strong>Lend this device</strong>
+            <span id="lend-about">Paired devices on your account can run jobs here, each walled off in its own workspace.</span>
+          </span>
+          <span class="switch"><input id="lending" type="checkbox"><span></span></span>
+        </label>
         <section id="requests-block" class="block hidden">
           <h2 class="heading">Requests to approve</h2>
           <div id="requests" class="requests"></div>
@@ -224,12 +211,11 @@
         <section class="card live-run" id="live-run">
           <div class="card-head">
             <h2 class="heading" id="live-heading">Current run</h2>
-            <div class="tabs"><span id="arr-tab" class="tab red">Waiting</span><span id="arr-date" class="tab"></span></div>
+            <span id="arr-tab" class="tab red">Waiting</span>
           </div>
           <div class="live-grid">
             <div class="card-body live-body">
               <div class="route-line">
-                <span id="arr-from" class="hidden">PC</span><span id="arr-to" class="hidden">MAC</span>
                 <span id="arr-from-name" class="route-name">Another device</span><span class="arrow">→</span><span id="arr-to-name" class="route-name">This computer</span>
               </div>
               <div class="arr-run">
@@ -253,7 +239,7 @@
           <div id="arr-stub" class="arr-stub hidden"></div>
         </section>
 
-<section id="lend-mesh-block" class="block hidden">
+        <section id="lend-mesh-block" class="block hidden">
           <h2 class="heading">Running for a mesh</h2>
           <div id="lend-mesh" class="table card"></div>
         </section>
@@ -264,39 +250,170 @@
           </div>
           <div id="lend-services" class="table card"></div>
         </section>
-      </div>
-
-      <!-- Activity -->
-      <div class="page hidden" data-page="activity">
         <section class="block">
           <div class="block-head">
             <h2 class="heading">Recent runs</h2>
-            <button id="open-logs"><svg class="icon"><use href="#i-doc"/></svg>Open logs</button>
+            <button id="open-logs" class="link">Open logs</button>
           </div>
           <div id="jobs" class="table card"></div>
         </section>
       </div>
 
-      <!-- Devices -->
-      <div class="page hidden" data-page="devices">
-        <section id="route-block" class="block">
-          <h2 class="heading">Your code</h2>
-          <div id="connect" class="connect card"></div>
+      <!-- Mesh: a desk of this account's computers. Plugging one into another joins them, and the planner splits the model. -->
+      <div class="page hidden" data-page="mesh">
+        <p class="muted mesh-about">Run one model across your computers, wherever they are. Each one downloads only its own layers, keeps them in memory while the model runs, and drops them when you stop.</p>
+        <div class="mesh-ask">
+          <div class="field mesh-link">
+            <div class="mesh-model-head">
+              <label class="label" for="mesh-model">Model from Hugging Face</label>
+              <span id="hf-state" class="hint hidden"></span>
+              <button id="hf-connect" class="link">Connect Hugging Face</button>
+            </div>
+            <div class="combo">
+              <input id="mesh-model" type="text" placeholder="Paste a model's link" role="combobox" aria-expanded="false" aria-controls="mesh-models" aria-autocomplete="list" aria-describedby="mesh-model-hint" autocomplete="off" spellcheck="false">
+              <div id="mesh-models-box" class="combo-box hidden"><ul id="mesh-models" role="listbox" aria-label="Models on Hugging Face"></ul><p id="mesh-models-note" class="hint" role="status"></p></div>
+            </div>
+            <p id="mesh-model-hint" class="hint">Paste a GGUF model's page, or one .gguf file of it. From a page, the 4-bit Q4_K_M file is used when there is one.</p>
+          </div>
+          <div class="mesh-choices">
+            <div class="field"><span class="label">Plan for</span>
+              <div class="segmented" role="group" aria-label="Plan for"><button data-goal="latency" aria-pressed="true">One conversation</button><button data-goal="throughput" aria-pressed="false">Many requests</button></div>
+            </div>
+            <div class="field"><span class="label">Connections</span>
+              <div class="segmented" role="group" aria-label="Connections"><button data-wiring="auto" title="Every computer that can help connects by itself, in the order the planner runs them">Interconnected</button><button data-wiring="manual" title="Only the computers you plug in take part">Manual</button></div>
+            </div>
+          </div>
+        </div>
+        <section class="card mesh-board" aria-label="Your computers">
+          <div id="mesh-desk" class="desk">
+            <svg id="mesh-cables" class="desk-cables" aria-hidden="true"></svg>
+            <div id="mesh-pcs" class="desk-pcs"></div>
+            <div id="mesh-ends"></div>
+            <svg id="mesh-held" class="plug hidden" viewBox="0 0 7 9" aria-hidden="true"><use href="#i-plug"/></svg>
+          </div>
+          <p id="mesh-readout" class="desk-readout"></p>
+          <p id="mesh-said" class="sr-only" role="status"></p>
+          <div class="mesh-split">
+            <div id="mesh-plan"></div>
+            <div id="mesh-msg" class="banner hidden" role="status"></div>
+            <div class="mesh-foot">
+              <div id="mesh-sum" class="mesh-sum"></div>
+              <div id="mesh-phase" class="row muted hidden"><span class="spinner"></span><span id="mesh-phase-text"></span><button id="mesh-cancel">Cancel</button></div>
+              <button id="mesh-stop" class="danger hidden">Stop</button>
+              <button id="mesh-run" class="primary">Start</button>
+            </div>
+          </div>
         </section>
-        <section class="block">
-          <h2 class="heading">Paired devices</h2>
-          <div id="paired" class="list card"></div>
+        <section id="mesh-running" class="block hidden">
+          <h2 class="heading">Serving <span id="mesh-name"></span></h2>
+          <p class="muted">Any app that speaks the OpenAI API can use it at this address:</p>
+          <div id="mesh-url" class="address"></div>
+        </section>
+        <section id="mesh-hosted-block" class="block hidden">
+          <h2 class="heading">This device in other meshes</h2>
+          <div id="mesh-hosted" class="table card"></div>
         </section>
       </div>
 
-      <!-- Sharing -->
-      <div class="page hidden" data-page="sharing">
-        <section class="block">
-          <div class="card settings">
+      <!-- Agent: a start page (the composer over past conversations), or one conversation as a work log. -->
+      <div class="page hidden" data-page="agent">
+        <div id="agent-reminders"></div>
+        <div id="agent" class="agent" data-view="start">
+          <header class="agent-bar">
+            <button id="agent-back" class="agent-back"><svg class="icon"><use href="#i-back"/></svg>Conversations</button>
+            <h2 id="agent-title" class="heading"></h2>
+          </header>
+          <div id="agent-scroll" class="agent-scroll">
+            <div id="agent-log" class="agent-log selectable" role="log" aria-label="Conversation"></div>
+            <p id="agent-working" class="agent-working hidden"><span class="spinner"></span><span></span></p>
+          </div>
+          <form id="agent-form" class="agent-compose">
+            <div id="agent-nomodel" class="banner warn hidden">No model is running. <button id="agent-to-mesh" type="button" class="link">Start one on the Mesh page</button> or <button id="agent-to-server" type="button" class="link">set a model server</button>. huggingface.co/unsloth/Qwen3-8B-GGUF is the fastest for tool use.</div>
+            <div id="agent-error" class="banner bad selectable hidden" role="alert"></div>
+            <div class="agent-box">
+              <textarea id="agent-input" rows="1" placeholder="Ask something, or give it a task in the folder" aria-label="Message" autocomplete="off"></textarea>
+              <div class="agent-controls">
+                <span class="agent-folder-box">
+                  <button id="agent-folder" type="button" class="agent-quiet"><svg class="icon"><use href="#i-folder"/></svg><span id="agent-folder-text"></span></button>
+                  <button id="agent-folder-clear" type="button" class="icon-btn hidden" title="Detach the folder" aria-label="Detach the folder"><svg class="icon"><use href="#i-x"/></svg></button>
+                </span>
+                <span class="agent-pick"><select id="agent-mode" aria-label="What runs without asking" aria-describedby="agent-mode-about">
+                  <option value="ask">Manual</option>
+                  <option value="edits">Accept edits</option>
+                  <option value="auto">Auto</option>
+                  <option value="plan">Plan</option>
+                </select><svg class="icon"><use href="#i-chev"/></svg></span>
+                <span id="agent-mode-about" class="hint agent-mode-about"></span>
+                <span class="agent-end">
+                  <label class="check" title="Lets the model reason before it answers: better plans, slower steps"><input id="agent-think" type="checkbox"><span>Think first</span></label>
+                  <button id="agent-stop" type="button" class="danger hidden">Stop</button>
+                  <button id="agent-send" type="submit" class="primary">Send</button>
+                </span>
+              </div>
+            </div>
+          </form>
+          <section class="agent-past" aria-labelledby="agent-past-title">
+            <div class="block-head"><h2 id="agent-past-title" class="heading">Conversations</h2><button id="agent-memory-open" class="link">Memory and servers</button></div>
+            <ul id="agent-list" class="agent-list"></ul>
+          </section>
+          <div id="agent-memory" class="agent-memory">
+            <section class="set">
+              <div><h3 class="heading">Memory</h3><p class="hint">Notes the agent keeps with remember. They go into every conversation.</p></div>
+              <div class="set-body">
+                <textarea id="agent-notes" rows="7" class="mono" aria-label="Notes" autocomplete="off"></textarea>
+                <div class="row"><button id="agent-notes-save">Save notes</button><span id="agent-notes-msg" class="hint" role="status"></span></div>
+              </div>
+            </section>
+            <section class="set">
+              <div><h3 class="heading">Model server</h3><p class="hint">Used when no model runs on the Mesh page. Any OpenAI-compatible server works, such as Ollama (http://127.0.0.1:11434/v1) or LM Studio (http://127.0.0.1:1234/v1).</p></div>
+              <div class="set-body">
+                <label class="field"><span class="label">Address</span><input id="agent-server-url" type="text" placeholder="http://127.0.0.1:11434/v1" spellcheck="false" autocomplete="off"></label>
+                <div class="agent-server">
+                  <label class="field"><span class="label">Model</span><input id="agent-server-model" type="text" placeholder="qwen3:8b" spellcheck="false" autocomplete="off"></label>
+                  <label class="field"><span class="label">Context, in tokens</span><input id="agent-server-context" type="text" inputmode="numeric" placeholder="8192" spellcheck="false" autocomplete="off"></label>
+                </div>
+                <div class="row"><button id="agent-server-save">Save server</button><span id="agent-server-msg" class="hint" role="status"></span></div>
+              </div>
+            </section>
+            <section class="set">
+              <div><h3 class="heading">MCP servers</h3><p class="hint">Tools from your own servers, in the usual mcp.json shape. Use <span class="mono">"url"</span> for one already running. They run as you, outside the job sandbox, and ask before each call unless a server has <span class="mono">"readOnly": true</span>.</p></div>
+              <div class="set-body">
+                <textarea id="agent-mcp" rows="7" class="mono" spellcheck="false" aria-label="MCP servers" placeholder='{"mcpServers": {"name": {"command": "npx", "args": ["…"]}}}' autocomplete="off"></textarea>
+                <div class="row"><button id="agent-mcp-save">Save and start</button><span id="agent-mcp-msg" class="hint" role="status"></span></div>
+              </div>
+            </section>
+            <section class="set">
+              <div><h3 class="heading">Conversations</h3><p class="hint">They stay on this computer, and the agent searches them with recall.</p></div>
+              <div class="set-body"><div class="row"><button id="agent-forget" class="danger">Delete all conversations</button></div></div>
+            </section>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="page hidden" data-page="settings">
+        <div>
+        <section id="set-account" class="set">
+          <div><h2 class="heading">Account</h2><p class="hint">Your computers find each other by signing in to the same account.</p></div>
+          <div class="set-body">
+            <div class="setting"><span class="setting-text"><strong id="account-name"></strong><span id="me-kind">This computer</span></span><button id="signout"><span>Sign out</span></button></div>
+            <div class="setting" data-signed><span class="setting-text"><strong>Account device</strong><span>The computer your account lives on. The others sign in through it.</span></span><button id="settings">Change</button></div>
+          </div>
+        </section>
+        <section id="set-devices" class="set" data-signed>
+          <div><h2 class="heading">Paired devices</h2><p class="hint">Computers on your account that may run jobs here. New ones ask first, under This device.</p></div>
+          <div class="set-body">
+            <div id="paired" class="list"></div>
+            <div id="connect" class="connect"></div>
+          </div>
+        </section>
+        <section id="set-sharing" class="set" data-signed>
+          <div><h2 class="heading">Sharing</h2><p class="hint">For people without your account. They run jobs here from their own computers.</p></div>
+          <div class="set-body">
             <label class="setting">
               <span class="setting-text">
                 <strong>Share this device</strong>
-                <span>People you invite run jobs here from their own PCs, without your account. Turning it off refuses them all and stops their servers.</span>
+                <span>Only people you invite. Turning it off refuses them all and stops their servers.</span>
               </span>
               <span class="switch"><input id="sharing" type="checkbox"><span></span></span>
             </label>
@@ -310,123 +427,20 @@
             <div id="guests-body" class="guests-body hidden">
               <form id="invite-form" class="invite-form">
                 <input id="invite-name" type="text" placeholder="Their name" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Name for the invite">
-                <button id="invite-btn" type="submit" class="primary">Create invite</button>
+                <button id="invite-btn" type="submit">Create invite</button>
               </form>
               <div id="invite-new" class="connect invite-new hidden"></div>
               <div id="guests" class="list"></div>
             </div>
           </div>
         </section>
-      </div>
-
-      <!-- Mesh: one model across several devices -->
-      <div class="page hidden" data-page="mesh">
-        <section class="block">
-          <div class="card mesh-start">
-            <p class="muted">Run one model across your paired devices, wherever they are. Each device downloads only its own layers, keeps them in memory while the model runs, and drops them when you stop.</p>
-            <div class="mesh-form">
-              <div class="field mesh-link">
-                <div class="mesh-model-head">
-                  <label class="label" for="mesh-model">Model from Hugging Face</label>
-                  <span id="hf-state" class="hint hidden"></span>
-                  <button id="hf-connect">Connect Hugging Face</button>
-                </div>
-                <div class="combo">
-                  <input id="mesh-model" type="text" placeholder="Paste a model's link" role="combobox" aria-expanded="false" aria-controls="mesh-models" aria-autocomplete="list" aria-describedby="mesh-model-hint" autocomplete="off" spellcheck="false">
-                  <div id="mesh-models-box" class="combo-box hidden"><ul id="mesh-models" role="listbox" aria-label="Models on Hugging Face"></ul><p id="mesh-models-note" class="hint" role="status"></p></div>
-                </div>
-                <p id="mesh-model-hint" class="hint">Paste a GGUF model's page, or one .gguf file of it. From a page, the 4-bit Q4_K_M file is used when there is one.</p>
-              </div>
-              <div class="field"><span class="label">Plan for</span>
-                <div class="segmented" role="group" aria-label="Plan for"><button data-goal="latency" aria-pressed="true">One conversation</button><button data-goal="throughput" aria-pressed="false">Many requests</button></div>
-              </div>
-              <div class="mesh-actions"><button id="mesh-measure">Measure devices</button><button id="mesh-run" class="primary">Start</button></div>
-            </div>
-            <div id="mesh-phase" class="row muted hidden"><span class="spinner"></span><span id="mesh-phase-text"></span><button id="mesh-cancel">Cancel</button></div>
-            <div id="mesh-msg" class="banner hidden"></div>
-          </div>
+        <section id="set-appearance" class="set">
+          <div><h2 class="heading">Appearance</h2><p class="hint">Auto follows this computer's own setting.</p></div>
+          <div class="set-body"><div class="segmented" role="group" aria-label="Appearance"><button data-appearance="light">Light</button><button data-appearance="dark">Dark</button><button data-appearance="system">Auto</button></div></div>
         </section>
-        <section id="mesh-running" class="block hidden">
-          <div class="block-head"><h2 class="heading">Serving <span id="mesh-name"></span></h2><button id="mesh-stop" class="danger">Stop</button></div>
-          <div class="card connect">
-            <p>Any app that speaks the OpenAI API can use it at this address:</p>
-            <div id="mesh-url" class="address"></div>
-          </div>
-        </section>
-        <section id="mesh-plan-block" class="block hidden">
-          <h2 class="heading">Where each part runs</h2>
-          <div id="mesh-plan" class="table card"></div>
-        </section>
-        <section id="mesh-hosted-block" class="block hidden">
-          <h2 class="heading">This device in other meshes</h2>
-          <div id="mesh-hosted" class="table card"></div>
-        </section>
-        <section class="block">
-          <h2 class="heading">Your devices</h2>
-          <div id="mesh-devices" class="table card"><div class="board-empty">Measure your devices to see each link and how much memory each can give.</div></div>
-        </section>
-      </div>
-
-      <div class="page hidden" data-page="agent">
-        <div id="agent-reminders"></div>
-        <div id="agent-nomodel" class="banner warn hidden">No model is running. <button id="agent-to-mesh" class="link">Start one on the Mesh page</button> (huggingface.co/unsloth/Qwen3-8B-GGUF is the fastest for tool use), or set a model server under Memory.</div>
-        <div class="agent">
-          <aside class="agent-side card">
-            <button id="agent-new"><svg class="icon"><use href="#i-plus"/></svg>New conversation</button>
-            <div id="agent-list" class="agent-list"></div>
-            <button id="agent-memory-open" class="link">Memory</button>
-          </aside>
-          <section id="agent-chat" class="agent-main card">
-            <div class="agent-head">
-              <h2 id="agent-title" class="heading">New conversation</h2>
-              <div class="agent-folder-box">
-                <button id="agent-folder" class="agent-folder" title="The folder its file tools and commands work in"><svg class="icon"><use href="#i-folder"/></svg><span id="agent-folder-text">Choose a folder</span></button>
-                <button id="agent-folder-clear" class="agent-folder-clear hidden" title="Detach the folder" aria-label="Detach the folder"><svg class="icon"><use href="#i-x"/></svg></button>
-              </div>
-            </div>
-            <div id="agent-log" class="agent-log selectable" aria-live="polite"></div>
-            <form id="agent-form" class="agent-compose">
-              <textarea id="agent-input" rows="2" placeholder="Ask something, or give it a task in the folder" aria-label="Message"></textarea>
-              <div class="agent-compose-foot">
-                <label class="check" title="Lets the model reason before it answers: better plans, slower steps"><input id="agent-think" type="checkbox"><span>Think first</span></label>
-                <div id="agent-mode" class="segmented" role="group" aria-label="What runs without asking">
-                  <button type="button" data-mode="ask" title="Asks before it changes files, runs a command or reads a web page">Manual</button>
-                  <button type="button" data-mode="edits" title="Changes files without asking; still asks before commands and web pages">Accept edits</button>
-                  <button type="button" data-mode="auto" title="Does everything without asking">Auto</button>
-                  <button type="button" data-mode="plan" title="Looks around and reads the web, changes nothing, and answers with a plan">Plan</button>
-                </div>
-                <span class="agent-spacer"></span>
-                <button id="agent-stop" type="button" class="danger hidden">Stop</button>
-                <button id="agent-send" type="submit" class="primary">Send</button>
-              </div>
-              <p id="agent-stats" class="hint agent-stats"></p>
-            </form>
-          </section>
-          <section id="agent-memory" class="agent-main card hidden">
-            <div class="agent-head"><h2 class="heading">Memory</h2><button id="agent-memory-close" class="link">Done</button></div>
-            <p class="hint">Notes the agent keeps with remember go into every conversation. Conversations stay on this computer, and the agent searches them with recall.</p>
-            <textarea id="agent-notes" rows="10" aria-label="Notes"></textarea>
-            <div class="row"><button id="agent-notes-save" class="primary">Save notes</button><span id="agent-notes-msg" class="hint"></span><button id="agent-forget" class="danger agent-forget">Delete all conversations</button></div>
-            <h3 class="agent-sub">Model server</h3>
-            <p class="hint">Used when no model runs on the Mesh page: any OpenAI-compatible server, such as Ollama (http://127.0.0.1:11434/v1) or LM Studio (http://127.0.0.1:1234/v1).</p>
-            <div class="agent-server">
-              <input id="agent-server-url" type="text" placeholder="http://127.0.0.1:11434/v1" aria-label="Server address" spellcheck="false">
-              <input id="agent-server-model" type="text" placeholder="Model, such as qwen3:8b" aria-label="Model name" spellcheck="false">
-              <input id="agent-server-context" type="number" min="0" step="1024" placeholder="Context (8192)" aria-label="Context in tokens">
-            </div>
-            <div class="row"><button id="agent-server-save">Save server</button><span id="agent-server-msg" class="hint"></span></div>
-            <h3 class="agent-sub">MCP servers</h3>
-            <p class="hint">Tools from your own MCP servers, in the usual mcp.json shape: <span class="mono">{"mcpServers": {"name": {"command": "npx", "args": […]}}}</span>, or <span class="mono">"url"</span> for one already running. They run as you, outside the job sandbox, and ask before each call unless a server has <span class="mono">"readOnly": true</span>.</p>
-            <textarea id="agent-mcp" rows="7" class="mono" spellcheck="false" aria-label="MCP servers"></textarea>
-            <div class="row"><button id="agent-mcp-save">Save and start</button><span id="agent-mcp-msg" class="hint"></span></div>
-          </section>
-        </div>
-      </div>
-
-      <!-- Settings -->
-      <div class="page hidden" data-page="settings">
-        <section class="block">
-          <div class="card settings">
+        <section id="set-app" class="set">
+          <div><h2 class="heading">App</h2></div>
+          <div class="set-body">
             <label class="setting">
               <span class="setting-text">
                 <strong>Run in background</strong>
@@ -434,8 +448,10 @@
               </span>
               <span class="switch"><input id="run-bg" type="checkbox"><span></span></span>
             </label>
+            <div class="setting"><span class="setting-text"><strong>Updates</strong><span>A new version installs when the app starts.</span></span><button id="updates">Check now</button></div>
           </div>
         </section>
+        </div>
       </div>
       </div>
      </div>
@@ -447,7 +463,7 @@
     <div class="dialog">
       <div class="dialog-body">
         <h1 id="mac-title" class="dialog-title">Where does your account live?</h1>
-        <p class="muted">Your account lives on one of your computers, and the others sign in through it. Pick it from your network, or paste the code Borrowed Compute shows there under Paired devices.</p>
+        <p class="muted">Your account lives on one of your computers, and the others sign in through it. Pick it from your network, or paste the code Borrowed Compute shows there, in Settings under Paired devices.</p>
         <div id="signin-nearby" class="field hidden">
           <span class="label">On this network</span>
           <div id="signin-nearby-list" class="nearby-list"></div>
@@ -482,7 +498,7 @@
         </div>
         <div class="field">
           <span class="label">Someone else's computer</span>
-          <button id="join-open" class="add-option"><b>Paste an invite</b><span>Its owner makes one under Sharing in Borrowed Compute. Your own account is not touched.</span></button>
+          <button id="join-open" class="add-option"><b>Paste an invite</b><span>Its owner makes one in Borrowed Compute, in Settings under Sharing. Your own account is not touched.</span></button>
         </div>
       </div>
       <div class="dialog-actions"><button id="add-close">Close</button></div>
@@ -494,7 +510,7 @@
     <div class="dialog">
       <div class="dialog-body">
         <h1 id="pair-title" class="dialog-title">Pair with <span id="pair-mac"></span></h1>
-        <p class="muted">On that computer, open <strong>Borrowed Compute</strong>, go to Overview and type this code into the pairing request. Only this computer is shown the code.</p>
+        <p class="muted">On that computer, open <strong>Borrowed Compute</strong>, choose This device and type this code into the pairing request. Only this computer is shown the code.</p>
       </div>
       <div class="dialog-stub">
         <div id="pair-code" class="code big"></div>
@@ -531,7 +547,7 @@
     <div class="dialog">
       <div class="dialog-body">
         <h1 id="cloud-title" class="dialog-title">Your account device</h1>
-        <p class="muted">The code Borrowed Compute shows under Paired devices on the computer your account lives on. Changing it signs you out, because a different account device is a different account.</p>
+        <p class="muted">The code Borrowed Compute shows in Settings, under Paired devices, on the computer your account lives on. Changing it signs you out, because a different account device is a different account.</p>
         <div class="inline">
           <input id="cloud-input" type="text" placeholder="Paste the code from the other computer" spellcheck="false" autocomplete="off">
           <button id="cloud-test">Test</button>
@@ -562,6 +578,7 @@
   </div>
 
   <script src="motion.js"></script>
+  <script src="pixel.js"></script>
   <script src="app.js"></script>
   <script src="lend.js"></script>
   <script src="mesh.js"></script>

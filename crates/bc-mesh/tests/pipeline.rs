@@ -180,6 +180,34 @@ async fn probes_several_devices_at_once() {
     }
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_check_is_fresh_but_keeps_the_measured_upload_rate() {
+    let m = mesh(1, Duration::ZERO, false).await;
+    let first = probe(&m.coordinator, m.devices[0].addr()).await.unwrap();
+    // A rate no measurement here could give, so it can only be the one passed in.
+    let last = bc_mesh::probe::LinkReport { up_bytes_s: 123.0, rtt_ms: -1.0, ..first };
+    let now = bc_mesh::probe::check(&m.coordinator, m.devices[0].addr(), &last).await.unwrap();
+    assert_eq!(now.up_bytes_s, 123.0);
+    assert!(now.rtt_ms >= 0.0 && now.via_relay && now.device.mem_total > 0);
+}
+
+#[test]
+fn a_report_from_an_older_version_still_reads() {
+    #[derive(serde::Serialize)]
+    struct Old {
+        name: &'static str,
+        os: &'static str,
+        cores: u32,
+        mem_total: u64,
+        mem_available: u64,
+        mem_bw: f64,
+        engine: bool,
+    }
+    let frame = bc_proto::wire::encode(&Old { name: "pc", os: "windows", cores: 8, mem_total: 16, mem_available: 8, mem_bw: 1.0, engine: true }).unwrap();
+    let r: bc_mesh::msg::DeviceReport = bc_proto::wire::decode_body(&frame[4..]).unwrap();
+    assert_eq!((r.name.as_str(), r.maker.as_str(), r.desktop), ("pc", "", false));
+}
+
 async fn futures_join(m: &Mesh) -> Vec<Result<bc_mesh::probe::LinkReport>> {
     let tasks: Vec<_> = m
         .devices

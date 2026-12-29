@@ -57,6 +57,15 @@ pub struct DeviceReport {
     /// The GPU its engine runs layers on, if it has one.
     #[serde(default)]
     pub gpu: Option<GpuReport>,
+    /// Who made the computer, as its firmware says ("Dell Inc."), and its model, so people
+    /// can tell their devices apart. Empty when it does not say, or runs an older version.
+    #[serde(default)]
+    pub maker: String,
+    #[serde(default)]
+    pub model: String,
+    /// It has no battery, so it is not a laptop.
+    #[serde(default)]
+    pub desktop: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

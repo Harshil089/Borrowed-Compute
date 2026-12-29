@@ -87,12 +87,23 @@ pub async fn mesh_targets(cloud: &CloudClient, me: &str, home: &std::path::Path)
 
 /// Probes every device at the same time over one endpoint.
 pub async fn probe_all(endpoint: &Endpoint, devices: Vec<(String, EndpointAddr)>) -> Vec<MeshDevice> {
+    check_all(endpoint, devices, |_| None).await
+}
+
+/// [`probe_all`], with only a light check ([`bc_mesh::probe::check`]) of devices `last`
+/// has a report for.
+pub async fn check_all(endpoint: &Endpoint, devices: Vec<(String, EndpointAddr)>, last: impl Fn(EndpointId) -> Option<LinkReport>) -> Vec<MeshDevice> {
     let tasks: Vec<_> = devices
         .into_iter()
         .map(|(name, addr)| {
             let endpoint = endpoint.clone();
+            let last = last(addr.id);
             tokio::spawn(async move {
-                let report = bc_mesh::probe::probe(&endpoint, addr.clone()).await.map_err(|e| format!("{e:#}"));
+                let report = match last {
+                    Some(last) => bc_mesh::probe::check(&endpoint, addr.clone(), &last).await,
+                    None => bc_mesh::probe::probe(&endpoint, addr.clone()).await,
+                }
+                .map_err(|e| format!("{e:#}"));
                 MeshDevice { name, addr, report, local: false }
             })
         })
@@ -463,6 +474,9 @@ mod tests {
             mem_bw: 1e11,
             engine: true,
             gpu: Some(GpuReport { name: "Apple M2".into(), mem_bytes: 0, unified: true, bw: 1e11 }),
+            maker: "Apple".into(),
+            model: "MacBook Air".into(),
+            desktop: false,
         };
         MeshDevice { name: name.into(), addr: iroh::SecretKey::generate().public().into(), report: Ok(LinkReport { rtt_ms: 1.0, up_bytes_s: 1e8, via_relay: false, device }), local: false }
     }

@@ -32,6 +32,16 @@ pub struct LinkReport {
 
 /// Probes one device. Several run at once from the same endpoint, one per device.
 pub async fn probe(endpoint: &Endpoint, addr: impl Into<EndpointAddr>) -> Result<LinkReport> {
+    probe_sending(endpoint, addr, BULK_BYTES).await
+}
+
+/// Probes a device measured before, for almost nothing: a fresh round trip, path and
+/// memory, and the upload rate of `last`, since measuring that again sends megabytes.
+pub async fn check(endpoint: &Endpoint, addr: impl Into<EndpointAddr>, last: &LinkReport) -> Result<LinkReport> {
+    Ok(LinkReport { up_bytes_s: last.up_bytes_s, ..probe_sending(endpoint, addr, 0).await? })
+}
+
+async fn probe_sending(endpoint: &Endpoint, addr: impl Into<EndpointAddr>, bulk: usize) -> Result<LinkReport> {
     let conn = tokio::time::timeout(CONNECT_TIMEOUT, endpoint.connect(addr, MESH_ALPN))
         .await
         .context("the device did not answer")?
@@ -44,7 +54,7 @@ pub async fn probe(endpoint: &Endpoint, addr: impl Into<EndpointAddr>) -> Result
         other => bail!("unexpected reply {other:?}"),
     };
 
-    let (rtt_ms, up_bytes_s) = measure(&mut send, &mut recv, BULK_BYTES).await?;
+    let (rtt_ms, up_bytes_s) = measure(&mut send, &mut recv, bulk).await?;
     let via_relay = bc_net::via_relay(&conn);
     send.finish()?;
     conn.close(0u32.into(), b"done");
@@ -127,6 +137,7 @@ pub(crate) async fn measure_peer(endpoint: &Endpoint, coordinator: iroh::Endpoin
 pub async fn report(engine: bool) -> DeviceReport {
     let mem_bw = tokio::task::spawn_blocking(memory_bandwidth).await.unwrap_or(0.0);
     let (mem_total, mem_available) = memory();
+    let (maker, model, desktop) = tokio::task::spawn_blocking(identity).await.unwrap_or_default();
     DeviceReport {
         name: sysinfo::System::host_name().unwrap_or_default(),
         os: std::env::consts::OS.into(),
@@ -136,7 +147,50 @@ pub async fn report(engine: bool) -> DeviceReport {
         mem_bw,
         engine,
         gpu: if engine { tokio::task::spawn_blocking(gpu).await.unwrap_or(None) } else { None },
+        maker,
+        model,
+        desktop,
     }
+}
+
+/// Maker, model and whether it is a desktop, read once per process.
+fn identity() -> (String, String, bool) {
+    static ID: OnceLock<(String, String, bool)> = OnceLock::new();
+    ID.get_or_init(|| {
+        #[cfg(target_os = "macos")]
+        {
+            // `hw.model` says only "Mac14,2"; the profiler has the name people know.
+            let out = std::process::Command::new("/usr/sbin/system_profiler").arg("SPHardwareDataType").output();
+            let text = out.map(|o| String::from_utf8_lossy(&o.stdout).into_owned()).unwrap_or_default();
+            let model = text.lines().find_map(|l| l.trim().strip_prefix("Model Name: ")).unwrap_or("Mac").to_string();
+            let desktop = model != "Mac" && !model.contains("Book");
+            ("Apple".into(), model, desktop)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            use sysinfo::Product;
+            let maker = Product::vendor_name().unwrap_or_default().trim().to_string();
+            // Lenovo's product name is a part number; its version is the name on the lid.
+            let model = if maker.eq_ignore_ascii_case("lenovo") { Product::version() } else { None };
+            (maker, model.or_else(Product::name).unwrap_or_default().trim().to_string(), !has_battery())
+        }
+    })
+    .clone()
+}
+
+#[cfg(windows)]
+fn has_battery() -> bool {
+    use windows_sys::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
+    /// "No system battery" in `BatteryFlag`; 255 is "unknown", which counts as a laptop.
+    const NONE: u8 = 128;
+    let mut s: SYSTEM_POWER_STATUS = unsafe { std::mem::zeroed() };
+    // SAFETY: `s` is a valid SYSTEM_POWER_STATUS for the call to fill.
+    unsafe { GetSystemPowerStatus(&mut s) == 0 || s.BatteryFlag != NONE }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
+fn has_battery() -> bool {
+    std::fs::read_dir("/sys/class/power_supply").is_ok_and(|d| d.flatten().any(|e| e.file_name().to_string_lossy().starts_with("BAT")))
 }
 
 /// The engine's GPU and its measured speed, once per process (the measurement reads a
