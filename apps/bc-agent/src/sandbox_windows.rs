@@ -404,6 +404,12 @@ pub fn spawn(
             Some(container)
         }
     };
+    // Windows points a contained program's TEMP and TMP at this folder, under the
+    // LOCALAPPDATA it is given, and makes it only in the owner's own.
+    if let (Some(container), Some((_, local))) = (&container, env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("LOCALAPPDATA"))) {
+        let name = String::from_utf16_lossy(&container.name);
+        std::fs::create_dir_all(Path::new(local).join("Packages").join(name.trim_end_matches('\0')).join("AC").join("Temp"))?;
+    }
     let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false) });
 
     let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
