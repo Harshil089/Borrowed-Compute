@@ -44,7 +44,7 @@ The coordinator is a device too. It measures its own memory and GPU (`bc_cli::me
 
 ### 3.1b Shared computers
 
-A computer someone shared with you (as a guest, through an invite) can be part of your Mesh too, but only if its owner turns on "Let guests use this device in their Mesh" on its Sharing page. It is off by default: hidden states passing through a stage reveal the conversation, so the owner's computer sees it, which the guest accepts by using it (the app marks it as someone else's) and the owner by allowing it. Without the switch the shared computer turns the probe away as unpaired, and the Mesh page says the owner has not allowed it.
+A computer someone shared with you (as a guest, through an invite) can be part of your Mesh too, but only if its owner turns on "Let guests use this device in their Mesh" in its Settings, under Sharing. It is off by default: hidden states passing through a stage reveal the conversation, so the owner's computer sees it, which the guest accepts by using it (the app marks it as someone else's) and the owner by allowing it. Without the switch the shared computer turns the probe away as unpaired, and the Mesh page says the owner has not allowed it.
 
 ### 3.2 Latency or throughput: the planner's two goals
 
@@ -208,7 +208,9 @@ Decoding is bandwidth-bound, and a GPU reads memory several times faster than a 
 
 `<model>` is a Hugging Face link, any other GGUF https address, or a catalog name (Qwen2.5 0.5B to 72B, Llama 3.1 8B, 3.2 1B, 3.3 70B, Hermes 3 405B). A link may be a model's page, a folder of it or one file (`bc_cli::hf`): from a page or folder, the 4-bit Q4_K_M file is taken, else the next format the engine reads. A link to a file the catalog knows uses the catalog's draft model. Split GGUF files (`…-00001-of-00007.gguf`) are read as one model: the header merges every file's tensors, and each device fetches its layers from whichever files hold them.
 
-The desktop app has a **Mesh** page under Use. It takes the model as a pasted Hugging Face link, picks the goal, measures the devices, shows where each part runs (with the measured time per stage), starts and stops serving, shows the endpoint address, and has a box to try the model.
+The desktop app has a **Mesh** page. It shows this account's computers as they are now, and measures them all the time while it is on screen: in full the first time and every five minutes, and with a light check (`probe::check`: round trip, path and free memory, no upload test) every eight seconds in between. While a model starts or runs, only the light check is used. Each device's report names its maker and model, so the page can draw it.
+
+Computers connect in one of two ways. **Interconnected**, the default, offers every device that can help to the planner and draws its plan as cables: each copy of the model is a chain from this computer in the order its data flows, and devices the plan leaves out are joined to this one. In **Manual** the owner drags plugs from one computer to another, and every computer cables lead to from this one is offered to the planner; there cables say which computers take part, not the order data flows in. The planner runs again on each change (`mesh_plan`) from what is already measured; only links between two joined devices not yet known are measured then. A joined computer the plan is faster without rests, unless the owner chooses "Use it anyway". The page takes the model as a Hugging Face link, picks the goal, starts and stops serving on the joined computers only, and shows each stage's measured time and the endpoint address.
 
 **Tests:**
 

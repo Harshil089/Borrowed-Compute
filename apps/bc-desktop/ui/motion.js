@@ -169,6 +169,34 @@ function since(secs) {
 // ---- Window frame: on a Mac the page runs up under the title bar (titleBarStyle Overlay) ----
 if (isMac) document.documentElement.classList.add("mac-frame");
 
+// ---- An app, not a page: nothing of the web view underneath shows ----
+// The engine's own switches are in tauri.conf.json; these have none.
+const typing = (el) => !!el.closest?.("input, textarea, [contenteditable]");
+// Right-clicking keeps the system's menu only where it has something to offer: Paste in a
+// field, Copy on selected text.
+document.addEventListener("contextmenu", (e) => {
+  const picked = getSelection();
+  if (typing(e.target) || (!picked.isCollapsed && picked.containsNode(e.target, true))) return;
+  e.preventDefault();
+});
+// Reload, print, find and the rest act on a page, and a reload would drop what is on screen.
+// On a Mac, Ctrl with a letter moves the text cursor, so only Command counts there.
+document.addEventListener("keydown", (e) => {
+  const key = e.key.toLowerCase();
+  const held = isMac ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.altKey;
+  const page = held && (e.shiftKey ? "rcij" : isMac ? "rp" : "rpfgsuj").includes(key) && key.length === 1;
+  const back = !isMac && e.altKey && (key === "arrowleft" || key === "arrowright");
+  if (page || back || ["f3", "f5", "f7", "f12"].includes(key)) e.preventDefault();
+}, true);
+// Something dropped outside a field would open in place of the app.
+for (const type of ["dragover", "drop"]) {
+  document.addEventListener(type, (e) => {
+    if (typing(e.target)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = "none";
+  });
+}
+
 // ---- Sidebar: hide it when not needed, remembered between launches ----
 function setSidebar(hidden) {
   $("app-view")?.classList.toggle("side-hidden", hidden);

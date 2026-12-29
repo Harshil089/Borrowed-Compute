@@ -138,7 +138,7 @@
 }
 
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { height: 100%; overscroll-behavior: none; }
 body {
   margin: 0;
   background: var(--bg);
@@ -194,7 +194,7 @@ button {
   border-radius: 7px;
   padding: 8px 12px;
   box-shadow: var(--hl);
-  cursor: pointer;
+  cursor: default;
   white-space: nowrap;
   transition: background 0.12s var(--ease), box-shadow 0.12s var(--ease), color 0.12s var(--ease), transform 0.1s var(--ease);
 }
@@ -211,6 +211,7 @@ button.danger { color: var(--bad); }
 button.danger:hover:not(:disabled) { background: var(--bad-soft); }
 button.primary.danger { background: var(--bad); color: #fff; }
 button.link {
+  cursor: pointer;
   background: none; box-shadow: none; padding: 2px 0; border-radius: 3px;
   color: var(--accent-ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px;
 }
@@ -238,7 +239,7 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
 
 /* A macOS-style switch. The knob takes the accent's contrast colour, so it shows in dark mode. */
 .switch { position: relative; flex: none; width: 38px; height: 22px; }
-.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: default; }
 .switch span {
   position: absolute; inset: 0; border-radius: 11px; background: var(--fill-2); box-shadow: inset 0 0 0 0.5px var(--border);
   transition: background 0.18s var(--ease); pointer-events: none;
@@ -254,11 +255,11 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
 .switch input:checked:active + span::after { transform: translateX(13px); }
 .switch input:focus-visible + span { box-shadow: var(--focus); }
 
-.check { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--ink-2); }
+.check { display: inline-flex; align-items: center; gap: 8px; cursor: default; color: var(--ink-2); }
 .check input {
   appearance: none; -webkit-appearance: none; width: 16px; height: 16px; margin: 0; border-radius: 4px;
   background: var(--fill-2); box-shadow: inset 0 0 0 1px var(--border-strong); display: grid; place-items: center;
-  transition: background 0.12s var(--ease); cursor: pointer;
+  transition: background 0.12s var(--ease); cursor: default;
 }
 .check input:checked { background: var(--accent); box-shadow: none; }
 .check input:checked::after { content: ""; width: 8px; height: 4px; border: solid var(--on-accent); border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
@@ -369,12 +370,22 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
 .nav-item .icon { color: var(--ink-3); transition: color 0.22s var(--ease); }
 .nav-item[aria-current="page"] .icon { color: var(--ink); }
 .nav-item .count { margin-left: auto; font: 500 11px/1 var(--mono); color: var(--on-accent); background: var(--accent); border-radius: 999px; padding: 3px 7px; }
-.side-foot { position: relative; z-index: 1; margin-top: auto; padding: 10px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
-.who { display: flex; align-items: center; gap: 9px; padding: 6px 8px; min-width: 0; }
-.avatar { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 600 11px/1 var(--sans); color: #fff; background: linear-gradient(135deg, #4a4e58, #101116); }
+.side-pages { padding-top: 6px; }
+/* Lending, said quietly at the end of its row. */
+#lend-pill { margin-left: auto; padding: 0; background: none; box-shadow: none; font: 400 12px/1 var(--sans); color: var(--ink-3); }
+#lend-pill.ok { color: var(--ok); }
+#lend-pill.warn { color: var(--warn); }
+#lend-pill.bad { color: var(--bad); }
+.nav-item .count:not(.hidden) + #lend-pill { margin-left: 0; }
+.side-foot { position: relative; z-index: 1; margin-top: auto; padding: 10px; border-top: 1px solid var(--border); }
+.nav-item.who { gap: 10px; padding: 8px; text-align: left; }
+.who > .icon { margin-left: auto; }
+/* A computer as a small pixel drawing (pixel.js), one pixel to a square. */
+.mini { flex: none; display: block; }
+.mini .px { width: 48px; height: 30px; }
 .who-text { display: flex; flex-direction: column; min-width: 0; }
-.who-text b { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.who-text span { font-size: 12px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who-text b { font-weight: 500; line-height: 1.35; color: var(--ink); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.who-text span { font-size: 12px; line-height: 1.35; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Status dot. */
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); flex: none; }
@@ -387,7 +398,6 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
   transition: background 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
 .page-title { font: 500 28px/1.15 var(--sans); letter-spacing: -0.03em; }
-.page-sub { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
 .view.scrolled .page-head {
   padding-top: 12px; padding-bottom: 12px;
   background: color-mix(in oklch, var(--bg), transparent 18%);
@@ -395,7 +405,6 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
   box-shadow: 0 1px 0 var(--border);
 }
 .view.scrolled .page-title { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
-.view.scrolled .page-sub { display: none; }
 
 /* Pages enter from the direction you travelled. */
 .entering { animation: view-in 0.26s var(--ease) both; }
@@ -407,7 +416,7 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
 .palette input[type="text"] { height: 50px; border-radius: 0; background: transparent; box-shadow: inset 0 -1px 0 var(--border); padding: 0 18px; font-size: 15px; }
 .palette input[type="text"]:focus { box-shadow: inset 0 -1px 0 var(--border); background: transparent; }
 .palette ul { list-style: none; margin: 0; padding: 6px; max-height: 340px; overflow: auto; }
-.palette li { height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--ink-2); cursor: pointer; }
+.palette li { height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border-radius: 8px; font-size: 13px; color: var(--ink-2); cursor: default; }
 .palette li .icon { color: var(--ink-3); }
 .palette li[aria-selected="true"] { background: var(--fill-2); color: var(--ink); }
 .palette li[aria-selected="true"] .icon { color: var(--ink); }

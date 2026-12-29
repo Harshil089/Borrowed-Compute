@@ -45,13 +45,11 @@ function setArrivalLegs(at, failed) {
 function renderArrivals() {
   const job = jobs.find((j) => !j.rejected);
   const me = account?.device_name || "This computer";
-  $("arr-to").textContent = deviceCode(me);
   $("arr-to-name").textContent = me;
-  $("arr-date").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
   // A server has no finish line: with no batch run live, the card shows it until it stops.
   const svc = !(job && !job.end) && services[0];
   if (svc) { renderServing(svc); return; }
-  $("live-heading").textContent = "Current run";
+  $("live-heading").textContent = job?.end ? "Last run" : "Current run";
   const key = job ? `${job.job_id}:${job.end ? job.end.kind : "live"}` : "none";
   if (key === arrivalsKey) return;
   const firstRender = arrivalsKey === null;
@@ -59,7 +57,6 @@ function renderArrivals() {
 
   if (!job) {
     $("arr-tab").textContent = "Waiting";
-    $("arr-from").textContent = "DEV";
     $("arr-from-name").textContent = "Another device";
     $("arr-cmd").className = "arr-cmd";
     $("arr-cmd").textContent = "No runs yet. When a paired device sends one, it shows here live.";
@@ -71,7 +68,6 @@ function renderArrivals() {
     return;
   }
   const from = clientName(job.client);
-  $("arr-from").textContent = deviceCode(from);
   $("arr-from-name").textContent = from;
   $("arr-cmd").className = "arr-cmd argv";
   $("arr-cmd").textContent = job.argv.join(" ");
@@ -122,7 +118,6 @@ function renderServing(svc) {
   const from = clientName(svc.owner);
   $("live-heading").textContent = "Serving";
   $("arr-tab").textContent = "Serving";
-  $("arr-from").textContent = deviceCode(from);
   $("arr-from-name").textContent = from;
   $("arr-cmd").className = "arr-cmd argv";
   $("arr-cmd").textContent = svc.argv.join(" ");
@@ -179,13 +174,15 @@ sizeCores(navigator.hardwareConcurrency || 8);
 $("cores-title").textContent = /Mac/.test(navigator.platform || navigator.userAgent) ? "Cores on this Mac" : "Cores on this PC";
 setInterval(async () => {
   if (document.visibilityState !== "visible" || !status?.signed_in) return;
-  const busy = status.lending && (jobs.some((j) => !j.rejected && !j.end) || services.length > 0 || hosted.stages.length > 0);
-  if (!busy) {
+  if (!status.lending || !busy()) {
     if (!coresIdle) { paintCores(new Array($("cores").children.length).fill(0)); coresIdle = true; }
     return;
   }
   try { paintCores(await invoke("cpu_load")); coresIdle = false; } catch { /* next tick tries again */ }
 }, 1000);
+
+// Whether this computer works for anyone now.
+const busy = () => jobs.some((j) => !j.rejected && !j.end) || services.length > 0 || hosted.stages.length > 0;
 
 // Writes HTML only when it differs, so a poll never resets focus or replays animation.
 function setHtml(id, html) {
@@ -207,15 +204,7 @@ function showError(message) {
 }
 
 
-// Three-letter codes, like airport codes: initials of a multi-word name, else its first letters.
-function deviceCode(name) {
-  const words = String(name || "").split(/[^A-Za-z0-9]+/).filter(Boolean);
-  let code;
-  if (words.length >= 3) code = words.slice(0, 3).map((w) => w[0]).join("");
-  else if (words.length === 2) code = words[0][0] + words[1].slice(0, 2);
-  else code = (words[0] || "MAC").slice(0, 3);
-  return code.toUpperCase().padEnd(3, "X");
-}
+const mini = (id, name) => `<span class="mini">${pixel.computer(pixel.face(id, undefined, name))}</span>`;
 
 function clock(ms) {
   const d = new Date(ms);
@@ -223,6 +212,13 @@ function clock(ms) {
   return sameDay
     ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hour12: false })
     : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+// How long ago a run ended, or how long it has been running; the day, for older ones.
+function whenRan(j) {
+  const s = (Date.now() - (j.finished_ms || j.started_ms)) / 1000;
+  if (!j.end && !j.rejected) return window.motion.since(s);
+  return s < 86400 ? `${window.motion.since(s)} ago` : clock(j.started_ms);
 }
 
 // A measured figure: the number in carbon, the unit set small beside it.
@@ -241,7 +237,7 @@ function uptime(startedAt) {
 
 const size = (b) => (b >= 1 << 30 ? `${(b / (1 << 30)).toFixed(1)} GB` : `${Math.round(b / (1 << 20))} MB`);
 
-// The same rows on Overview and on the Mesh page: lending to a mesh is never invisible.
+// The same rows on This device and on the Mesh page: lending to a mesh is never invisible.
 function renderHosted() {
   const rows = hosted.stages.map((h) => {
     const where = h.gpu_layers > 0
@@ -314,9 +310,12 @@ function render() {
   renderStatus();
   const signedIn = !!status?.signed_in;
   $("lend-nav").classList.toggle("hidden", !signedIn);
-  if (!signedIn && !$("lend-view").classList.contains("hidden")) showRun();
+  document.querySelectorAll("[data-signed]").forEach((el) => el.classList.toggle("hidden", !signedIn));
+  // Guests have no account to lend to; the other pages work for them.
+  if (!signedIn && !$("lend-view").classList.contains("hidden") && $("lend-nav").getAttribute("aria-current") === "page") showRun();
   if (document.activeElement !== $("lending")) $("lending").checked = !!status?.lending;
   $("live-run").classList.toggle("paused", !!status && !status.lending);
+
   if (status?.start_error) showError(`The agent could not start: ${status.start_error}`);
   else if (status?.host.hosting && status.host.error) showError(`The built-in cloud is not running: ${status.host.error}`);
   if (!signedIn) return;
@@ -360,17 +359,19 @@ function render() {
   setHtml("paired", approved.length
     ? approved.map((p) => `
         <div class="cleared">
-          <span class="cleared-code">${esc(deviceCode(p.client_name))}</span>
+          ${mini(p.client_id, p.client_name)}
           <span class="cleared-meta">
             <span class="cleared-name">${esc(p.client_name)}</span>
             <span class="cleared-id">${esc(p.client_id.slice(0, 16))}…</span>
           </span>
           <button class="danger" data-unpair="${p.id}" data-name="${esc(p.client_name)}">Remove</button>
         </div>`).join("")
-    : `<div class="board-empty">No devices paired yet. On another computer, choose this one and press Pair; the request appears on Overview to approve.</div>`);
+    : `<div class="board-empty">No devices paired yet. On another computer, choose this one and press Pair; the request appears under This device to approve.</div>`);
 
   renderGuests();
   renderArrivals();
+  // While something runs, and long enough after to read how it went; then Recent runs has it.
+  $("live-run").classList.toggle("hidden", !busy() && !(endedAt && Date.now() - endedAt < 60000));
   renderHosted();
 
   $("lend-services-block").classList.toggle("hidden", !services.length);
@@ -385,13 +386,13 @@ function render() {
     </div>`).join(""));
 
   setHtml("jobs", jobs.length
-    ? `<div class="board-head"><span>Time</span><span>Run</span><span>Status</span></div>` +
+    ? `<div class="board-head"><span>When</span><span>Run</span><span>Status</span></div>` +
       jobs.map((j) => {
         const [cls, label] = jobState(j);
         const what = j.rejected ? "Refused: device is not paired" : esc(j.argv.join(" "));
         return `
           <div class="dep ${!j.end && !j.rejected ? "live" : ""}">
-            <span class="dep-time">${clock(j.started_ms)}</span>
+            <span class="dep-time" title="${esc(new Date(j.started_ms).toLocaleString())}">${esc(whenRan(j))}</span>
             <span class="dep-main">
               <span class="dep-cmd ${j.rejected ? "refused" : ""}">${what}</span>
               <span class="dep-sub"><span class="kv"><b>From</b> ${esc(clientName(j.client))}</span>${usageText(j)}</span>
@@ -407,7 +408,7 @@ const copyIcon = `<svg class="icon"><use href="#i-copy"/></svg>Copy`;
 function renderConnect() {
   const box = $("connect");
   if (!status.host.hosting) {
-    const html = `<p class="muted">Your account lives on another computer, so other devices sign in through that one. Its code is under Paired devices there. Here, approve the devices that may send jobs.</p>`;
+    const html = `<p class="muted">Your account lives on another computer, so other devices sign in through that one. Its code is in Settings there, under Paired devices. Here, approve the devices that may send jobs.</p>`;
     if (box.dataset.html !== html) { box.dataset.html = html; box.innerHTML = html; }
     return;
   }
@@ -585,7 +586,7 @@ function renderGuests() {
   setHtml("guests",
     g.guests.map((x) => `
       <div class="cleared">
-        <span class="cleared-code">${esc(deviceCode(x.name))}</span>
+        ${mini(x.device, x.device_name)}
         <span class="cleared-meta">
           <span class="cleared-name">${esc(x.name)}</span>
           <span class="cleared-id">${esc(x.device_name)} · guest since ${day(x.added)}</span>
@@ -594,7 +595,7 @@ function renderGuests() {
       </div>`).join("") +
     g.invites.map((i) => `
       <div class="cleared invited">
-        <span class="cleared-code">${esc(deviceCode(i.name))}</span>
+        ${mini()}
         <span class="cleared-meta">
           <span class="cleared-name">${esc(i.name)}</span>
           <span class="cleared-id">Invited · not used yet · expires ${day(i.expires)}</span>
@@ -698,7 +699,8 @@ function showRun() {
   if (wasHidden) window.motion?.enter($("run-view"), dir);
 }
 
-function showPage(name) {
+// `section` is a part of the page to bring into view, by its id.
+function showPage(name, section) {
   const before = $("run-view").classList.contains("hidden") ? document.querySelector('[data-nav][aria-current="page"]')?.dataset.nav : "run";
   $("run-view").classList.add("hidden");
   $("lend-view").classList.remove("hidden");
@@ -707,6 +709,7 @@ function showPage(name) {
   $("page-title").textContent = document.querySelector(`[data-nav="${name}"]`).dataset.title;
   try { localStorage.setItem("page", name); } catch { /* storage off */ }
   $("lend-view").scrollTop = 0;
+  if (section) requestAnimationFrame(() => $(section).scrollIntoView());
   $("lend-view").classList.remove("scrolled");
   const dir = window.motion?.syncNav() ?? 0;
   if (before !== name) window.motion?.enter(document.querySelector(`[data-page="${name}"]`), dir);
@@ -717,19 +720,24 @@ window.lendUI = { showRun, showPage, refresh };
 window.motion?.addCommands(() => {
   if (!status?.signed_in) return [];
   const pages = [...document.querySelectorAll("[data-nav]")].map((b) => ({
-    group: "This device",
+    group: "Go to",
     label: b.dataset.title,
     icon: b.querySelector("use")?.getAttribute("href").slice(1),
     run: () => showPage(b.dataset.nav),
   }));
+  for (const el of document.querySelectorAll('[data-page="settings"] .set')) {
+    pages.push({ group: "Settings", label: el.querySelector(".heading").textContent, icon: "i-gear", run: () => showPage("settings", el.id) });
+  }
   pages.push({ group: "This device", label: status.lending ? "Stop lending this computer" : "Lend this computer", icon: "i-gear", run: () => $("lending").click() });
   return pages;
 });
 let savedPage = null;
 try { savedPage = localStorage.getItem("page"); } catch { /* storage off */ }
+// Pages that became part of another one.
+savedPage = { activity: "overview", devices: "settings", sharing: "settings" }[savedPage] || savedPage;
 if (savedPage) showPage(savedPage);
 
-// Requests waiting show as a count on Overview, whichever page is open.
+// Requests waiting show as a count on This device, whichever page is open.
 new MutationObserver(() => {
   const n = $("requests").querySelectorAll("[data-request]").length;
   $("nav-count").textContent = String(n);

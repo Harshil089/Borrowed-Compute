@@ -57,28 +57,14 @@ let verificationUri = null;
 let specCommand = null;
 let myName = null;
 
-// Three-letter codes, like airport codes: initials of a multi-word name, else its first letters.
-function deviceCode(name) {
-  const words = String(name || "").split(/[^A-Za-z0-9]+/).filter(Boolean);
-  let code;
-  if (words.length >= 3) code = words.slice(0, 3).map((w) => w[0]).join("");
-  else if (words.length === 2) code = words[0][0] + words[1].slice(0, 2);
-  else code = (words[0] || "MAC").slice(0, 3);
-  return code.toUpperCase().padEnd(3, "X");
-}
-
 // The route from this PC to the chosen Mac, and how far along it the run is.
 const LEGS = ["pack", "upload", "run", "return"];
 function setRoute() {
-  $("route-from").textContent = deviceCode(myName || "PC");
-  $("route-from-name").textContent = myName || "This PC";
-  $("route-to").textContent = selectedMac ? deviceCode(selectedMac) : "DEV";
-  $("route-to-name").textContent = selectedMac || "Choose a device";
-  $("node-from-code").textContent = deviceCode(myName || "PC");
+  $("node-from-pc").innerHTML = pixel.computer(pixel.face(status?.device_id, status?.kind));
   $("node-from-name").textContent = myName || "";
-  $("node-to-code").textContent = selectedMac ? deviceCode(selectedMac) : "DEV";
   $("node-to-name").textContent = selectedMac || "Choose a device";
   const mac = allMacs().find((d) => d.name === selectedMac);
+  $("node-to-pc").innerHTML = pixel.computer(faceOf(mac));
   $("node-to-kind").textContent = !mac ? "" : mac.shared ? "Shared with you" : `${mac.kind === "windows" ? "PC" : "Mac"} · ${mac.online ? "online" : "offline"}`;
 }
 
@@ -143,10 +129,14 @@ function ago(secs) {
 // Signed out but with a Mac someone shared: the app works as a guest, without an account.
 let wantSignIn = false;
 
+function showAccount(name) {
+  $("account").textContent = $("account-name").textContent = name;
+}
+
 async function loadStatus() {
   status = await invoke("get_status");
   const pc = status.kind === "windows";
-  $("me-code").textContent = pc ? "PC" : "MAC";
+  $("me-pc").innerHTML = pixel.computer(pixel.face(status.device_id, status.kind));
   $("me-kind").textContent = pc ? "This PC" : "This Mac";
   window.lendUI?.refresh();
   const guest = !status.signed_in && status.shared.length > 0 && !wantSignIn;
@@ -154,11 +144,10 @@ async function loadStatus() {
   renderSigninWhere();
   $("app-view").classList.toggle("hidden", !status.signed_in && !guest);
   $("signout").lastElementChild.textContent = guest ? "Sign in" : "Sign out";
-  $("settings").classList.toggle("hidden", guest);
   if (guest) {
     selectedMac = selectedMac || status.default_mac;
     myName = null;
-    $("account").textContent = "Guest";
+    showAccount("Guest");
     devices = { me: status.device_id, devices: [], pairings: [] };
     renderMacs();
     loadServices();
@@ -173,7 +162,7 @@ async function loadStatus() {
   try {
     const a = await invoke("get_account");
     myName = a.device_name || null;
-    $("account").textContent = `${a.login}${a.device_name ? ` · ${a.device_name}` : ""}`;
+    showAccount(`${a.login}${a.device_name ? ` · ${a.device_name}` : ""}`);
     setRoute();
   } catch (e) {
     // The session belonged to another cloud; the app signed out, so show sign-in.
@@ -237,6 +226,9 @@ function allMacs() {
   return own.concat(shared);
 }
 
+// A shared device's kind is not known until it reports it.
+const faceOf = (m) => pixel.face(m?.endpoint_id, m?.shared ? undefined : m?.kind, m?.name);
+
 function renderMacs() {
   const macs = allMacs();
   if (!macs.length) {
@@ -251,20 +243,18 @@ function renderMacs() {
   $("macs").innerHTML = macs.map((m) => {
     const pairing = pairingFor(m);
     const paired = pairing?.status === "approved";
-    const state = m.shared ? `<span class="pill">Shared</span>` : m.online ? `<span class="pill ok">Online</span>` : `<span class="pill">Offline</span>`;
+    // Whether it is online is in its line; only what there is to do gets a button.
     const action = m.shared
       ? `<button data-leave="${esc(m.name)}">Leave</button>`
-      : paired
-      ? `<span class="pill">Paired</span>`
-      : `<button data-pair="${esc(m.name)}">${pairing ? "Show code" : "Pair"}</button>`;
+      : paired ? "" : `<button data-pair="${esc(m.name)}">${pairing ? "Show code" : "Pair"}</button>`;
     return `
       <div class="mac ${m.name === selectedMac ? "selected" : ""}" data-mac="${esc(m.name)}" tabindex="0" role="button" aria-pressed="${m.name === selectedMac}">
-        <span class="mac-code">${esc(deviceCode(m.name))}</span>
+        <span class="mini">${pixel.computer(faceOf(m))}</span>
         <span class="mac-meta">
           <span class="mac-name">${esc(m.name)}</span>
           <span class="mac-seen">${m.shared ? "Shared with you" : `${m.kind === "windows" ? "PC" : "Mac"} · ${m.online ? (isNearby(m.endpoint_id) ? "on this network" : "ready for runs") : esc(ago(m.last_seen_secs_ago))}`}</span>
         </span>
-        <span class="mac-foot">${state}${action}</span>
+        ${action && `<span class="mac-foot">${action}</span>`}
       </div>`;
   }).join("");
   setRoute();
@@ -283,7 +273,7 @@ const isNearby = (id) => nearby.some((n) => n.id === id);
 function nearbyButton(n, attr, action) {
   return `
     <button class="nearby-mac" ${attr}="${esc(n.id)}" data-name="${esc(n.name)}">
-      <span class="mac-code">${esc(deviceCode(n.name))}</span>
+      <span class="mini">${pixel.computer(pixel.face(n.id, n.kind, n.name))}</span>
       <span class="mac-meta"><span class="mac-name">${esc(n.name)}</span><span class="mac-seen">${n.kind === "windows" ? "PC" : "Mac"} · on this network</span></span>
       <span class="nearby-go">${action}</span>
     </button>`;
@@ -947,7 +937,10 @@ function fig(v) {
   return v < 1000 ? `${v}<i>ms</i>` : `${(v / 1000).toFixed(1)}<i>s</i>`;
 }
 function mb(bytes) { return `${Math.round(bytes / 1048576)}<i>MB</i>`; }
-function setRunTab(word) { $("run-tab").textContent = word; }
+function setRunTab(word) {
+  $("run-tab").textContent = word;
+  $("run-tab").classList.toggle("hidden", word === "Ready");
+}
 
 // The outcome badge on the result, and its color.
 function stampFor(r) {
@@ -1147,7 +1140,7 @@ $("clear").addEventListener("click", () => {
   $("result").classList.add("hidden");
   setLeg("idle");
   setRunTab("Ready");
-  setPhase("Output appears here as the other computer produces it.", false);
+  setPhase("", false);
 });
 
 // ---- Start ----
@@ -1156,7 +1149,6 @@ $("command").value = store.get("command") || "";
 $("as-service").checked = store.get("service") === "1";
 $("as-service").addEventListener("change", () => store.set("service", $("as-service").checked ? "1" : ""));
 setLeg("idle");
-$("date-tab").textContent = new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" });
 loadStatus()
   .then(() => { loadServices(); return setFolder(store.get("folder") || ""); })
   .catch((e) => showError(String(e)));

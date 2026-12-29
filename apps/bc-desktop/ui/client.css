@@ -9,8 +9,6 @@
 .main-scroll { flex: 1; min-height: 0; padding: 18px 32px 28px; display: flex; flex-direction: column; gap: 16px; }
 /* The whole view scrolls, so the page title can stick and hand off to the frosted bar. */
 .view { overflow-y: auto; overscroll-behavior: contain; }
-.page-sub .arrow { color: var(--ink-3); margin: 0 2px; }
-#route-to-name { color: var(--ink); font-weight: 500; }
 
 /* ---- Sidebar ---- */
 .side-actions { display: inline-flex; gap: 2px; }
@@ -18,30 +16,20 @@
 .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 .icon-btn .icon { width: 14px; height: 14px; }
 .side-note { font-size: 12px; color: var(--ink-3); padding: 2px 8px 6px; line-height: 1.45; }
-.side-foot .segmented { margin: 4px 8px 6px; }
-.side-foot .segmented button { flex: 1; }
-.side-foot .avatar { font-size: 11px; }
 
 .macs { display: flex; flex-direction: column; gap: 2px; }
 .mac {
   position: relative; z-index: 1;
   display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; row-gap: 8px; align-items: center;
-  padding: 7px 8px; border-radius: 8px; cursor: pointer;
+  padding: 7px 8px; border-radius: 8px; cursor: default;
   transition: background 0.12s var(--ease);
 }
 .mac:hover { background: var(--hover); }
 .mac.selected, .mac.selected:hover { background: transparent; }
-.mac-code {
-  width: 28px; height: 28px; border-radius: 7px; display: grid; place-items: center;
-  font: 600 11px/1 var(--sans); color: var(--ink-2); background: var(--fill); box-shadow: var(--hl), inset 0 0 0 0.5px var(--border);
-  transition: background 0.22s var(--ease), color 0.22s var(--ease);
-}
-.mac.selected .mac-code { color: var(--on-accent); background: var(--accent); box-shadow: none; }
 .mac-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .mac-name { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mac-seen { font-size: 12px; color: var(--ink-3); }
 .mac-foot { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.mac-foot .pill { padding: 3px 7px; font-size: 11px; }
 .mac-foot button { padding: 5px 9px; font-size: 12px; }
 .mac:not(.selected) .mac-foot { display: none; }
 
@@ -100,12 +88,10 @@
 .route { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 18px 20px 14px; }
 .node { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .node.to { flex-direction: row-reverse; text-align: right; }
-.node-ico {
-  width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; flex: none;
-  font: 600 11px/1 var(--sans); color: var(--ink-2); background: var(--fill); box-shadow: var(--hl), inset 0 0 0 0.5px var(--border);
-  transition: box-shadow 0.26s var(--ease), background 0.26s var(--ease), color 0.26s var(--ease);
-}
-.node.active .node-ico { color: var(--ink); background: var(--accent-soft); box-shadow: var(--hl), inset 0 0 0 1px var(--border-strong), 0 0 0 4px var(--fill), 0 6px 18px -6px var(--glow); }
+.node-pc { flex: none; }
+.node-pc .px-edge { transition: fill 0.26s var(--ease); }
+.node.active .px-edge { fill: var(--accent); }
+.run-progress:has(.legs.idle) { display: none; }
 .node-text { display: flex; flex-direction: column; min-width: 0; }
 .node-text b { font-weight: 500; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .node-text small { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
@@ -146,6 +132,7 @@
   background: var(--subtle);
 }
 .console:empty::before { content: "No run yet. Choose a device, a project folder and a command, then press Run."; font: 400 13px/1.5 var(--sans); color: var(--ink-3); }
+.output:has(.console:empty) #clear { display: none; }
 .console .stderr { color: var(--bad); }
 .console .notice { color: var(--ink); }
 
