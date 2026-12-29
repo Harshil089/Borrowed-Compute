@@ -6,7 +6,7 @@
 
 use anyhow::{Context, Result};
 use bc_proto::wire;
-use iroh::endpoint::{presets, Connection, QuicTransportConfig, RecvStream, SendStream};
+use iroh::endpoint::{presets, Connection, ConnectionError, QuicTransportConfig, RecvStream, SendStream, TransportErrorCode};
 use iroh::{Endpoint, RelayMode, SecretKey};
 use serde::{de::DeserializeOwned, Serialize};
 
@@ -156,6 +156,14 @@ pub fn home_dir() -> Result<std::path::PathBuf> {
 /// connection to a direct path once one is confirmed to work.
 pub fn relay_addr(addr: &EndpointAddr) -> EndpointAddr {
     EndpointAddr { id: addr.id, addrs: addr.addrs.iter().filter(|a| a.is_relay()).cloned().collect() }
+}
+
+/// True for an error from accepting a packet that never was a connection: one whose
+/// contents do not decrypt with the key its own header gives. They arrive all the time.
+/// iroh times its relays every half minute and drops the slower tests once it knows
+/// enough; a late answer to one then looks like a stranger's first packet.
+pub fn is_stray(e: &ConnectionError) -> bool {
+    matches!(e, ConnectionError::TransportError(t) if t.code == TransportErrorCode::PROTOCOL_VIOLATION && t.reason == "authentication failed")
 }
 
 /// True if the connection currently uses a relay rather than a direct path.
