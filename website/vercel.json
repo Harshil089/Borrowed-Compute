@@ -53,6 +53,17 @@
   ],
   "redirects": [
     {
+      "source": "/:path((?!\\.well-known/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "borrowed-compute.vercel.app"
+        }
+      ],
+      "destination": "https://getsidle.vercel.app/:path",
+      "permanent": false
+    },
+    {
       "source": "/download/windows",
       "destination": "https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe",
       "permanent": false
