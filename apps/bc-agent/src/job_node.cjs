@@ -7,11 +7,12 @@ const fs = require('fs');
 const path = require('path');
 const refused = (e) => e.code === 'EPERM' || e.code === 'EACCES';
 
-let closed = false;
+// On a drive of the job's own, Windows would answer with the folder's name outside it.
+let closed = Boolean(process.env.SIDLE_JOB_DRIVES);
 try {
   fs.realpathSync.native(__dirname);
 } catch (e) {
-  closed = refused(e);
+  closed ||= refused(e);
 }
 
 if (closed) {
@@ -45,7 +46,7 @@ if (closed) {
     // Next before 16 has no such switch and uses webpack unless told otherwise.
     const asks = !rest.includes('--webpack') && fs.readFileSync(script, 'utf8').includes("'--webpack'");
     process.argv.splice(2, Infinity, ...rest, ...(asks ? ['--webpack'] : []));
-    console.error('Sidle: Turbopack cannot run in the job sandbox on this version of Windows, so Next.js uses webpack.');
+    console.error('Sidle: Turbopack cannot run in the job sandbox on Windows, so Next.js uses webpack.');
   }
 }
 

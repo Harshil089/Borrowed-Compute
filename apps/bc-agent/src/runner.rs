@@ -1083,6 +1083,16 @@ mod tests {
         assert_eq!(crate::sandbox_windows::device("PIPE").as_deref(), Some("\\Device\\NamedPipe"));
     }
 
+    /// What people type: into a folder and back, programs by their full path, `&&` chains.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_jobs_move_between_folders() {
+        let files = [("server/say.cmd", "@echo server says %~1\r\n"), ("a.txt", "")];
+        let line = "cd server && call say.cmd hi && cd .. && cd . && dir /b a.txt && \"%CD%\\server\\say.cmd\" again && pushd server && popd && cd";
+        let (code, said) = run_for(60, &["cmd", "/d", "/c", line], &files).await;
+        assert!(code == Some(0) && said.contains("server says hi") && said.contains("server says again") && said.contains(":\\project"), "{code:?} {said}");
+    }
+
     /// Each language on a PC that has none: `SIDLE_TEST_BARE=1` hides what this one has.
     /// `cargo test -p bc-agent --lib bare_<language> -- --ignored`.
     #[cfg(windows)]

@@ -70,7 +70,7 @@ jobs:
         run: |
           $node = "C:\Program Files\nodejs"
           icacls $node /deny "*S-1-15-2-1:(OI)(CI)(RX)" "*S-1-15-2-2:(OI)(CI)(RX)" /Q
-          $copy = "$env:TEMP\sidle-test-node"
+          $copy = "$env:LOCALAPPDATA\sidle-tools"
           Remove-Item $copy -Recurse -Force -ErrorAction Ignore
           cargo test -p bc-agent --lib windows_installs -- --nocapture
           if ($LASTEXITCODE) { exit 1 }

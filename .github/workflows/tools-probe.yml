@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tool: [bare_python, bare_go, bare_rust, bare_java, bare_cmake, bare_probe, windows_]
+        tool: [bare_node, bare_python, bare_go, bare_rust, bare_java, bare_dotnet, bare_cmake, windows_]
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:

@@ -6,7 +6,8 @@
 //! under. Compilers and runtimes do both, only to spell a path in full, and stop when
 //! refused. Each function here asks Windows first and, only when that is refused, answers
 //! from what the job already knows: the path it passed in, and the drive letters, which the
-//! agent looks up outside and passes in `SIDLE_DRIVES` (`\Device\HarddiskVolume3|C:;…`).
+//! agent looks up outside and passes in `SIDLE_DRIVES` (`\Device\HarddiskVolume3|C:;…`), with
+//! the job's own drives in `SIDLE_JOB_DRIVES`.
 //! Nothing is opened, listed or read that the job could not reach before.
 
 #![allow(clippy::missing_safety_doc)] // Each has the contract of the function it stands for.
@@ -65,13 +66,21 @@ unsafe fn give(found: &[u16], to: *mut u16, size: u32) -> u32 {
 
 #[no_mangle]
 pub unsafe extern "system" fn sidle_final_path(file: *mut c_void, path: *mut u16, size: u32, flags: u32) -> u32 {
-    let length = GetFinalPathNameByHandleW(file, path, size, flags);
-    if length != 0 || flags & VOLUME_NAME_MASK != 0 || GetLastError() != ACCESS_DENIED {
-        return length;
+    if flags & VOLUME_NAME_MASK != 0 {
+        return GetFinalPathNameByHandleW(file, path, size, flags);
     }
     let mut name = vec![0u16; 32768];
     let length = GetFinalPathNameByHandleW(file, name.as_mut_ptr(), name.len() as u32, flags | VOLUME_NAME_NT) as usize;
-    match name.get(..length).filter(|n| !n.is_empty()).and_then(with_drive) {
+    let name = name.get(..length).filter(|n| !n.is_empty());
+    // The job's own drives first: Windows would name the folder they start at.
+    if let Some(found) = name.and_then(|n| with_drive(n, "SIDLE_JOB_DRIVES")) {
+        return give(&found, path, size);
+    }
+    let length = GetFinalPathNameByHandleW(file, path, size, flags);
+    if length != 0 || GetLastError() != ACCESS_DENIED {
+        return length;
+    }
+    match name.and_then(|n| with_drive(n, "SIDLE_DRIVES")) {
         Some(found) => give(&found, path, size),
         None => {
             SetLastError(ACCESS_DENIED);
@@ -81,12 +90,14 @@ pub unsafe extern "system" fn sidle_final_path(file: *mut c_void, path: *mut u16
 }
 
 /// `\Device\HarddiskVolume3\a` as `\\?\C:\a`.
-fn with_drive(name: &[u16]) -> Option<Vec<u16>> {
-    let drives: Vec<u16> = std::env::var_os("SIDLE_DRIVES")?.encode_wide().collect();
+fn with_drive(name: &[u16], drives: &str) -> Option<Vec<u16>> {
+    let drives: Vec<u16> = std::env::var_os(drives)?.encode_wide().collect();
     drives.split(|c| *c == b';' as u16).find_map(|entry| {
         let bar = entry.iter().position(|c| *c == b'|' as u16)?;
         let rest = name.strip_prefix(&entry[..bar])?;
-        (rest.first() == Some(&BACKSLASH)).then(|| r"\\?\".encode_utf16().chain(entry[bar + 1..].iter().copied()).chain(rest.iter().copied()).collect())
+        // The top of a drive is `C:\`.
+        let rest = if rest.is_empty() { &[BACKSLASH][..] } else { rest };
+        (rest[0] == BACKSLASH).then(|| r"\\?\".encode_utf16().chain(entry[bar + 1..].iter().copied()).chain(rest.iter().copied()).collect())
     })
 }
 

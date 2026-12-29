@@ -28,7 +28,7 @@ use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
 use std::mem::{size_of, size_of_val, zeroed};
-use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -180,6 +180,71 @@ struct Devices {
     nul: Vec<tokio::task::AbortHandle>,
     /// The names, which last as long as these are open.
     _links: Vec<OwnedHandle>,
+    drives: JobDrives,
+}
+
+/// Drive letters of the job's own: one for its workspace, one for the tools Sidle keeps.
+///
+/// cmd.exe, compilers and runtimes list every folder above the one they work in, which for
+/// a folder deep in the owner's profile a job may not. On a drive that starts at the job
+/// there is nothing above. Only the job's session has these letters.
+struct JobDrives(Vec<JobDrive>);
+
+struct JobDrive {
+    letter: String,
+    /// The folder as a device path.
+    target: String,
+    /// The ways the folder may be spelled.
+    folders: Vec<Vec<u16>>,
+}
+
+impl JobDrives {
+    fn new(folders: &[&Path]) -> io::Result<Self> {
+        let mut free = ('G'..='W').rev().map(|l| format!("{l}:")).filter(|l| device(l).is_none());
+        let drives = folders.iter().map(|folder| {
+            // `\\?\C:\…`, with long names.
+            let full = std::fs::canonicalize(folder)?;
+            let full = full.to_str().and_then(|p| p.strip_prefix(r"\\?\")).ok_or_else(|| io::Error::other("a folder on no drive"))?.to_string();
+            let device = full.get(..2).and_then(device).ok_or_else(|| io::Error::other("a folder on no drive"))?;
+            Ok(JobDrive {
+                letter: free.next().ok_or_else(|| io::Error::other("no drive letter is free"))?,
+                target: format!("{device}{}", &full[2..]),
+                folders: vec![full.encode_utf16().collect(), folder.as_os_str().encode_wide().collect()],
+            })
+        });
+        drives.collect::<io::Result<_>>().map(JobDrives)
+    }
+
+    /// `text` with every mention of a folder as the job sees it.
+    fn seen(&self, text: &[u16]) -> Vec<u16> {
+        let plain = |c: u16| if c == b'/' as u16 { b'\\' as u16 } else if c < 128 { (c as u8).to_ascii_lowercase() as u16 } else { c };
+        let mut out = Vec::with_capacity(text.len());
+        let mut at = 0;
+        'next: while at < text.len() {
+            for drive in &self.0 {
+                for folder in &drive.folders {
+                    let rest = &text[at..];
+                    if rest.len() < folder.len() || !rest.iter().zip(folder).all(|(a, b)| plain(*a) == plain(*b)) {
+                        continue;
+                    }
+                    let after = rest.get(folder.len()).copied();
+                    let whole = after.is_none_or(|c| c == 0 || "\\/\";' ".encode_utf16().any(|e| e == c));
+                    if whole {
+                        out.extend(drive.letter.encode_utf16());
+                        // `W:` alone is the folder last used there, not its top.
+                        if !after.is_some_and(|c| plain(c) == b'\\' as u16) {
+                            out.push(b'\\' as u16);
+                        }
+                        at += folder.len();
+                        continue 'next;
+                    }
+                }
+            }
+            out.push(text[at]);
+            at += 1;
+        }
+        out
+    }
 }
 
 /// The launcher, waiting to be told what to start.
@@ -293,15 +358,18 @@ fn launcher_main() -> i32 {
 }
 
 impl Devices {
-    fn new(launcher: &Launcher, container: &Container) -> io::Result<Self> {
+    fn new(launcher: &Launcher, container: &Container, drives: JobDrives) -> io::Result<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let name = format!("sidle-null-{}-{}", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed));
         let nul = Self::null_device(&name, container)?;
         // Dropped with everything it holds if a name cannot be made.
-        let mut devices = Devices { nul, _links: Vec::new() };
+        let mut devices = Devices { nul, _links: Vec::new(), drives };
         let names = session_names(&launcher.process)?;
         devices._links.push(link(&names, "NUL", &format!("\\Device\\NamedPipe\\{name}"))?);
         devices._links.push(link(&names, "PIPE", "\\Device\\NamedPipe\\LOCAL")?);
+        for drive in &devices.drives.0 {
+            devices._links.push(link(&names, &drive.letter, &drive.target)?);
+        }
         Ok(devices)
     }
 
@@ -739,8 +807,13 @@ pub fn prepare(work_root: &Path) {
         return eprintln!("could not make {}: {e}", work_root.display());
     }
     grant_toolchains(toolchains, work_root);
+    // Where versions before 0.3.58.16 kept Node.
+    for old in std::fs::read_dir(work_root).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".node-")) {
+        let _ = std::fs::remove_dir_all(old.path());
+    }
     let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
-    if let Err(why) = crate::job_node::folder(work_root, &path, share) {
+    let made = crate::tools::root().map_err(|e| e.to_string()).and_then(|tools| crate::job_node::folder(&tools, &path, share));
+    if let Err(why) = made {
         eprintln!("{why}");
     }
 }
@@ -772,7 +845,8 @@ pub fn spawn(
     }
     let session = container.as_ref().map(|container| {
         let launcher = Launcher::new(&job, workspace)?;
-        Devices::new(&launcher, container).map(|devices| (launcher, devices))
+        let drives = JobDrives::new(&[workspace, &crate::tools::root()?])?;
+        Devices::new(&launcher, container, drives).map(|devices| (launcher, devices))
     });
     let (launcher, devices) = match session {
         Some(Ok((launcher, devices))) => (Some(launcher), Some(devices)),
@@ -794,7 +868,8 @@ pub fn spawn(
         let work_root = workspace.parent().unwrap_or(workspace);
         grant_toolchains(toolchains, work_root);
         let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
-        let node = match path.as_deref().filter(|_| confinement != Confinement::Off).map(|p| crate::job_node::folder(work_root, p, share)) {
+        let tools = crate::tools::root()?;
+        let node = match path.as_deref().filter(|_| confinement != Confinement::Off).map(|p| crate::job_node::folder(&tools, p, share)) {
             Some(Err(why)) => {
                 no_node = Some(why);
                 None
@@ -813,7 +888,7 @@ pub fn spawn(
                 path = Some(new);
             }
         }
-        preload = crate::job_node::preload(work_root, share).inspect_err(|e| eprintln!("could not write the script for Node jobs: {e}")).ok();
+        preload = crate::job_node::preload(&tools, share).inspect_err(|e| eprintln!("could not write the script for Node jobs: {e}")).ok();
         paths_resolve = open_folder_attributes(toolchains, &resolved_folders(workspace, path.as_deref())).is_empty();
     }
 
@@ -830,12 +905,26 @@ pub fn spawn(
         env.push(("npm_config_node_linker".into(), "hoisted".into()));
         env.push(("SIDLE_DRIVES".into(), drives()));
     }
+    // From here on, everything the job is told is in terms of its own drives.
+    let mut cwd = cwd.to_path_buf();
+    let (mut application, mut command_line) = (application, command_line);
+    if let Some(drives) = shared.devices.as_ref().map(|d| &d.drives) {
+        let seen = |s: &OsStr| OsString::from_wide(&drives.seen(&s.encode_wide().collect::<Vec<_>>()));
+        for (_, value) in &mut env {
+            *value = seen(value);
+        }
+        let own: String = drives.0.iter().map(|d| format!("{}|{};", d.target, d.letter)).collect();
+        env.push(("SIDLE_JOB_DRIVES".into(), own.into()));
+        cwd = seen(cwd.as_os_str()).into();
+        application = drives.seen(&application);
+        command_line = drives.seen(&command_line);
+    }
     let (pid, process) = launch(
         &shared,
         launcher,
         application,
         command_line,
-        cwd,
+        &cwd,
         environment_block(&env),
         [stdin.as_raw_handle(), stdout_write.as_raw_handle(), stderr_write.as_raw_handle()],
     )?;
@@ -1727,6 +1816,16 @@ pub(crate) fn command_line_for_tests(program: &Path, args: &[String], cwd: &Path
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_job_is_told_of_its_own_drives() {
+        let wide = |s: &str| s.encode_utf16().collect::<Vec<u16>>();
+        let drives = JobDrives(vec![JobDrive { letter: "W:".into(), target: String::new(), folders: vec![wide(r"C:\Users\someone\Temp\job-ab"), wide(r"C:\Users\SOMEON~1\Temp\job-ab")] }]);
+        let seen = |s: &str| String::from_utf16(&drives.seen(&wide(s))).unwrap();
+        assert_eq!(seen(r#""c:\users\someone\temp\job-ab\project\a.exe" -x C:\Users\SOMEON~1\Temp\job-ab"#), r#""W:\project\a.exe" -x W:\"#);
+        assert_eq!(seen("--require \"C:/Users/someone/Temp/job-ab/job.cjs\""), "--require \"W:/job.cjs\"");
+        assert_eq!(seen(r"C:\Users\someone\Temp\job-abc\x;D:\é"), r"C:\Users\someone\Temp\job-abc\x;D:\é", "another folder that starts the same");
+    }
 
     /// Not a test: what [`Launcher`] starts when the unit tests run a job.
     #[test]

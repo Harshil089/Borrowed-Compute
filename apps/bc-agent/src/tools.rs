@@ -218,7 +218,7 @@ pub fn wanted(argv: &[String]) -> Vec<&'static Tool> {
 }
 
 #[cfg(windows)]
-pub use imp::{bring, Brought};
+pub use imp::{bring, root, Brought};
 
 #[cfg(windows)]
 mod imp {
@@ -323,12 +323,24 @@ mod imp {
         Ok(matches!(ended, Ok(Ok(0))))
     }
 
+    /// Where Sidle keeps what it fetches and makes for jobs, readable by every job.
+    pub fn root() -> std::io::Result<PathBuf> {
+        let local = std::env::var_os("LOCALAPPDATA").ok_or_else(|| std::io::Error::other("no LOCALAPPDATA"))?;
+        let root = PathBuf::from(local).join("sidle-tools");
+        if !root.is_dir() {
+            std::fs::create_dir_all(&root)?;
+            // Before it has files, which then take this over.
+            open_for_jobs(&root)?;
+        }
+        Ok(root)
+    }
+
     /// The folder with `tool`, downloaded the first time.
     async fn fetch(tool: &'static Tool, say: &tokio::sync::mpsc::UnboundedSender<String>) -> Result<PathBuf> {
         // One at a time: two jobs that need the same language wait for one download.
         static FETCHING: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
         let _held = FETCHING.lock().await;
-        let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").context("no LOCALAPPDATA")?).join("sidle-tools");
+        let root = root()?;
         let name = format!("{}-{}", tool.words[0], tool.version);
         let folder = root.join(&name);
         let ready = folder.join(".ready");
@@ -336,9 +348,6 @@ mod imp {
             return Ok(folder);
         }
         let _ = say.send(format!("{} is not ready on this computer. Downloading {} once ({} MB)…", tool.name, tool.version, tool.size));
-        std::fs::create_dir_all(&root)?;
-        // Readable by jobs before it has files, which then take that over.
-        open_for_jobs(&root)?;
         let part = tempfile::Builder::new().prefix(".part-").tempdir_in(&root)?;
         for (i, p) in tool.parts.iter().enumerate() {
             let archive = part.path().join(format!("{i}.archive"));
