@@ -65,9 +65,38 @@ impl Archive {
 /// Files above this size are streamed into the archive and never treated as scripts.
 const MAX_SCRIPT_BYTES: u64 = 1 << 20;
 
+/// Walks what is sent of a project: not what `.gitignore` names, `.git`, `node_modules` or a
+/// virtualenv, whose links and paths hold only on the computer that made it.
+fn sent(root: &Path) -> WalkBuilder {
+    let mut walk = WalkBuilder::new(root);
+    walk.hidden(false).git_ignore(true).git_exclude(true).git_global(false).require_git(false).filter_entry(|e| {
+        let dir = e.file_type().is_some_and(|t| t.is_dir());
+        e.file_name() != ".git" && !(dir && (e.file_name() == "node_modules" || e.path().join("pyvenv.cfg").is_file()))
+    });
+    walk
+}
+
+/// Names of the files and folders directly inside `root` that are sent.
+pub fn sent_names(root: &Path) -> Vec<String> {
+    let entries = sent(root).max_depth(Some(1)).build().filter_map(|e| e.ok()).filter(|e| e.depth() == 1);
+    entries.map(|e| e.file_name().to_string_lossy().into_owned()).collect()
+}
+
+/// The folders inside `root` that are sent, down to `depth`, as paths with `/`, sorted.
+/// Hidden ones hold tools' settings, not projects.
+pub fn sent_folders(root: &Path, depth: usize) -> Vec<String> {
+    let entries = sent(root).hidden(true).max_depth(Some(depth)).build().filter_map(|e| e.ok());
+    let mut dirs: Vec<String> = entries
+        .filter(|e| e.depth() > 0 && e.file_type().is_some_and(|t| t.is_dir()))
+        .filter_map(|e| Some(e.path().strip_prefix(root).ok()?.to_string_lossy().replace('\\', "/")))
+        .collect();
+    dirs.sort();
+    dirs
+}
+
 /// Archives `root`, honoring `.gitignore` and `excludes`, and always skipping `.git` and
-/// `node_modules`: install commands rebuild it on the Mac, and it is often most of the
-/// project. Paths in the archive use `/` separators so they unpack the same way on the Mac.
+/// `node_modules` and virtualenvs: install commands rebuild them on the Mac, and they are
+/// often most of the project. Paths in the archive use `/` separators so they unpack the same way on the Mac.
 /// A project over [`MAX_ARCHIVE_BYTES`] fails before anything is read.
 pub fn pack(root: &Path, excludes: &[String]) -> Result<Archive> {
     let mut globs = GlobSetBuilder::new();
@@ -77,19 +106,8 @@ pub fn pack(root: &Path, excludes: &[String]) -> Result<Archive> {
     let globs = globs.build()?;
     let git_modes = git_exec_modes(root);
 
-    let walker = WalkBuilder::new(root)
-        .hidden(false)
-        .git_ignore(true)
-        .git_exclude(true)
-        .git_global(false)
-        .require_git(false)
-        .filter_entry(|e| {
-            e.file_name() != ".git" && !(e.file_name() == "node_modules" && e.file_type().is_some_and(|t| t.is_dir()))
-        })
-        .build();
-
     let mut files = Vec::new();
-    for entry in walker {
+    for entry in sent(root).build() {
         let entry = entry?;
         let Some(file_type) = entry.file_type() else { continue };
         if !file_type.is_file() && !file_type.is_symlink() {
@@ -453,5 +471,18 @@ mod tests {
         assert_eq!(files["gradlew"].data, b"exec java -jar wrapper.jar \"$@\"\n");
         assert_eq!(files["tool.sh"].mode, FILE_MODE, "git records -x despite the shebang");
         assert_eq!(files["untracked"].mode, EXEC_MODE, "untracked falls back to the shebang");
+    }
+
+    #[test]
+    fn what_is_sent_leaves_out_what_the_other_device_rebuilds() {
+        let dir = tempfile::tempdir().unwrap();
+        for (path, body) in [("app.py", ""), (".gitignore", "dist\n"), ("dist/x.js", ""), ("node_modules/x/i.js", ""), ("env/pyvenv.cfg", ""), ("env/bin/python", ""), ("web/src/a.ts", ""), (".github/ci.yml", "")] {
+            write(dir.path(), path, body.as_bytes());
+        }
+        let mut names = sent_names(dir.path());
+        names.sort();
+        assert_eq!(names, [".github", ".gitignore", "app.py", "web"]);
+        assert_eq!(sent_folders(dir.path(), 2), ["web", "web/src"]);
+        assert!(!entries(&pack(dir.path(), &[]).unwrap()).keys().any(|k| k.starts_with("env/")));
     }
 }

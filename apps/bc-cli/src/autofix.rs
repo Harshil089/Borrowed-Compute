@@ -1,23 +1,28 @@
-//! Fixes the usual reasons a project does not run on a fresh Mac workspace: dependency
-//! folders (`node_modules`, `.venv`) and build output (`dist/`) are never uploaded, so a
-//! plain `node server.js` or `python app.py` finds nothing installed.
+//! Gets a command ready for a fresh workspace, where nothing is installed or built:
+//! `node_modules` and virtualenvs are never sent, nor is what `.gitignore` names, such as
+//! `dist/`.
 //!
-//! [`preflight`] adds the missing install or build before a run. [`after_failure`] reads
-//! a failed run's output, recognizes a missing module, command or build file, and returns
-//! a corrected command to run once more. Both return a [`Fix`] that says what it does,
-//! for the person watching. Everything installs inside the job's workspace, so nothing
-//! stays on the device. Fixes are written for the device that runs the job ([`Os`]).
+//! [`preflight`] adds the install and build a command needs before it. [`after_failure`]
+//! reads a failed run's output, recognizes what was wrong (a missing module, command or
+//! build file, a lockfile out of step, packages in conflict, a port in use) and returns a
+//! corrected command to run once more. Both return a [`Fix`] that says what it does, for
+//! the person watching. Everything installs inside the job's workspace, so nothing stays
+//! on the device. Fixes are written for the device that runs the job ([`Os`]).
 
 use std::path::Path;
 
-use crate::detect::{node_package_manager, python_setup, Os};
+use crate::detect::{node_folder_flag, node_package_manager, package_json, python_setup, Os};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Fix {
     /// One sentence for the flight log, such as "Installing dependencies first".
     pub reason: String,
     pub argv: Vec<String>,
+    /// What [`preflight`] runs before the command, as a person would type it.
+    pub first: Vec<String>,
 }
+
+const PACKAGE_MANAGERS: &[&str] = &["npm", "pnpm", "yarn", "bun"];
 
 /// Commands that run Node code or Node tooling.
 const NODE_TOOLS: &[&str] = &[
@@ -25,10 +30,12 @@ const NODE_TOOLS: &[&str] = &[
     "webpack", "rollup", "esbuild", "jest", "vitest", "mocha", "eslint", "prettier", "nodemon",
 ];
 
-/// Commands that run Python code or Python tooling.
-const PYTHON_TOOLS: &[&str] = &[
-    "python", "python3", "pytest", "flask", "uvicorn", "gunicorn", "django-admin", "streamlit", "jupyter",
-];
+/// Commands that run Python code.
+const PYTHONS: &[&str] = &["python", "python3"];
+
+/// Python tools a virtualenv needs before it can run them, whether or not the project
+/// lists them.
+const PYTHON_TOOLS: &[&str] = &["pytest", "flask", "uvicorn", "gunicorn", "django-admin", "streamlit", "jupyter"];
 
 /// Import names that differ from the package that provides them.
 const PYTHON_PACKAGES: &[(&str, &str)] = &[
@@ -38,49 +45,122 @@ const PYTHON_PACKAGES: &[(&str, &str)] = &[
 ];
 
 /// Build output folders a start command may need.
-const BUILD_DIRS: &[&str] = &["dist", "build", "out", ".next"];
+const BUILD_DIRS: &[&str] = &["dist", "build", "out", ".next", ".output"];
 
-/// Before a run: the install (and build) the command needs but the upload left out.
-pub fn preflight(project: &Path, argv: &[String], os: Os) -> Option<Fix> {
-    let program = program_name(argv)?;
-    if already_installs(argv) {
-        return None;
+/// Servers that only serve what a build made.
+const SERVES_A_BUILD: &[&str] = &["next start", "vite preview", "astro preview", "nuxt start", "nuxt preview", "remix-serve", "react-router-serve", "gatsby serve"];
+
+/// Script names people type without `run`, which npm does not know as commands.
+const NOT_NPM_COMMANDS: &[&str] = &["build", "dev", "serve", "preview", "lint", "typecheck", "format", "check"];
+
+/// The command as the device calls its programs: Python is `python3` on a Mac and `python`
+/// on Windows, so either works from anywhere.
+pub fn for_device(argv: &[String], os: Os) -> Vec<String> {
+    let named = |word: &str| PYTHONS.contains(&word).then(|| os.python());
+    if Os::shell_script(argv).is_some() {
+        let steps: Vec<String> = steps(argv, os).iter().map(|s| match s.split_once(' ') {
+            Some((first, rest)) => named(first).map_or_else(|| s.clone(), |p| format!("{p} {rest}")),
+            None => s.clone(),
+        }).collect();
+        return with_steps(argv, &steps, os);
     }
-    if NODE_TOOLS.contains(&program) {
-        let (pm, install) = node_package_manager(project)?;
-        if project.join("node_modules").is_dir() {
-            return None;
+    let mut argv = argv.to_vec();
+    if let Some(first) = argv.first_mut() {
+        if let Some(python) = named(first) {
+            *first = python.to_string();
         }
-        let mut steps = vec![install.to_string()];
-        let mut reason = "Installing dependencies first (node_modules is not uploaded)".to_string();
-        if let Some(build) = missing_build(project, argv, pm) {
-            steps.push(build);
-            reason = "Installing dependencies and building first (node_modules and build output are not uploaded)".into();
-        }
-        return Some(chain(reason, &steps, argv, os));
     }
-    if PYTHON_TOOLS.contains(&program) {
-        let setup = python_setup(project, os)?;
-        if project.join(".venv").is_dir() {
-            return None;
-        }
-        return Some(Fix {
-            reason: "Installing Python dependencies into the workspace first".into(),
-            argv: os.shell(&format!("{setup} && {}", in_venv(argv, os))),
-        });
-    }
-    None
+    argv
 }
 
-/// After a failed run: a corrected command, when the output shows what was missing.
+/// Before a run: the install and build the command needs, which the upload left out.
+pub fn preflight(project: &Path, argv: &[String], os: Os) -> Option<Fix> {
+    let mut steps = steps(argv, os);
+    let programs: Vec<String> = steps.iter().map(|s| program(s).to_string()).collect();
+    let installs = steps.iter().any(|s| installs(s));
+
+    if let Some(at) = programs.iter().position(|p| NODE_TOOLS.contains(&p.as_str())) {
+        let dir = step_folder(&steps[at]);
+        let root = project.join(&dir);
+        let (pm, install) = node_package_manager(&root)?;
+        let flag = if dir.is_empty() { String::new() } else { format!("{} {} ", node_folder_flag(pm), quote(&dir, os)) };
+        let mut first = Vec::new();
+        if !installs && has_packages(&root) {
+            first.push(format!("{pm} {flag}{install}"));
+        }
+        // The build goes after an install the command does itself.
+        let last = steps.len() - 1;
+        let builds = steps.iter().any(|s| s.split_whitespace().any(|w| w == "build"));
+        let build = (!builds && needs_build(&root, &steps[last]) && script(&root, "build").is_some()).then(|| format!("{pm} {flag}run build"));
+        let reason = match (first.is_empty(), &build) {
+            (true, None) => return None,
+            (false, None) => "Installing dependencies first (they are not uploaded)",
+            (false, Some(_)) => "Installing dependencies and building first (neither is uploaded)",
+            (true, Some(_)) => "Building first (build output is not uploaded)",
+        };
+        let shown: Vec<String> = first.iter().chain(&build).cloned().collect();
+        if let Some(build) = build {
+            steps.insert(last, build);
+        }
+        steps.splice(at..at, first);
+        return Some(Fix { reason: reason.into(), argv: with_steps(argv, &steps, os), first: shown });
+    }
+
+    let at = programs.iter().position(|p| PYTHONS.contains(&p.as_str()) || PYTHON_TOOLS.contains(&p.as_str()))?;
+    if installs || steps.iter().any(|s| s.contains("-m venv")) {
+        return None;
+    }
+    // The tool itself, when the command is one or runs one (`python -m pytest`).
+    let tool: Vec<&str> = PYTHON_TOOLS.iter().filter(|t| programs[at] == **t || steps[at].contains(&format!("-m {t}"))).copied().collect();
+    let setup = python_setup(project, &step_folder(&steps[at]), &tool, os)?;
+    steps[at] = in_venv(&steps[at], os);
+    steps.insert(at, setup.clone());
+    // Shown without the virtualenv it goes into, which is nobody's business.
+    let shown = setup.rsplit_once("pip install -q ").map(|(_, what)| format!("pip install {what}")).unwrap_or(setup);
+    Some(Fix { reason: "Installing Python dependencies into the workspace first".into(), argv: with_steps(argv, &steps, os), first: vec![shown] })
+}
+
+/// After a failed run: a corrected command, when the output shows what was wrong.
 pub fn after_failure(project: &Path, argv: &[String], output: &str, os: Os) -> Option<Fix> {
+    let has = |w: &str| output.contains(w);
+    let fix = |reason: &str, argv: Vec<String>| Some(Fix { reason: reason.into(), argv, first: vec![] });
+    // The command with every step that `change` returns something new for changed.
+    let changed = |change: &dyn Fn(&str) -> Option<String>| {
+        let old = steps(argv, os);
+        let new: Vec<String> = old.iter().map(|s| change(s).unwrap_or_else(|| s.clone())).collect();
+        (new != old).then(|| with_steps(argv, &new, os))
+    };
+
     // A TypeScript file run with plain node.
-    if output.contains("ERR_UNKNOWN_FILE_EXTENSION") || output.contains("Unknown file extension \".ts\"") {
+    if has("ERR_UNKNOWN_FILE_EXTENSION") || has("Unknown file extension \".ts\"") {
         if let Some(script) = argv.iter().find(|a| a.ends_with(".ts") || a.ends_with(".mts")) {
             let mut fixed = vec!["npx".to_string(), "--yes".into(), "tsx".into(), script.clone()];
             fixed.extend(argv.iter().skip_while(|a| *a != script).skip(1).cloned());
-            return Some(Fix { reason: "Running the TypeScript file with tsx".into(), argv: fixed });
+            return fix("Running the TypeScript file with tsx", fixed);
         }
+    }
+
+    // A server whose port something else has, often this project's server from an earlier run.
+    let old = steps(argv, os);
+    let (last, before) = old.split_last()?;
+    if let Some(port) = port_in_use(output, last) {
+        let next = (port + 1).to_string();
+        let words: Vec<&str> = last.split(' ').collect();
+        let mut new = before.to_vec();
+        if words.contains(&port.to_string().as_str()) {
+            let port = port.to_string();
+            new.push(words.iter().map(|w| if *w == port { next.as_str() } else { w }).collect::<Vec<_>>().join(" "));
+        } else if ["flask", "uvicorn"].contains(&program(last)) {
+            new.push(format!("{last} --port {next}"));
+        } else if os == Os::Unix {
+            let bare = last.strip_prefix("PORT=").and_then(|l| l.split_once(' ')).map_or(last.as_str(), |(_, rest)| rest);
+            new.push(format!("PORT={next} {bare}"));
+        } else {
+            // Quoted, or cmd.exe makes the space before && part of the value.
+            new.retain(|s| !s.starts_with("set \"PORT="));
+            new.extend([format!("set \"PORT={next}\""), last.clone()]);
+        }
+        return fix(&format!("Port {port} is in use there; trying {next}"), with_steps(argv, &new, os));
     }
 
     // Python: a package that would not build, most often for a Python newer than its wheels.
@@ -98,47 +178,192 @@ pub fn after_failure(project: &Path, argv: &[String], output: &str, os: Os) -> O
         let subs: String = sub_requirements(project).iter().filter(|r| !script.contains(r.as_str())).map(|r| format!("-r {r} ")).collect();
         let install = format!("{bin}pip install -q {subs}{package}");
         let reason = format!("Installing the missing Python package {package} into the workspace");
+        let mut steps = steps(argv, os);
+        let last = steps.len() - 1;
         // A command that already sets up the virtualenv keeps its Python: install just before the run.
-        if script.contains("-m venv .venv") {
-            let mut steps: Vec<&str> = script.split(" && ").collect();
-            steps.insert(steps.len() - 1, &install);
-            return Some(Fix { reason, argv: os.shell(&steps.join(" && ")) });
+        if !script.contains("-m venv .venv") {
+            steps[last] = in_venv(&steps[last], os);
+            steps.insert(last, python_setup(project, "", &[], os).unwrap_or_else(|| format!("{} -m venv .venv", os.python())));
         }
-        let setup = match python_setup(project, os) {
-            Some(setup) => format!("{setup} && {install}"),
-            None => format!("{} -m venv .venv && {install}", os.python()),
-        };
-        return Some(Fix { reason, argv: os.shell(&format!("{setup} && {}", in_venv(argv, os))) });
+        steps.insert(steps.len() - 1, install);
+        return fix(&reason, with_steps(argv, &steps, os));
     }
 
-    let (pm, install) = node_package_manager(project)?;
-    // Build output that is not there: build, then run again.
-    let missing_build_file = BUILD_DIRS.iter().any(|dir| {
-        output.lines().any(|l| {
-            (l.contains("Cannot find module") || l.contains("ENOENT"))
-                && (l.contains(&format!("/{dir}/")) || l.contains(&format!("\\{dir}\\")))
-        })
-    });
-    if missing_build_file {
-        if let Some(build) = build_script(project, pm) {
-            let steps = if project.join("node_modules").is_dir() || already_installs(argv) {
-                vec![build]
-            } else {
-                vec![install.to_string(), build]
-            };
-            return Some(chain("Building first; the build output was missing".into(), &steps, argv, os));
+    // npm runs scripts with `npm run`; only a few have a command of their own.
+    if let Some(name) = between(output, "Unknown command: \"", "\"").filter(|n| NOT_NPM_COMMANDS.contains(n)) {
+        let wrong = format!("npm {name}");
+        if let Some(argv) = changed(&|s| s.strip_prefix(&wrong).filter(|r| r.is_empty() || r.starts_with(' ')).map(|rest| format!("npm run {name}{rest}"))) {
+            return fix(&format!("npm runs that script with npm run {name}"), argv);
         }
     }
+
+    // A package manager the device does not have. npx brings it into the workspace, where
+    // the project's own scripts find it too. On Windows a sandboxed job cannot start the
+    // batch file npx makes, so npm, which every Node install has, takes over.
+    for pm in ["pnpm", "yarn", "bun"] {
+        let missing = [format!("{pm}: command not found"), format!("{pm}: not found"), format!("'{pm}' is not recognized")].iter().any(|m| has(m));
+        // pnpm 12 locks its store in the Mac's shared /tmp, which a job may not write;
+        // the version before it does not.
+        let locked = pm == "pnpm" && has("ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK");
+        let missing = missing || locked;
+        if !missing || argv.first().is_some_and(|a| a == "npx") {
+            continue;
+        }
+        let lines = steps(argv, os);
+        if os == Os::Unix {
+            let root = project.join(lines.iter().find(|s| program(s) == pm).map(|s| step_folder(s)).unwrap_or_default());
+            let named = package_json(&root).get("packageManager").and_then(|v| v.as_str()).unwrap_or_default().split('+').next().unwrap_or_default().to_string();
+            let spec = Some(named).filter(|n| n.starts_with(&format!("{pm}@"))).unwrap_or_else(|| if locked { "pnpm@11".into() } else { pm.to_string() });
+            let argv = ["npx", "--yes", "-p", &spec, "-c", &lines.join(" && ")].map(String::from).to_vec();
+            let why = if locked { "The pnpm there cannot run in a job" } else { "It is not installed there" };
+            return fix(&format!("{why}; bringing {spec} along"), argv);
+        }
+        let flag = node_folder_flag(pm);
+        let to_npm = |s: &str| (program(s) == pm).then(|| if installs(s) {
+            let dir = step_folder(s);
+            if dir.is_empty() { "npm install".to_string() } else { format!("npm --prefix {dir} install") }
+        } else {
+            s.replacen(pm, "npm", 1).replacen(flag, "--prefix", 1)
+        });
+        return fix(&format!("{pm} is not installed there; using npm"), changed(&to_npm)?);
+    }
+
+    // A lockfile that does not match package.json: install what package.json says.
+    if has("EUSAGE") || has("npm ci` can only install") {
+        if let Some(argv) = changed(&|s| (program(s) == "npm" && installs(s)).then(|| s.replacen(" ci", " install", 1))) {
+            return fix("package-lock.json does not match package.json; installing from package.json", argv);
+        }
+    }
+    if ["ERR_PNPM_OUTDATED_LOCKFILE", "ERR_PNPM_LOCKFILE", "ERR_PNPM_NO_LOCKFILE", "lockfile needs to be updated", "lockfile would have been modified"].iter().any(|m| has(m)) {
+        if let Some(argv) = changed(&|s| match program(s) {
+            "pnpm" => Some(s.replace("--frozen-lockfile", "--no-frozen-lockfile")).filter(|_| !s.contains("--no-frozen")),
+            _ => Some(s.replace(" --frozen-lockfile", "")),
+        }) {
+            return fix("The lockfile does not match package.json; installing from package.json", argv);
+        }
+    }
+    // Packages that disagree on the version of one they share.
+    if has("ERESOLVE") {
+        if let Some(argv) = changed(&|s| (program(s) == "npm" && installs(s) && !s.contains("--legacy-peer-deps")).then(|| format!("{s} --legacy-peer-deps"))) {
+            return fix("Packages ask for versions that conflict; installing the way older npm did", argv);
+        }
+    }
+
+    let lines = steps(argv, os);
+    let (last, _) = lines.split_last()?;
+    let dir = step_folder(last);
+    let root = project.join(&dir);
+    let (pm, install) = node_package_manager(&root)?;
+    let flag = if dir.is_empty() { String::new() } else { format!("{} {} ", node_folder_flag(pm), quote(&dir, os)) };
+    let before = |at: usize, step: String| {
+        let mut new = lines.clone();
+        new.insert(at, step);
+        with_steps(argv, &new, os)
+    };
+    // Build output that is not there: build, then run again.
+    let missing_build = has("Could not find a production build") || BUILD_DIRS.iter().any(|dir| {
+        output.lines().any(|l| {
+            (l.contains("Cannot find module") || l.contains("ENOENT") || l.contains("does not exist"))
+                && (l.contains(&format!("/{dir}/")) || l.contains(&format!("\\{dir}\\")) || l.contains(&format!("\"{dir}\"")))
+        })
+    });
+    if missing_build && script(&root, "build").is_some() && !lines.iter().any(|s| s.split_whitespace().any(|w| w == "build")) {
+        return fix("Building first; the build output was missing", before(lines.len() - 1, format!("{pm} {flag}run build")));
+    }
     // A package or tool that is not installed.
-    let missing_package = output.contains("Cannot find module '")
-        || output.contains("Cannot find package '")
-        || output.contains("ERR_MODULE_NOT_FOUND")
-        || output.contains("command not found")
-        || output.contains("is not recognized as an internal or external command");
-    if missing_package && !already_installs(argv) {
-        return Some(chain("Installing dependencies; a package was missing".into(), &[install.to_string()], argv, os));
+    let missing_package = ["Cannot find module '", "Cannot find package '", "ERR_MODULE_NOT_FOUND", "command not found", ": not found", "is not recognized as an internal or external command"]
+        .iter().any(|m| has(m));
+    if missing_package && !lines.iter().any(|s| installs(s)) {
+        return fix("Installing dependencies; a package was missing", before(0, format!("{pm} {flag}{install}")));
     }
     None
+}
+
+/// The command as shell steps, without the shell around it.
+fn steps(argv: &[String], os: Os) -> Vec<String> {
+    match Os::shell_script(argv) {
+        Some(script) => script.split(" && ").map(str::to_string).collect(),
+        None => vec![argv.iter().map(|a| quote(a, os)).collect::<Vec<_>>().join(" ")],
+    }
+}
+
+/// The steps as one command again, inside npx when `argv` was.
+fn with_steps(argv: &[String], steps: &[String], os: Os) -> Vec<String> {
+    let script = steps.join(" && ");
+    match argv.first() {
+        Some(npx) if npx == "npx" && Os::shell_script(argv).is_some() => {
+            let mut argv = argv.to_vec();
+            argv.pop();
+            argv.push(script);
+            argv
+        }
+        _ => os.shell(&script),
+    }
+}
+
+/// The program a shell step starts, past variables set for it (`PORT=3000 npm start`).
+fn program(step: &str) -> &str {
+    let is_variable = |w: &str| w.split_once('=').is_some_and(|(n, _)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_'));
+    let first = step.split_whitespace().find(|w| !is_variable(w)).unwrap_or_default();
+    first.rsplit(['/', '\\']).next().unwrap_or(first)
+}
+
+/// True for a step that installs packages itself: `npm ci`, `pnpm --dir web install`,
+/// `.venv/bin/pip install`, `python -m pip install`.
+fn installs(step: &str) -> bool {
+    let words: Vec<&str> = step.split_whitespace().collect();
+    let has = |w: &str| words.contains(&w);
+    if PACKAGE_MANAGERS.contains(&program(step)) {
+        return !has("run") && ["install", "i", "ci", "add"].iter().any(|w| has(w));
+    }
+    has("install") && words.iter().any(|w| w.trim_matches('"').rsplit(['/', '\\']).next().is_some_and(|p| p == "pip" || p == "pip3" || p == "uv"))
+}
+
+/// The folder of the project a step works in: what `--prefix`, `--dir`, `--cwd` or
+/// `--app-dir` names, or where its Python file is.
+fn step_folder(step: &str) -> String {
+    let words: Vec<&str> = step.split_whitespace().map(|w| w.trim_matches(['"', '\''])).collect();
+    if let Some(i) = words.iter().position(|w| ["--prefix", "--dir", "--cwd", "--app-dir", "-C"].contains(w)) {
+        return words.get(i + 1).unwrap_or(&"").to_string();
+    }
+    words.iter().find(|w| w.ends_with(".py")).and_then(|w| w.rsplit_once('/')).map(|(d, _)| d.to_string()).unwrap_or_default()
+}
+
+/// Whether a package.json names any package, or a lockfile pins some.
+fn has_packages(root: &Path) -> bool {
+    let package = package_json(root);
+    ["dependencies", "devDependencies", "optionalDependencies", "workspaces"].iter().any(|k| match package.get(k) {
+        Some(serde_json::Value::Object(o)) => !o.is_empty(),
+        Some(serde_json::Value::Array(a)) => !a.is_empty(),
+        _ => false,
+    })
+}
+
+fn script(root: &Path, name: &str) -> Option<String> {
+    package_json(root).get("scripts")?.get(name)?.as_str().map(str::to_string)
+}
+
+/// Whether a step needs build output that is not sent: it names a build folder or serves a
+/// build, itself or in the package.json script it runs.
+fn needs_build(root: &Path, step: &str) -> bool {
+    let run = step.split_whitespace().filter(|_| PACKAGE_MANAGERS.contains(&program(step))).find_map(|w| script(root, w));
+    let line = run.as_deref().unwrap_or(step);
+    let sent = crate::pack::sent_names(root);
+    SERVES_A_BUILD.iter().any(|s| line.contains(s))
+        || BUILD_DIRS.iter().any(|dir| {
+            let named = line.split_whitespace().any(|w| w == *dir || w.trim_start_matches("./").starts_with(&format!("{dir}/")));
+            named && !line.contains("build ") && !sent.iter().any(|n| n == dir)
+        })
+}
+
+/// The port a server could not have, from what Node, Flask and uvicorn say, or from the
+/// command itself: Python only says the address is in use.
+fn port_in_use(output: &str, step: &str) -> Option<u16> {
+    let taken = |l: &&str| ["address already in use", "Address already in use"].iter().any(|m| l.contains(m)) || (l.contains("Port ") && l.contains(" is in use"));
+    let mut lines = output.lines().filter(taken).peekable();
+    lines.peek()?;
+    let port = |text: &str| text.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse::<u16>().ok()).rfind(|p| (1024..u16::MAX).contains(p));
+    lines.find_map(port).or_else(|| port(step))
 }
 
 /// `requirements.txt` files one or two folders down (`gateway/`, `services/x/`), as
@@ -198,6 +423,7 @@ fn wheel_failure(argv: &[String], output: &str, os: Os) -> Option<Fix> {
             older.join(" ")
         );
         return Some(Fix {
+            first: vec![],
             reason: format!("{package} would not build for Python 3.{minor}; trying an older Python"),
             argv: os.shell(&steps.join(" && ")),
         });
@@ -214,6 +440,7 @@ fn wheel_failure(argv: &[String], output: &str, os: Os) -> Option<Fix> {
     steps[pip] = format!("grep -iv '^{package}' {file} > {RELAXED}; {}", steps[pip].replacen(&format!("-r {file}"), &format!("-r {RELAXED}"), 1));
     steps.insert(pip + 1, format!("{bin}pip install -q {package}"));
     Some(Fix {
+        first: vec![],
         reason: format!("No older Python to try; installing the newest {package} instead of the pinned one"),
         argv: os.shell(&steps.join(" && ")),
     })
@@ -226,71 +453,15 @@ fn python_minor(output: &str) -> Option<u32> {
         .or_else(|| output.find("python3.").and_then(|i| digits(&output[i + 8..])))
 }
 
-/// The build step a start command needs when its build output is missing: the command
-/// names a build folder, or the package's start script does.
-fn missing_build(project: &Path, argv: &[String], pm: &str) -> Option<String> {
-    let start_script = scripts(project)
-        .and_then(|s| s.get("start").and_then(|v| v.as_str()).map(str::to_string))
-        .unwrap_or_default();
-    let runs_start = argv.iter().any(|a| a == "start");
-    let needs = BUILD_DIRS.iter().any(|dir| {
-        let named = argv.iter().any(|a| a.starts_with(&format!("{dir}/")) || a.contains(&format!("/{dir}/")));
-        let in_start = runs_start && start_script.contains(&format!("{dir}/"));
-        (named || in_start) && !project.join(dir).exists()
-    });
-    needs.then(|| build_script(project, pm)).flatten()
-}
-
-fn build_script(project: &Path, pm: &str) -> Option<String> {
-    scripts(project)?.contains_key("build").then(|| format!("{pm} run build"))
-}
-
-fn scripts(project: &Path) -> Option<serde_json::Map<String, serde_json::Value>> {
-    let package: serde_json::Value = serde_json::from_slice(&std::fs::read(project.join("package.json")).ok()?).ok()?;
-    package.get("scripts")?.as_object().cloned()
-}
-
-/// The program a command runs, looking through `sh -c "..."` or `cmd /c "..."`.
-fn program_name(argv: &[String]) -> Option<&str> {
-    if let Some(script) = Os::shell_script(argv) {
-        return script.split_whitespace().next();
-    }
-    let first = argv.first()?;
-    Some(first.rsplit(['/', '\\']).next().unwrap_or(first))
-}
-
-/// True when the command already installs dependencies itself.
-fn already_installs(argv: &[String]) -> bool {
-    let line = argv.join(" ");
-    [" install", " ci", "pip install", " i "].iter().any(|w| line.contains(w)) || line.ends_with(" i")
-}
-
-/// Runs `steps` and then the original command, as one shell line.
-fn chain(reason: String, steps: &[String], argv: &[String], os: Os) -> Fix {
-    Fix { reason, argv: os.shell(&format!("{} && {}", steps.join(" && "), command_line(argv, os))) }
-}
-
-/// The original command as a shell line, unwrapping an existing shell command.
-fn command_line(argv: &[String], os: Os) -> String {
-    match Os::shell_script(argv) {
-        Some(script) => script.to_string(),
-        None => argv.iter().map(|a| quote(a, os)).collect::<Vec<_>>().join(" "),
-    }
-}
-
-/// The command with Python and its tools taken from the workspace virtualenv.
-fn in_venv(argv: &[String], os: Os) -> String {
-    let line = command_line(argv, os);
-    let mut words = line.splitn(2, ' ');
-    let first = words.next().unwrap_or_default();
-    let rest = words.next().map(|r| format!(" {r}")).unwrap_or_default();
-    let program = first.rsplit(['/', '\\']).next().unwrap_or(first);
-    let bin = os.venv_bin();
-    match program {
-        "python" | "python3" => format!("{bin}python{rest}"),
-        p if PYTHON_TOOLS.contains(&p) => format!("{bin}{p}{rest}"),
-        _ => line,
-    }
+/// A step with Python and its tools taken from the workspace virtualenv.
+fn in_venv(step: &str, os: Os) -> String {
+    let name = program(step);
+    let bin = match name {
+        "python" | "python3" => format!("{}python", os.venv_bin()),
+        p if PYTHON_TOOLS.contains(&p) => format!("{}{p}", os.venv_bin()),
+        _ => return step.to_string(),
+    };
+    step.split(' ').map(|w| if w.rsplit(['/', '\\']).next() == Some(name) { bin.as_str() } else { w }).collect::<Vec<_>>().join(" ")
 }
 
 fn quote(arg: &str, os: Os) -> String {
@@ -327,6 +498,9 @@ mod tests {
         dir
     }
 
+    /// A package.json with a dependency, so there is something to install.
+    const DEPS: &str = r#"{"dependencies":{"express":"4"}}"#;
+
     fn argv(words: &[&str]) -> Vec<String> {
         words.iter().map(|s| s.to_string()).collect()
     }
@@ -337,7 +511,7 @@ mod tests {
 
     #[test]
     fn fixes_fit_a_windows_pc() {
-        let p = project(&[("package.json", "{}"), ("package-lock.json", "")]);
+        let p = project(&[("package.json", DEPS), ("package-lock.json", "")]);
         let fix = preflight(p.path(), &argv(&["node", "-e", "console.log('hi')"]), Os::Windows).unwrap();
         assert_eq!(fix.argv, argv(&["cmd", "/d", "/c", "npm ci && node -e \"console.log('hi')\""]));
         let p = project(&[("requirements.txt", "flask"), ("app.py", "")]);
@@ -347,20 +521,24 @@ mod tests {
 
     #[test]
     fn installs_node_modules_before_node_commands() {
-        let p = project(&[("package.json", "{}"), ("package-lock.json", "")]);
+        let p = project(&[("package.json", DEPS), ("package-lock.json", "")]);
         let fix = preflight(p.path(), &argv(&["node", "server.js"]), Os::Unix).unwrap();
         assert_eq!(line(&fix), "npm ci && node server.js");
 
-        let uploaded = project(&[("package.json", "{}"), ("node_modules/", "")]);
-        assert_eq!(preflight(uploaded.path(), &argv(&["node", "server.js"]), Os::Unix), None);
+        assert_eq!(fix.first, ["npm ci"], "what the window shows");
+        // The node_modules here is never sent, so it says nothing about the other device.
+        let installed = project(&[("package.json", DEPS), ("node_modules/", "")]);
+        assert_eq!(line(&preflight(installed.path(), &argv(&["npm", "run", "dev"]), Os::Unix).unwrap()), "npm install && npm run dev");
+        assert_eq!(preflight(project(&[("package.json", "{}")]).path(), &argv(&["node", "server.js"]), Os::Unix), None, "nothing to install");
         assert_eq!(preflight(p.path(), &argv(&["npm", "install"]), Os::Unix), None, "already installs");
         assert_eq!(preflight(p.path(), &argv(&["cargo", "build"]), Os::Unix), None, "not a Node command");
     }
 
     #[test]
     fn builds_before_a_start_that_needs_build_output() {
-        let pkg = r#"{"scripts":{"build":"tsc","start":"node dist/index.js"}}"#;
-        let p = project(&[("package.json", pkg), ("pnpm-lock.yaml", "")]);
+        let pkg = r#"{"dependencies":{"x":"1"},"scripts":{"build":"tsc","start":"node dist/index.js"}}"#;
+        // This computer's own build is not sent either.
+        let p = project(&[("package.json", pkg), ("pnpm-lock.yaml", ""), (".gitignore", "dist"), ("dist/", "")]);
         let fix = preflight(p.path(), &argv(&["pnpm", "start"]), Os::Unix).unwrap();
         assert_eq!(line(&fix), "pnpm install --frozen-lockfile && pnpm run build && pnpm start");
         let fix = preflight(p.path(), &argv(&["node", "dist/index.js"]), Os::Unix).unwrap();
@@ -391,14 +569,14 @@ mod tests {
 
     #[test]
     fn fixes_missing_node_packages_build_output_and_ts() {
-        let pkg = r#"{"scripts":{"build":"vite build"}}"#;
+        let pkg = r#"{"dependencies":{"x":"1"},"scripts":{"build":"vite build"}}"#;
         let p = project(&[("package.json", pkg)]);
         let fix = after_failure(p.path(), &argv(&["node", "index.js"]), "Error: Cannot find module 'express'", Os::Unix).unwrap();
         assert_eq!(line(&fix), "npm install && node index.js");
 
         let out = "Error: Cannot find module '/work/project/dist/server.js'";
         let fix = after_failure(p.path(), &argv(&["node", "dist/server.js"]), out, Os::Unix).unwrap();
-        assert_eq!(line(&fix), "npm install && npm run build && node dist/server.js");
+        assert_eq!(line(&fix), "npm run build && node dist/server.js");
 
         let out = "TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension \".ts\"";
         let fix = after_failure(p.path(), &argv(&["node", "main.ts", "--fast"]), out, Os::Unix).unwrap();
@@ -448,8 +626,89 @@ mod tests {
 
     #[test]
     fn quotes_arguments() {
-        let p = project(&[("package.json", "{}")]);
+        let p = project(&[("package.json", DEPS)]);
         let fix = preflight(p.path(), &argv(&["node", "-e", "console.log('hi there')"]), Os::Unix).unwrap();
         assert_eq!(line(&fix), "npm install && node -e 'console.log('\\''hi there'\\'')'");
+    }
+
+    #[test]
+    fn a_server_that_serves_a_build_gets_one() {
+        let pkg = r#"{"dependencies":{"next":"16"},"scripts":{"dev":"next dev","build":"next build","start":"next start"}}"#;
+        let p = project(&[("package.json", pkg), ("package-lock.json", "")]);
+        let run = |words: &[&str], os| line(&preflight(p.path(), &argv(words), os).unwrap()).to_string();
+        assert_eq!(run(&["npm", "run", "start"], Os::Unix), "npm ci && npm run build && npm run start");
+        assert_eq!(run(&["npm", "run", "dev"], Os::Unix), "npm ci && npm run dev");
+        assert_eq!(run(&["npm", "run", "build"], Os::Unix), "npm ci && npm run build");
+        // Installing by hand leaves only the build to add.
+        assert_eq!(run(&["sh", "-c", "npm ci && npm run start"], Os::Unix), "npm ci && npm run build && npm run start");
+        assert_eq!(preflight(p.path(), &argv(&["sh", "-c", "npm ci && npm run build && npm run start"]), Os::Unix), None);
+        assert_eq!(preflight(p.path(), &argv(&["npm", "run", "start"]), Os::Windows).unwrap().argv[3], "npm ci && npm run build && npm run start");
+    }
+
+    #[test]
+    fn an_app_in_a_folder_is_installed_there() {
+        let p = project(&[("web/", ""), ("web/package.json", DEPS), ("web/pnpm-lock.yaml", ""), ("api/", ""), ("api/requirements.txt", "flask"), ("requirements.txt", "")]);
+        let fix = preflight(p.path(), &argv(&["pnpm", "--dir", "web", "run", "dev"]), Os::Unix).unwrap();
+        assert_eq!(line(&fix), "pnpm --dir web install --frozen-lockfile && pnpm --dir web run dev");
+        let fix = preflight(p.path(), &argv(&["python", "api/app.py"]), Os::Unix).unwrap();
+        assert_eq!(line(&fix), "python3 -m venv .venv && .venv/bin/pip install -q -r api/requirements.txt && .venv/bin/python api/app.py");
+        assert_eq!(fix.first, ["pip install -r api/requirements.txt"]);
+    }
+
+    #[test]
+    fn python_is_called_what_the_device_calls_it_and_gets_its_tools() {
+        assert_eq!(for_device(&argv(&["python", "a.py"]), Os::Unix), ["python3", "a.py"]);
+        assert_eq!(for_device(&argv(&["python3", "a.py"]), Os::Windows), ["python", "a.py"]);
+        assert_eq!(for_device(&argv(&["sh", "-c", "echo hi && python a.py"]), Os::Unix)[2], "echo hi && python3 a.py");
+        let p = project(&[("test_a.py", "")]);
+        let fix = preflight(p.path(), &argv(&["python", "-m", "pytest"]), Os::Unix).unwrap();
+        assert_eq!(line(&fix), "python3 -m venv .venv && .venv/bin/pip install -q pytest && .venv/bin/python -m pytest");
+        assert_eq!(fix.first, ["pip install pytest"]);
+    }
+
+    #[test]
+    fn a_missing_package_manager_is_brought_along() {
+        let p = project(&[("package.json", r#"{"packageManager":"pnpm@11.7.0+sha512.abc","dependencies":{"x":"1"}}"#), ("pnpm-lock.yaml", "")]);
+        let cmd = argv(&["sh", "-c", "pnpm install --frozen-lockfile && pnpm run build"]);
+        let fix = after_failure(p.path(), &cmd, "sh: pnpm: command not found\n", Os::Unix).unwrap();
+        assert_eq!(fix.argv, argv(&["npx", "--yes", "-p", "pnpm@11.7.0", "-c", "pnpm install --frozen-lockfile && pnpm run build"]));
+        let locked = after_failure(p.path(), &cmd, "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK\n", Os::Unix).unwrap();
+        assert_eq!(locked.argv, fix.argv);
+        // Later fixes keep it.
+        let again = after_failure(p.path(), &fix.argv, " ERR_PNPM_OUTDATED_LOCKFILE  Cannot install", Os::Unix).unwrap();
+        assert_eq!(again.argv, argv(&["npx", "--yes", "-p", "pnpm@11.7.0", "-c", "pnpm install --no-frozen-lockfile && pnpm run build"]));
+        let cmd = argv(&["cmd", "/d", "/c", "pnpm --dir web install --frozen-lockfile && pnpm --dir web run build"]);
+        let fix = after_failure(p.path(), &cmd, "'pnpm' is not recognized as an internal or external command,", Os::Windows).unwrap();
+        assert_eq!(fix.argv[3], "npm --prefix web install && npm --prefix web run build");
+    }
+
+    #[test]
+    fn conflicts_are_settled() {
+        let p = project(&[("package.json", DEPS), ("package-lock.json", "")]);
+        let cmd = argv(&["sh", "-c", "npm ci && npm run build"]);
+        let fixed = |cmd: &[String], out: &str| line(&after_failure(p.path(), cmd, out, Os::Unix).unwrap()).to_string();
+        assert_eq!(fixed(&cmd, "npm error code EUSAGE\n"), "npm install && npm run build");
+        let clash = argv(&["sh", "-c", &fixed(&cmd, "npm error code ERESOLVE\n")]);
+        assert_eq!(clash[2], "npm ci --legacy-peer-deps && npm run build");
+        assert_eq!(after_failure(p.path(), &clash, "npm error code ERESOLVE\n", Os::Unix), None, "nothing new left to try");
+        assert_eq!(fixed(&argv(&["npm", "build"]), "Unknown command: \"build\"\n"), "npm run build");
+
+        let busy = "Error: listen EADDRINUSE: address already in use :::3000\n    at Server";
+        let next = fixed(&argv(&["sh", "-c", "npm ci && npm run start"]), busy);
+        assert_eq!(next, "npm ci && PORT=3001 npm run start");
+        assert_eq!(fixed(&argv(&["sh", "-c", &next]), &busy.replace("3000", "3001")), "npm ci && PORT=3002 npm run start");
+        // Python's servers take the port in the command, Flask and uvicorn as an option.
+        let taken = "OSError: [Errno 48] Address already in use\n";
+        assert_eq!(fixed(&argv(&["python3", "-m", "http.server", "8000", "-b", "127.0.0.1"]), taken), "python3 -m http.server 8001 -b 127.0.0.1");
+        let flask = fixed(&argv(&["flask", "--app", "app.py", "run"]), "Address already in use\nPort 5000 is in use by another program.");
+        assert_eq!(flask, "flask --app app.py run --port 5001");
+        assert_eq!(fixed(&argv(&["sh", "-c", &flask]), "Port 5001 is in use by another program."), "flask --app app.py run --port 5002");
+        let uvicorn = "ERROR:    [Errno 48] error while attempting to bind on address ('127.0.0.1', 8000): address already in use";
+        assert_eq!(fixed(&argv(&["uvicorn", "main:app"]), uvicorn), "uvicorn main:app --port 8001");
+
+        let win = |script: &str, out: &str| after_failure(p.path(), &argv(&["cmd", "/d", "/c", script]), out, Os::Windows).unwrap().argv[3].clone();
+        let next = win("npm ci && npm run start", busy);
+        assert_eq!(next, "npm ci && set \"PORT=3001\" && npm run start");
+        assert_eq!(win(&next, &busy.replace("3000", "3001")), "npm ci && set \"PORT=3002\" && npm run start");
     }
 }

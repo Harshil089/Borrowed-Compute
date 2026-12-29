@@ -144,6 +144,12 @@ pub async fn run_on_mac(
 ) -> Result<RunOutcome> {
     tokio::pin!(cancel);
     let mut spec = spec.clone();
+    spec.job.argv = autofix::for_device(&spec.job.argv, os);
+    // Python holds back what it prints when no terminal is attached. A Mac on 0.3.58 or
+    // older has no home folder for jobs, and Astro stops when it cannot save its settings.
+    for name in ["PYTHONUNBUFFERED", "ASTRO_TELEMETRY_DISABLED"] {
+        spec.job.env.entry(name.into()).or_insert_with(|| "1".into());
+    }
     if let Some(fix) = project.and_then(|p| autofix::preflight(p, &spec.job.argv, os)) {
         notice(&format!("Auto-fix: {}. Running: {}", fix.reason, fix.argv.join(" ")));
         spec.job.argv = fix.argv;
