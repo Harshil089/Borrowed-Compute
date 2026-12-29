@@ -4,7 +4,7 @@ served as is, so Vercel needs no build step."""
 import pathlib, re
 
 HERE = pathlib.Path(__file__).parent
-SITE = "https://borrowed-compute.vercel.app"
+SITE = "https://getsidle.vercel.app"
 part = lambda name: (HERE / "partials" / name).read_text()
 
 for src in sorted((HERE / "src").glob("*.html")):

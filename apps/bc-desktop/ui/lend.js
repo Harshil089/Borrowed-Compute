@@ -574,7 +574,7 @@ async function approvePairing(id) {
 // ---- Guests ----
 
 // The product site. Its domain is not final yet: change it here and every invite follows.
-const SITE_URL = "https://borrowed-compute.vercel.app";
+const SITE_URL = "https://getsidle.vercel.app";
 
 function renderGuests() {
   const g = guestsView;
