@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="design/icon-client.svg" width="96" alt="">
+  <img src="design/icon.svg" width="128" alt="Sidle's icon: a hermit crab whose shell is a processor">
 </p>
 
-<h1 align="center">Borrowed Compute</h1>
+<h1 align="center">Sidle</h1>
 
 <p align="center">
   <b>Use your other computers as if they were this one.</b><br>
@@ -26,7 +26,20 @@
   <a href="https://borrowed-compute.vercel.app">Website</a>
 </p>
 
----
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="website/img/mesh-dark.webp">
+    <img src="website/img/mesh-light.webp" width="820" alt="The Mesh page, with example computers: a model's layers split over three of them, joined by cables">
+  </picture>
+</p>
+
+A hermit crab lives in a shell it borrowed. Your code does the same: it moves into your
+other computer, works there, and leaves the place empty. To *sidle* is to move sideways,
+which is where the work goes: not up to a cloud, just across.
+
+> Sidle was called **Borrowed Compute** until December 2026. Installed copies become Sidle
+> through an ordinary update. The download files, the releases repository and `bc.toml`
+> keep their earlier names.
 
 ```
    This computer                                         Your other computer
@@ -75,7 +88,7 @@ other computer once the job ends.
    [Mac](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedComputeAgent.dmg) ·
    [Windows](https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe).
    > The Mac app is not notarized yet: the first time, open **System Settings › Privacy & Security** and click **Open Anyway**. On Windows, SmartScreen may warn; choose **More info › Run anyway**.
-2. **On your first computer**, sign in with GitHub or Google and choose **Keep the account on this computer**.
+2. **On your first computer**, sign in with GitHub and choose **Keep the account on this device**.
 3. **On each other computer**, the app asks *Where does your account live?* Pick your first computer from the network list, or paste its code (shown in **Settings**, under **Paired devices**), and sign in with the same account.
 4. **Pair once.** Click **Pair** next to the computer you want to use. It shows a code; type that code into the request on the other computer.
 5. **Run.** Choose a project folder, pick or type a command, and press **Run**.
@@ -85,7 +98,7 @@ through a relay when it does not (a VPN, a strict Wi-Fi), end-to-end encrypted e
 
 ## Run AI models across your devices
 
-The **Mesh** page (or `bc mesh`) runs one language model on several of your paired
+The **Mesh** page (or `sidle mesh`) runs one language model on several of your paired
 computers at once, with no cloud. Each computer holds only its share of the model.
 
 ```
@@ -98,8 +111,9 @@ computers at once, with no cloud. Each computer holds only its share of the mode
 
 - **Your models, your hardware.** Llama 3, Qwen2.5, Qwen3, Qwen3.5 and Qwen3.6 in GGUF,
   mixtures of experts such as Qwen3.6-35B-A3B included, from Qwen2.5 0.5B up to Hermes 3
-  405B split across files, run by Borrowed Compute's own engine. Paste the link of a model's
-  Hugging Face page or of one `.gguf` file; any other https `.gguf` address works too.
+  405B split across files, run by Sidle's own engine. Connect Hugging Face and type a
+  name to search it, or paste the link of a model's page or of one `.gguf` file; any
+  other https `.gguf` address works too.
 - **This computer counts.** The computer you ask from holds the first layers itself, so a
   model that fits here never touches the network, and two laptops with a few GB free each
   run a model neither could hold alone.
@@ -118,10 +132,10 @@ computers at once, with no cloud. Each computer holds only its share of the mode
   it off where it does not.
 
 ```bash
-bc mesh probe                          # measure your devices
-bc mesh plan llama-3.1-8b              # see where each layer would run
-bc mesh run  llama-3.1-8b "Hello"      # answer one prompt
-bc mesh serve llama-3.1-8b             # OpenAI-compatible API at http://127.0.0.1:8484/v1
+sidle mesh probe                          # measure your devices
+sidle mesh plan llama-3.1-8b              # see where each layer would run
+sidle mesh run  llama-3.1-8b "Hello"      # answer one prompt
+sidle mesh serve llama-3.1-8b             # OpenAI-compatible API at http://127.0.0.1:8484/v1
 ```
 
 A computer someone shared with you joins your Mesh only if its owner turns on **Let guests
@@ -155,9 +169,9 @@ when the checks still fail. The research behind each step is in
 [`docs/harness.md`](docs/harness.md).
 
 ```bash
-bc agent list                     # conversations, newest first
-bc agent log <conversation>       # a run step by step
-bc agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b
+sidle agent list                     # conversations, newest first
+sidle agent log <conversation>       # a run step by step
+sidle agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b
 ```
 
 ## Share a computer with someone
@@ -165,14 +179,14 @@ bc agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b
 People on other accounts can use your computer only if you invite them; nobody can find it
 otherwise.
 
-1. Under **Sharing**, turn on **Share this device**, type the person's name and click
+1. In **Settings**, under **Sharing**, turn on **Share this device**, type the person's name and click
    **Invite**. Send them the message it shows. The invite works once, within 7 days.
 2. They choose **Use a shared device** and paste the invite. They need no account. Their
    computer shows a code.
 3. They read you the code; you type it into the request on your computer.
 
 Turning sharing off, or removing them, stops their jobs and servers. Guests never join AI
-model pipelines. From the command line a guest joins with `bc join <invite>`.
+model pipelines. From the command line a guest joins with `sidle join <invite>`.
 
 ## Security
 
@@ -187,7 +201,7 @@ them as untrusted.
 | **One owner** | The built-in cloud accepts only its owner's account; anyone else with the code is refused at sign-in. |
 | **Guests by invite only** | Single use, 7 days, still needs your approval. Only a hash of it is stored. |
 | **Encrypted transport** | iroh QUIC with per-device keys. Relays forward traffic they cannot read. |
-| **Secrets** | Sessions and device keys live in the system keychain. GitHub and Google tokens are used once at sign-in and dropped. |
+| **Secrets** | Sessions and device keys live in the system keychain. GitHub tokens are used once at sign-in and dropped. |
 | **Signed updates** | Each app installs only packages signed with the project's update key. |
 
 **Known limits:** jobs run as your own user (a separate job user is planned), the Mac app
@@ -195,23 +209,24 @@ is ad-hoc signed and not notarized, and the Windows installer is not code-signed
 
 ## Command line
 
-`bc` does what the app does and shares its device identity.
+`sidle` sends jobs and runs models as the app does. It is not in the download yet; build it
+from this repository with `cargo install --path apps/bc-cli`.
 
 ```bash
-bc login                          # --google for Google
-bc pair studio                    # shows a code; type it on the other computer
-bc use studio                     # default computer for bc run
-bc join <invite>                  # use a computer someone shared with you
+sidle login
+sidle pair studio                    # shows a code; type it on the other computer
+sidle use studio                     # default computer for sidle run
+sidle join <invite>                  # use a computer someone shared with you
 
-bc run -- cargo test              # run a command; --timings, --relay-only
-bc run --service -- npm run dev   # keep a server running and forward its ports
-bc services                       # servers this device started
-bc attach <id>                    # watch one; Ctrl+C stops watching only
-bc forward                        # forward their ports to localhost
-bc stop <id>
+sidle run -- cargo test              # run a command; --timings, --relay-only
+sidle run --service -- npm run dev   # keep a server running and forward its ports
+sidle services                       # servers this device started
+sidle attach <id>                    # watch one; Ctrl+C stops watching only
+sidle forward                        # forward their ports to localhost
+sidle stop <id>
 
-bc mesh probe | plan | run | serve
-bc agent list | log | eval
+sidle mesh probe | plan | run | serve
+sidle agent list | log | eval
 ```
 
 ## Develop
@@ -225,9 +240,9 @@ bc agent list | log | eval
 | `crates/bc-infer` | The inference engine: GGUF, quantized kernels, Llama/Qwen, tokenizers, Metal and CUDA |
 | `crates/bc-mesh` | Several devices as one: probing, planning, pipelines, speculative decoding |
 | `apps/bc-agent` | Lending: job runner, sandboxes, services, port forwarding, guests |
-| `apps/bc-cli` | `bc`: packing, running, detection, auto-fix, forwarding, mesh, OpenAI endpoint, the agent |
+| `apps/bc-cli` | `sidle`: packing, running, detection, auto-fix, forwarding, mesh, OpenAI endpoint, the agent |
 | `apps/bc-cloud` | Cloud API: sign-in, devices, pairing, presence (axum; SQLite or Postgres) |
-| `apps/bc-desktop` | The app "Borrowed Compute" for Mac and Windows (Tauri 2, plain HTML/CSS/JS) |
+| `apps/bc-desktop` | The app "Sidle" for Mac and Windows (Tauri 2, plain HTML/CSS/JS) |
 | `docs/` | `mesh.md` (the Mesh design), `harness.md` (the agent), `frontier.md` (faster decoding), agent evals |
 | `website/` | [borrowed-compute.vercel.app](https://borrowed-compute.vercel.app): static pages, `python3 website/build.py`, `vercel deploy --prod` |
 
