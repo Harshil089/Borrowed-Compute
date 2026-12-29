@@ -957,17 +957,22 @@ mod tests {
             ("package.json", pkg), ("node_modules/.bin/tool.cmd", shim), ("node_modules/tool/cli.js", "console.log('tool ran', process.argv.slice(2).join(' '))"),
             ("local.cmd", "@echo local batch ran\r\n"), ("sub/inner.cmd", "@echo inner batch ran\r\n"),
         ];
+        let real = r#"{"name":"r","private":true,"type":"module","scripts":{"build":"vite build","both":"vite build && node -e \"console.log('after')\"","env":"cross-env A=b node -e \"console.log(process.env.A)\""},"devDependencies":{"vite":"6.4.1","cross-env":"7.0.3"}}"#;
+        let vite = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        for argv in [
+            &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build"][..],
+            &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run both && npm run env"],
+        ] {
+            let (msgs, _, _) = tokio::time::timeout(Duration::from_secs(150), run(request(argv, Some(140)), archive(&vite))).await.unwrap();
+            println!("\nPROBE {argv:?}\n  end {:?}\n  out {:?}\n  err {:?}", exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
+        }
         for argv in [
             &["cmd", "/d", "/c", "where node & where npm"][..],
             &["cmd", "/d", "/c", "node --version"],
             &["cmd", "/d", "/c", "npm --version"],
-            &["cmd", "/d", "/c", "npm.cmd --version"],
-            &["cmd", "/d", "/c", "local & .\\local.cmd & sub\\inner.cmd"],
-            &["cmd", "/d", "/c", "set PATH=%CD%\\sub;%PATH%& inner"],
-            &["cmd", "/d", "/c", "set PATH=.\\sub;%PATH%& inner"],
-            &["cmd", "/d", "/c", "set PATH=node_modules\\.bin;%PATH%& tool x"],
-            &["cmd", "/d", "/c", "dir /b C:\\ & dir /b \"%CD%\" & cd"],
+            &["cmd", "/d", "/c", "npm --version && npm run hello"],
             &["npm", "--version"], &["npm", "run", "hello"], &["npm", "run", "tool"], &["npm", "run", "two"],
+            &["cmd", "/d", "/c", "python --version"],
         ] {
             let msgs = run_within(request(argv, Some(40)), archive(&files)).await;
             println!("\nPROBE {argv:?}\n  end {:?}\n  out {:?}\n  err {:?}", exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
