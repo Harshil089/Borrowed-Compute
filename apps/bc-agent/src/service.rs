@@ -93,6 +93,11 @@ impl Agent {
     /// Whether other devices may run jobs here. Starts off.
     pub fn set_lending(&self, on: bool) {
         self.lending.store(on, std::sync::atomic::Ordering::Relaxed);
+        #[cfg(windows)]
+        if on {
+            let work_root = self.config.runner.work_root.clone();
+            std::thread::spawn(move || crate::sandbox_windows::prepare(&work_root));
+        }
     }
 
     pub fn lending(&self) -> bool {

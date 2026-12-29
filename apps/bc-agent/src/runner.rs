@@ -345,7 +345,10 @@ async fn execute(
         }
         let confinement = crate::sandbox_windows::Confinement::for_job(config.guest);
         let t0 = Instant::now();
-        let spawned = crate::sandbox_windows::spawn(&program_path, args, &workdir, &envs, workspace, confinement)
+        // On its own thread: the first job may wait while Node is made ready.
+        let (args, dir, space) = (args.to_vec(), workdir.clone(), workspace.to_path_buf());
+        let spawned = tokio::task::spawn_blocking(move || crate::sandbox_windows::spawn(&program_path, &args, &dir, &envs, &space, confinement))
+            .await?
             .with_context(|| format!("starting {program:?}"))?;
         let process = spawned.process;
         no_node = spawned.no_node.or(no_node);
@@ -805,7 +808,8 @@ mod tests {
     /// The Windows runner: an AppContainer and a Job Object around each job.
     #[cfg(windows)]
     async fn run_within(req: JobRequest, archive: Archive) -> Vec<AgentMsg> {
-        tokio::time::timeout(Duration::from_secs(60), run(req, archive))
+        // The first job of all waits for the toolchains and Node to be made ready.
+        tokio::time::timeout(Duration::from_secs(180), run(req, archive))
             .await
             .expect("the job's output closed once it ended")
             .0

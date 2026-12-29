@@ -387,6 +387,20 @@ pub fn wait(process: &OwnedHandle) -> io::Result<u32> {
     }
 }
 
+/// Does what the first job would otherwise wait for: opens the toolchains to jobs and makes
+/// their copy of Node.
+pub fn prepare(work_root: &Path) {
+    let (Some(toolchains), Some(path)) = (toolchain_capability(), current_path()) else { return };
+    if let Err(e) = std::fs::create_dir_all(work_root) {
+        return eprintln!("could not make {}: {e}", work_root.display());
+    }
+    grant_toolchains(toolchains, work_root);
+    let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+    if let Err(why) = crate::job_node::folder(work_root, &path, share) {
+        eprintln!("{why}");
+    }
+}
+
 /// Starts `program` with `args` in `cwd`, confined to `workspace`. `env` adds to and
 /// overrides the agent's own environment.
 pub fn spawn(

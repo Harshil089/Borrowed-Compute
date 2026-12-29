@@ -70,12 +70,15 @@ jobs:
         run: |
           $node = "C:\Program Files\nodejs"
           icacls $node /deny "*S-1-15-2-1:(OI)(CI)(RX)" "*S-1-15-2-2:(OI)(CI)(RX)" /Q
-          cargo test -p bc-agent --lib windows_installs
+          $copy = "$env:TEMP\sidle-test-node"
+          Remove-Item $copy -Recurse -Force -ErrorAction Ignore
+          cargo test -p bc-agent --lib windows_installs -- --nocapture
           if ($LASTEXITCODE) { exit 1 }
           icacls $node /reset /T /Q | Out-Null
           New-Item -ItemType Directory "$env:LOCALAPPDATA\nvm" -Force | Out-Null
           robocopy $node "$env:LOCALAPPDATA\nvm\v22.0.0" /E /NFL /NDL /NJH /NJS /NP
           Rename-Item $node nodejs-away
+          Remove-Item $copy -Recurse -Force -ErrorAction Ignore
           $env:PATH = ($env:PATH -split ';' | Where-Object { -not (Test-Path "$_\node.exe") }) -join ';'
           cargo test -p bc-agent --lib -- windows_node windows_installs --nocapture 2>&1 | Tee-Object -Variable said
           if ($LASTEXITCODE -or ($said -match "Node is not installed")) { exit 1 }

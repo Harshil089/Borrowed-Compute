@@ -60,6 +60,9 @@ mod imp {
     /// lets jobs read a new folder.
     pub fn folder(work_root: &Path, path: &OsStr, share: impl Fn(&Path) -> io::Result<()>) -> Result<PathBuf, String> {
         static MADE: Mutex<Option<HashMap<(PathBuf, SystemTime), PathBuf>>> = Mutex::new(None);
+        // Each test has a work root of its own, gone when it ends; the app has one for good.
+        let shared = std::env::temp_dir().join("sidle-test-node");
+        let work_root = if cfg!(test) { shared.as_path() } else { work_root };
         let found = std::env::split_paths(path).map(|d| d.join("node.exe")).find(|n| n.is_file());
         let found = found.ok_or("Node.js is not installed on this computer.")?;
         let failed = |e: io::Error| format!("Node.js at {} could not be prepared for jobs: {e}.", found.display());
@@ -69,7 +72,9 @@ mod imp {
         if let Some(folder) = made.get(&key).filter(|f| f.join("node.exe").is_file()) {
             return Ok(folder.clone());
         }
-        let folder = make(work_root, &found, share).map_err(failed)?;
+        let started = std::time::Instant::now();
+        let folder = std::fs::create_dir_all(work_root).and_then(|()| make(work_root, &found, share)).map_err(failed)?;
+        eprintln!("Node at {} is ready for jobs, after {:.1?}", found.display(), started.elapsed());
         made.insert(key, folder.clone());
         Ok(folder)
     }
@@ -141,6 +146,8 @@ mod imp {
         let node = super::corrected(node.clone()).unwrap_or(node);
         // Under another name until it is whole, so a job never finds half of it.
         let part = tempfile::Builder::new().prefix(".node-part-").tempdir_in(work_root)?;
+        // Before it has files, which then take this over; afterwards means one by one.
+        share(part.path())?;
         let copy = part.path().join("node.exe");
         std::fs::write(&copy, node)?;
         // The correction undoes the file's signature, and some PCs run signed programs only.
@@ -164,7 +171,6 @@ mod imp {
             };
             std::fs::write(part.path().join(name), format!("@\"%~dp0node.exe\" \"{script}\" %*\r\n"))?;
         }
-        share(part.path())?;
         // Copies of a Node that has since been updated. Windows does not rename a folder a
         // program runs from, so one still in use stays.
         for old in std::fs::read_dir(work_root)?.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".node-") && e.path().join("node.exe").is_file()) {
@@ -187,6 +193,10 @@ mod imp {
         std::fs::create_dir_all(to)?;
         for entry in std::fs::read_dir(from)? {
             let entry = entry?;
+            // npm's manual: a third of its files, and no command but `npm help` reads it.
+            if from.ends_with("npm") && ["docs", "man"].iter().any(|n| entry.file_name() == *n) {
+                continue;
+            }
             let to = to.join(entry.file_name());
             match entry.path().is_dir() {
                 true => copy_folder(&entry.path(), &to)?,
