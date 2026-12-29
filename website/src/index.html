@@ -1,306 +1,223 @@
 <!--
-title: Borrowed Compute: run your code on your other computer, Mac or PC
-description: Run builds, tests, scripts and dev servers on another computer of yours, in any direction: PC to Mac, Mac to PC, Mac to Mac, PC to PC. Output streams back live, and nothing stays on the computer that lends.
+title: Sidle: run your code on your other computer, Mac or PC
+description: Sidle runs builds, tests, scripts and dev servers on another computer you own, Mac or PC. Output comes back as it prints, and nothing from your project stays behind.
 nav: home
 -->
 <main id="main">
   <section class="hero">
     <div class="wrap hero-copy">
-      <p class="eyebrow reveal"><span class="dot live"></span>Free for Mac and Windows</p>
-      <h1 class="display reveal d1">Your other computer,<br><span class="soft">one Run away.</span></h1>
-      <p class="lede reveal d2">Pick a folder, type a command, and it runs on another computer of yours, Mac or PC. Output streams back live, dev servers open at <code>localhost</code>, and nothing from your project stays behind.</p>
-      <div class="actions reveal d3">
-        <a class="btn primary big" href="/download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for free</a>
-        <a class="btn ghost big" href="/how-it-works">How it works <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <h1 class="display">Send the work<br>sideways.</h1>
+      <div class="hero-side">
+        <p class="lede">Sidle runs your builds, tests and scripts on another computer you own, Mac or PC. Output comes back as it prints, and nothing from your project stays behind.</p>
+        <div class="actions">
+          <a class="btn primary big" href="/download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for free</a>
+          <a class="btn ghost big" href="/how-it-works">How it works <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
       </div>
     </div>
 
-    <div class="wrap stage reveal d2" data-replay>
-      <div class="win main-win" role="img" aria-label="The Borrowed Compute app running a Python benchmark on a paired Mac called studio, while studio's own app shows its cores at work">
-        <div class="win-bar">
-          <span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="win-title">Borrowed Compute</span>
-          <span class="caption" aria-hidden="true"><svg viewBox="0 0 46 30"><path d="M18 15h10"/></svg><svg viewBox="0 0 46 30"><rect x="18.5" y="10.5" width="9" height="9"/></svg><svg viewBox="0 0 46 30"><path d="M18 10l10 10M28 10 18 20"/></svg></span>
+    <figure class="wrap stage-wrap">
+      <div class="tile stage" data-replay data-step="landed" data-heat="low" role="img" aria-label="A hermit crab carries a job from this computer to one called studio, waits while it runs there for 61.0 seconds, and brings the output back. The run used 324.5 seconds of CPU time across 5.3 cores and 618 MB of memory.">
+        <div class="clock" aria-hidden="true"><b data-clock>61.0</b><small>s</small></div>
+        <div class="floor" aria-hidden="true">
+          <svg class="comp comp-from" viewBox="0 0 280 180">
+            <rect class="k-case" x="34" y="6" width="212" height="142" rx="16"/><rect class="k-screen" x="44" y="16" width="192" height="122" rx="8"/>
+            <path class="k-prompt" d="m84 58 22 19-22 19M122 98h36"/><path class="k-done" d="m104 78 24 24 48-52"/>
+            <rect class="k-case" x="6" y="150" width="268" height="24" rx="12"/><rect class="k-notch" x="112" y="150" width="56" height="8" rx="4"/>
+          </svg>
+          <div class="walker"><div class="flip"><svg class="load" viewBox="0 0 64 52"><path class="load-folder" d="M4 12a6 6 0 0 1 6-6h14l7 8h23a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path class="load-out" d="M10 2h44a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/><path class="load-lines" d="M15 16h22M15 26h34M15 36h28"/></svg>{{crab}}</div></div>
+          <svg class="comp comp-to" viewBox="0 0 280 180">
+            <rect class="k-case" x="4" y="0" width="196" height="136" rx="16"/><rect class="k-screen" x="14" y="10" width="176" height="116" rx="8"/>
+            <g data-cores><rect x="28" y="26" width="32" height="38" rx="7"/><rect x="67" y="26" width="32" height="38" rx="7"/><rect x="106" y="26" width="32" height="38" rx="7"/><rect x="145" y="26" width="32" height="38" rx="7"/><rect x="28" y="72" width="32" height="38" rx="7"/><rect x="67" y="72" width="32" height="38" rx="7"/><rect x="106" y="72" width="32" height="38" rx="7"/><rect x="145" y="72" width="32" height="38" rx="7"/></g>
+            <rect class="k-case" x="88" y="134" width="28" height="30"/><rect class="k-case" x="56" y="160" width="92" height="14" rx="7"/>
+            <rect class="k-case" x="212" y="60" width="64" height="114" rx="12"/><path class="k-vent" d="M226 80h36M226 92h36"/><circle class="k-led" cx="258" cy="158" r="4"/>
+          </svg>
         </div>
-        <div class="win-body">
-          <aside class="w-side" aria-hidden="true">
-            <span class="w-pill"></span>
-            <div class="w-brand"><svg><use href="#mark"/></svg>Borrowed Compute</div>
-            <div class="w-nav"><svg class="icon"><use href="#i-pulse"/></svg>Mesh</div>
-            <div class="w-nav"><svg class="icon"><use href="#i-terminal"/></svg>Agent</div>
-            <div class="w-nav"><svg class="icon"><use href="#i-laptop"/></svg>This device</div>
-            <span class="w-label">Run on</span>
-            <div class="w-dev on"><b>STU</b><span><em>studio</em><small><i class="dot ok"></i>Mac · direct</small></span></div>
-            <div class="w-dev"><b>MBA</b><span><em>macbook-air</em><small>Mac · seen 2 h 4 min ago</small></span></div>
-          </aside>
-          <div class="w-main">
-            <div class="w-head"><b>New run</b><span>This computer → studio</span></div>
-            <div class="w-card">
-              <div class="route">
-                <div class="node from"><span class="node-ico">THIS</span><span><b>This computer</b><small>you are here</small></span></div>
-                <div class="wire"><span class="wire-fill"></span><span class="packet"></span><small class="wire-label">direct · encrypted</small></div>
-                <div class="node to"><span><b>studio</b><small>Mac · online</small></span><span class="node-ico">STU</span></div>
-              </div>
-              <div class="w-fields">
-                <div><span class="w-label">Project folder</span><code><svg class="icon"><use href="#i-folder"/></svg>~/code/bench</code></div>
-                <div><span class="w-label">Command</span><code class="typed" data-typed></code></div>
-              </div>
-              <div class="legs" aria-hidden="true"><span data-leg>Pack</span><span data-leg>Upload</span><span data-leg>Run</span><span data-leg>Return</span></div>
-              <div class="w-foot"><span class="chip">Python</span><span class="run-btn" data-run><span class="rb-idle">Run on studio <kbd data-mod-enter>⌘↵</kbd></span><span class="rb-live"><span class="spin"></span><span data-clock>0.0 s</span></span></span></div>
-            </div>
-            <div class="w-card w-out">
-              <div class="w-out-head"><span>Output</span><span class="w-dim" data-status>Waiting</span></div>
-              <div class="w-out-body">
-                <pre class="log" data-log></pre>
-                <div class="result" data-result>
-                  <span class="w-label">Ran on studio</span>
-                  <b class="big-fig"><span data-count="61.0">61.0</span><small>s</small></b>
-                  <dl>
-                    <dt>CPU</dt><dd><span data-count="324.5">324.5</span><small>s</small></dd>
-                    <dt>Cores</dt><dd><span data-count="5.3">5.3</span></dd>
-                    <dt>Memory</dt><dd><span data-count="618" data-dp="0">618</span><small>MB</small></dd>
-                  </dl>
-                </div>
-              </div>
-            </div>
-          </div>
+        <div class="under" aria-hidden="true">
+          <div class="under-from"><span>This computer</span><code>python3 heavy_benchmark.py</code></div>
+          <ol class="legs"><li>Pack</li><li>Upload</li><li>Run</li><li>Return</li></ol>
+          <div class="under-to"><span>studio</span><b data-busy>idle</b></div>
         </div>
+        <dl class="figs" aria-hidden="true"><div><dt>CPU time</dt><dd>324.5<small>s</small></dd></div><div><dt>Cores busy</dt><dd>5.3</dd></div><div><dt>Peak memory</dt><dd>618<small>MB</small></dd></div></dl>
       </div>
-
-      <div class="win lend-win" data-heat="low" aria-hidden="true">
-        <div class="win-bar"><span class="lights"><i></i><i></i><i></i></span><span class="win-title">studio</span></div>
-        <div class="lend-body">
-          <div class="lend-top"><span class="w-label">Cores on this Mac</span><span class="w-dim" data-busy>idle</span></div>
-          <div class="cores" data-cores></div>
-          <div class="legend"><span data-t="low">Light</span><span data-t="mid">Medium</span><span data-t="high">Heavy</span></div>
-        </div>
-      </div>
-      <p class="stage-note">A real run's measured numbers, replayed ten times faster.</p>
-    </div>
+      <figcaption>One real run of a CPU-heavy Python benchmark, replayed ten times faster. The figures are the operating system's own count for the job.</figcaption>
+    </figure>
   </section>
 
-  <section class="band" aria-label="Directions it works in">
-    <div class="wrap routes">
-      <span><b>PC</b><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><b>Mac</b></span>
-      <span><b>Mac</b><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><b>PC</b></span>
-      <span><b>Mac</b><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><b>Mac</b></span>
-      <span><b>PC</b><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><b>PC</b></span>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="compare-title">
+  <section class="section" aria-labelledby="shell-title">
     <div class="wrap">
-      <div class="head split">
-        <h2 class="h2 reveal" id="compare-title">Not a remote screen.<br>Not a server to babysit.</h2>
-        <p class="lede reveal d1">Remote desktop streams pixels. A build box needs keys, an address and upkeep. Borrowed Compute sends your source and one command, runs it on the other computer's own toolchain, and sends the output back.</p>
-      </div>
-      <div class="compare reveal">
-        <div class="col">
-          <h3>Remote desktop</h3>
-          <dl><dt>What travels</dt><dd>A video of the other screen</dd><dt>Setup</dt><dd>Screen sharing and a second desktop to drive</dd><dt>Where you work</dt><dd>Inside the other computer</dd><dt>What stays</dt><dd>Whatever you leave over there</dd></dl>
-        </div>
-        <div class="col">
-          <h3>SSH build box</h3>
-          <dl><dt>What travels</dt><dd>Your shell, keystroke by keystroke</dd><dt>Setup</dt><dd>Keys, an address, a VPN or port forward</dd><dt>Where you work</dt><dd>In a terminal on another machine</dd><dt>What stays</dt><dd>Whatever the server keeps</dd></dl>
-        </div>
-        <div class="col ours">
-          <h3><svg aria-hidden="true"><use href="#mark"/></svg>Borrowed Compute</h3>
-          <dl><dt>What travels</dt><dd>Your project and one command, then the output</dd><dt>Setup</dt><dd>One app on each computer, sign in, approve a code</dd><dt>Where you work</dt><dd>In your own folder, on the computer in front of you</dd><dt>What stays</dt><dd>Nothing. The workspace is deleted after each job</dd></dl>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="steps-title">
-    <div class="wrap">
-      <div class="head">
-        <h2 class="h2 reveal" id="steps-title">Four steps, once.<br>Then just run.</h2>
-        <p class="lede reveal d1">No server to set up, no addresses to type. One of your computers keeps your sign-in, and the others find it on the network or by a code.</p>
-      </div>
-      <ol class="steps" data-steps>
-        <li class="step reveal">
-          <span class="num">1</span>
-          <h3>Install everywhere</h3>
-          <p>The same app on every Mac and PC. It updates itself.</p>
-          <div class="mini"><span class="w-label">This device's code</span><code><b>a9ef452f</b>d9cd71e1…</code></div>
+      <h2 class="h2 wide" id="shell-title">A hermit crab lives in a borrowed shell. <span class="soft">So does your code.</span></h2>
+      <ol class="moves">
+        <li>
+          <div class="tile pic pic-in" aria-hidden="true"><svg class="shell-alone" viewBox="290 180 444 440"><use href="#shell"/></svg><svg class="bare" viewBox="150 420 724 420"><use href="#bare-crab"/></svg></div>
+          <h3>It moves in</h3>
+          <p>Your project and one command travel over an encrypted connection into a fresh workspace on the other computer.</p>
         </li>
-        <li class="step reveal d1">
-          <span class="num">2</span>
-          <h3>Sign in on each</h3>
-          <p>With the same GitHub or Google account. Only your own devices can ask to pair.</p>
-          <div class="mini"><span class="w-label">Code for github.com</span><code class="code-lg">B7F2-K9QX</code></div>
+        <li>
+          <div class="tile pic pic-at" aria-hidden="true">{{crab}}</div>
+          <h3>It gets to work</h3>
+          <p>The job runs with that computer's own tools, chip and memory. You see each line the moment it prints.</p>
         </li>
-        <li class="step reveal d2">
-          <span class="num">3</span>
-          <h3>Pair once</h3>
-          <p>The computer asking shows a code; you type it on the one lending. Three wrong tries and the request is gone.</p>
-          <div class="mini match"><code>ABCD-EFGH</code><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><code>ABCD-EFGH</code></div>
-        </li>
-        <li class="step reveal d3">
-          <span class="num">4</span>
-          <h3>Run</h3>
-          <p>Choose a folder, type a command or pick a suggestion, press Run. That's every day after.</p>
-          <div class="mini"><code><b>cargo test --workspace</b></code><span class="mini-btn">Run on studio</span></div>
+        <li>
+          <div class="tile pic pic-out" aria-hidden="true"><svg class="bare" viewBox="150 420 724 420"><use href="#bare-crab"/></svg><svg class="shell-alone" viewBox="290 180 444 440"><use href="#shell"/></svg></div>
+          <h3>It leaves nothing</h3>
+          <p>When the job ends, the workspace and everything it downloaded are deleted. The shell is empty again.</p>
         </li>
       </ol>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="live-title">
-    <div class="wrap feature">
-      <div class="feature-copy">
-        <h2 class="h2 reveal" id="live-title">Output as it happens. Fixes before you ask.</h2>
-        <p class="reveal d1">Every line streams back the moment the other computer prints it, with timings for connect, upload, first output and total, and whether the path was direct or relayed.</p>
-        <ul class="ticks reveal d2">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Knows Node, Python, Rust, Go and plain HTML, and suggests commands written for the computer that runs them. A <code>bc.toml</code> always wins.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span><code>node_modules</code>, <code>.venv</code> and build output never upload. It installs and builds first when a command needs them.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>After a failure from a missing module, command or build file, it fixes the cause and runs once more.</span></li>
-        </ul>
+  <section class="section" aria-labelledby="back-title">
+    <div class="wrap">
+      <div class="head split">
+        <h2 class="h2" id="back-title">It feels like it ran right here.</h2>
+        <p class="lede">You stay in your own folder, on the computer in front of you. Mac to PC, PC to Mac, or two of the same.</p>
       </div>
-      <div class="panel reveal d1">
-        <div class="panel-head"><span>Output · studio</span><span class="chip"><span class="dot live"></span>Example</span></div>
-<pre class="log static"><span class="d">connected  direct · 38 ms</span>
-<span class="d">uploaded   2.4 MB in 0.6 s</span>
-<span class="c">$ npm run build</span>
+      <div class="pair">
+        <div>
+          <div class="panel">
+            <div class="panel-head"><span>Output from studio</span><span class="muted">Example</span></div>
+<pre class="log"><span class="c">$ npm run build</span>
 sh: vite: command not found
-<span class="d">autofix    node_modules was not uploaded · running npm ci first</span>
-added 214 packages in 9s
+<span class="d">autofix  node_modules was not uploaded,</span>
+<span class="d">         running npm ci first</span>
 <span class="c">$ npm run build</span>
-vite v6.0.7 building for production...
-✓ 412 modules transformed.
-dist/index.html                 0.46 kB
-dist/assets/index-4f1a.js     143.21 kB
-<span class="ok">✓ built in 3.12s</span></pre>
-      </div>
-    </div>
-
-    <div class="wrap feature flip">
-      <div class="feature-copy">
-        <h2 class="h2 reveal">Dev servers stay up. Ports come home.</h2>
-        <p class="reveal d1">Tick Keep running, or run a dev, start or serve script, and the server stays up on the lending computer until you press Stop, even after yours disconnects. Its ports open at the same address on the computer in front of you.</p>
-        <ul class="ticks reveal d2">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Only ports the server itself listens on are forwarded. Nothing else on the lending computer is reachable.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>The lending computer stays awake while a server runs, and ports reconnect quietly on flaky networks.</span></li>
-        </ul>
-      </div>
-      <div class="panel forward reveal d1">
-        <div class="end"><span class="w-label">On studio</span><span class="addr">127.0.0.1:<b>5173</b></span><span class="chip"><span class="dot live"></span>npm run dev · 1 h 2 min</span></div>
-        <div class="tunnel" aria-hidden="true"><span></span></div>
-        <div class="end"><span class="w-label">On this computer</span><span class="addr">localhost:<b>5173</b></span><span class="chip"><span class="dot ok"></span>Open in browser</span></div>
-        <div class="panel-foot"><span><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg>Encrypted end to end</span><span><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Reconnects on its own</span></div>
+vite building for production...
+<span class="ok">✓ built</span></pre>
+          </div>
+          <h3>Fixes the obvious, then tries again</h3>
+          <p>Sidle knows Node, Python, Rust, Go and plain HTML. Build output and dependencies never upload; when a command needs them, they are installed over there first. After a missing module or command, it fixes the cause and runs once more.</p>
+        </div>
+        <div>
+          <div class="panel ports">
+            <div class="end"><span>On studio</span><code>127.0.0.1:<b>5173</b></code></div>
+            <div class="hose" aria-hidden="true"></div>
+            <div class="end"><span>On this computer</span><code>localhost:<b>5173</b></code></div>
+          </div>
+          <h3>Dev servers open at your own localhost</h3>
+          <p>Keep a server running on the other computer, even after yours disconnects. Its ports open at the same address here, and only the ports that server listens on.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <section class="section" id="mesh" aria-labelledby="mesh-title">
-    <div class="wrap feature">
-      <div class="feature-copy">
-        <h2 class="h2 reveal" id="mesh-title">One model, every computer you own.</h2>
-        <p class="reveal d1">The Mesh page runs a language model across your paired computers at once, this one included, with no cloud. Each computer holds only its share of the layers, so two laptops with a few gigabytes free run a model neither could hold alone.</p>
-        <ul class="ticks reveal d2">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Llama 3, Qwen 2.5, Qwen 3 and Qwen 3.5 and 3.6, mixtures of experts included, from half a billion parameters to 405B-class models.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Metal on a Mac and CUDA on an NVIDIA card, used automatically. Values cross between computers exactly, so a split model writes what the whole one writes.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Weights go straight into memory, never to disk, and are dropped two minutes after the model stops.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Serve it to your own tools at an OpenAI-compatible address on <code>localhost</code>.</span></li>
-        </ul>
+    <div class="wrap">
+      <div class="head split">
+        <h2 class="h2" id="mesh-title">One model, across every computer you own.</h2>
+        <p class="lede">Mesh splits a language model over your computers, each holding only its own layers in memory. They connect themselves, or you drag the plugs. Together they run a model none of them could hold alone.</p>
       </div>
-      <div class="panel reveal d1">
-        <div class="panel-head"><span>Mesh · qwen3-8b</span><span class="chip"><span class="dot live"></span>Example</span></div>
-<pre class="log static"><span class="c">$ bc mesh plan qwen3-8b</span>
-<span class="d">this computer  GPU   layers  0–13</span>
-<span class="d">studio         GPU   layers 14–29   direct · 6 ms</span>
-<span class="d">office-pc      CPU   layers 30–35   relay · 41 ms</span>
-<span class="d">draft          qwen3-0.6b guesses ahead</span>
-<span class="c">$ bc mesh serve qwen3-8b</span>
-<span class="ok">✓ http://127.0.0.1:8484/v1</span></pre>
+      <figure class="shot" data-os-frame>
+        <div class="win"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <img class="on-light" src="/img/mesh-light.webp" width="2080" height="1400" loading="lazy" alt="The Mesh page: five pixel-drawn computers joined by cables, with a model's 36 layers split over three of them">
+          <img class="on-dark" src="/img/mesh-dark.webp" width="2080" height="1400" loading="lazy" alt="The Mesh page: five pixel-drawn computers joined by cables, with a model's 36 layers split over three of them">
+        </div>
+        <figcaption>The app itself, with example computers.</figcaption>
+      </figure>
+      <div class="search">
+        <div>
+          <h3>Type a name to find a model</h3>
+          <p>Connect Hugging Face and search it from the Mesh page. Only models Sidle can run are listed, each with its size. Already have a link? Paste it.</p>
+        </div>
+        <div class="search-pic">
+          <img class="on-light" src="/img/search-light.webp" width="982" height="376" loading="lazy" alt="The model box with qwen3 8b typed in it, and a list of matching models with their sizes and downloads">
+          <img class="on-dark" src="/img/search-dark.webp" width="982" height="376" loading="lazy" alt="The model box with qwen3 8b typed in it, and a list of matching models with their sizes and downloads">
+        </div>
       </div>
-    </div>
-
-    <div class="wrap feature flip" id="agent">
-      <div class="feature-copy">
-        <h2 class="h2 reveal">An agent on your own model.</h2>
-        <p class="reveal d1">The Agent page talks to the Mesh model with tools: it reads and edits files in a folder you choose, runs commands in the job sandbox or on a paired computer, searches and reads public web pages, sets reminders and remembers past conversations. Conversations, notes and logs stay on the computer that runs them.</p>
-        <ul class="ticks reveal d2">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Four modes: Manual asks before any change, Accept edits runs file edits, Auto runs everything, Plan only reads and answers with a plan.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Built for small models: the harness picks the tool, checks every call, and checks each answer against what the tools returned before you see it.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Adds your MCP servers and skills, and can hand a hard answer to a model server you set.</span></li>
-        </ul>
-      </div>
-      <div class="panel reveal d1">
-        <div class="panel-head"><span>Agent · Accept edits</span><span class="chip"><span class="dot live"></span>Example</span></div>
-<pre class="log static"><span class="c">› why does the build fail?</span>
-<span class="d">read_file   package.json</span>
-<span class="d">run         npm run build   · asks first</span>
-<span class="d">            allowed · ran on studio</span>
-vite is a devDependency but was not installed.
-Run <b>npm ci</b> before the build.
-<span class="ok">✓ checked against 2 results</span></pre>
-      </div>
+      <dl class="facts">
+        <div><dt>Models</dt><dd>Llama 3, Qwen 2.5, 3, 3.5 and 3.6, from half a billion parameters to 405B-class.</dd></div>
+        <div><dt>Graphics cards</dt><dd>Metal on a Mac and CUDA on an NVIDIA card, used by themselves. Memory takes the layers that don't fit.</dd></div>
+        <div><dt>Your own tools</dt><dd>Any app that speaks the OpenAI API can use the model, at an address on your <code>localhost</code>.</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="section proof" aria-labelledby="proof-title">
-    <div class="wrap">
-      <div class="head center">
-        <h2 class="h2 reveal" id="proof-title">Numbers, measured where it ran.</h2>
-        <p class="lede reveal d1">When a job ends you see exactly what it used: the operating system's own accounting of the job and every process it started, never an estimate. This is a real CPU-heavy Python benchmark.</p>
+  <section class="section agent-section" id="agent" aria-labelledby="agent-title">
+    <div class="wrap agent-grid">
+      <div class="agent-copy">
+        <h2 class="h2" id="agent-title">An agent that works for you, at home.</h2>
+        <p class="lede">Give it a folder and a task. It reads, edits, runs commands on any of your computers, and shows every step it took.</p>
+        <ul class="ticks">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>It runs on your own Mesh model. Conversations, notes and logs stay on this computer.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>You choose how much it may do, from asking before every change to doing it all.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Every answer is checked against what the tools returned before you see it.</span></li>
+        </ul>
       </div>
-      <div class="proof-big reveal" aria-label="61.0 seconds"><span data-count="61.0" data-on-view>61.0</span><small>s</small></div>
-      <div class="proof-figs reveal d1">
-        <div><span>CPU time</span><b><span data-count="324.5" data-on-view>324.5</span><small>s</small></b></div>
-        <div><span>Cores busy</span><b><span data-count="5.3" data-on-view>5.3</span></b></div>
-        <div><span>Peak memory</span><b><span data-count="618" data-dp="0" data-on-view>618</span><small>MB</small></b></div>
-      </div>
+      <figure class="shot bleed">
+        <div class="win"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <img class="on-light" src="/img/agent-light.webp" width="2080" height="1400" loading="lazy" alt="The Agent page: a conversation written as a work log, with the file it read and what it found">
+          <img class="on-dark" src="/img/agent-dark.webp" width="2080" height="1400" loading="lazy" alt="The Agent page: a conversation written as a work log, with the file it read and what it found">
+        </div>
+        <figcaption>An example conversation in the app.</figcaption>
+      </figure>
     </div>
   </section>
 
   <section class="section" id="security" aria-labelledby="sealed-title">
     <div class="wrap">
       <div class="head split">
-        <h2 class="h2 reveal" id="sealed-title">Sealed off from the rest of the computer.</h2>
-        <p class="lede reveal d1">A job is your code plus every package it installs, so the lending computer treats it as untrusted. Each runs in a sandbox, the macOS sandbox on a Mac and an AppContainer on a PC, in a fresh workspace deleted when it ends.</p>
+        <h2 class="h2" id="sealed-title">A guest in the shell, not in the house.</h2>
+        <p class="lede">A job is your code plus every package it installs, so the lending computer trusts none of it. Each one is walled off in the macOS sandbox on a Mac, or an AppContainer on a PC.</p>
       </div>
-      <div class="sealed reveal">
-        <ul class="reach" aria-label="What a job can and cannot reach">
-          <li><span>Its own workspace</span><span class="yes"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Read and write</span></li>
-          <li><span>Your toolchains<small>Homebrew · rustup · nvm · pyenv · Xcode · Scoop</small></span><span class="yes"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Read</span></li>
-          <li><span>Downloads and its own servers</span><span class="yes"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Allowed</span></li>
-          <li><span>The rest of your home folder<small>~/Documents · ~/.ssh · ~/.aws</small></span><span class="no"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>Blocked</span></li>
-          <li><span>Clipboard, keychain, other apps' settings</span><span class="no"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>Blocked</span></li>
-          <li><span>Your ssh agent and local databases<small>PostgreSQL · Redis · Docker · Ollama</small></span><span class="no"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>Blocked</span></li>
-          <li><span>Opening apps on that computer</span><span class="no"><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>Blocked</span></li>
-        </ul>
-        <div class="sealed-side">
-          <h3>The lending computer stays yours.</h3>
-          <ul class="ticks">
-            <li><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg><span>Only your own account's devices can ask to pair, and only after you approve a code shown on both screens.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-lock"/></svg><span>Devices talk over encrypted QUIC with their own keys. Relays forward traffic they cannot read.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-eye"/></svg><span>Every run, approval and paired device is listed on the lending computer. Remove a device and its new jobs stop within 15 seconds.</span></li>
-            <li><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg><span>Updates install only when signed with the project's key.</span></li>
+      <div class="reach">
+        <div>
+          <h3>A job can use</h3>
+          <ul>
+            <li>Its own workspace</li>
+            <li>Your toolchains, read only<small>Homebrew, rustup, nvm, pyenv, Xcode, Scoop</small></li>
+            <li>The internet, for downloads</li>
+            <li>Servers it starts itself</li>
           </ul>
-          <a class="arrow-link" href="/how-it-works#security">The full security model <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div>
+          <h3>A job cannot touch</h3>
+          <ul>
+            <li>The rest of your home folder<small>Documents, .ssh, .aws</small></li>
+            <li>Clipboard, keychain and other apps' settings</li>
+            <li>Your ssh agent and local databases<small>PostgreSQL, Redis, Docker, Ollama</small></li>
+            <li>Your other apps</li>
+          </ul>
         </div>
       </div>
+      <p class="after">Only your own devices and people you invite can ask to run jobs, and nothing runs until you type the code their screen shows. Connections are encrypted end to end. <a href="/how-it-works#security">Read the full security model</a>.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="steps-title">
+    <div class="wrap">
+      <div class="head"><h2 class="h2" id="steps-title">Set up once. After that, just press Run.</h2></div>
+      <ol class="steps">
+        <li><h3>Install</h3><p>The same app on every Mac and PC. It keeps itself up to date.</p></li>
+        <li><h3>Sign in</h3><p>With one GitHub account. One of your computers keeps the sign-in, so there is no server.</p></li>
+        <li><h3>Pair</h3><p>The computer asking shows a code. Type it on the one that lends.</p></li>
+        <li><h3>Run</h3><p>Choose a folder, type a command or pick a suggestion, and press Run.</p></li>
+      </ol>
+      <div class="scroll-x"><table class="table versus">
+        <caption>How it differs from what you may use now</caption>
+        <thead><tr><td></td><th scope="col">Sidle</th><th scope="col">Remote desktop</th><th scope="col">SSH build box</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">What travels</th><td>Your project and one command, then the output</td><td>Video of the other screen</td><td>Your shell, key by key</td></tr>
+          <tr><th scope="row">Setting up</th><td>One app, sign in, match a code</td><td>Screen sharing and a second desktop to drive</td><td>Keys, an address, a VPN or port forward</td></tr>
+          <tr><th scope="row">Where you work</th><td>In your own folder, here</td><td>Inside the other computer</td><td>In a terminal over there</td></tr>
+          <tr><th scope="row">What stays behind</th><td>Nothing</td><td>Whatever you leave</td><td>Whatever the server keeps</td></tr>
+        </tbody>
+      </table></div>
     </div>
   </section>
 
   <section class="section close" aria-labelledby="close-title">
     <div class="wrap">
-      <div class="head center">
-        <h2 class="h2 reveal" id="close-title">Put every computer you own to work.</h2>
-        <p class="lede reveal d1">Free. Install it on each computer and you're about ten minutes from your first run.</p>
-      </div>
-      <div class="dl-tiles">
-        <a class="dl-tile reveal" href="/download/mac">
-          <span class="os"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg></span>
-          <span><b>Download for Mac</b><small>Apple Silicon · disk image</small></span>
-          <svg class="icon go" aria-hidden="true"><use href="#i-down"/></svg>
-        </a>
-        <a class="dl-tile reveal d1" href="/download/windows">
-          <span class="os"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg></span>
-          <span><b>Download for Windows</b><small>Windows 10 and 11 · 64-bit installer</small></span>
-          <svg class="icon go" aria-hidden="true"><use href="#i-down"/></svg>
-        </a>
+      <div class="tile closing">
+        <div>
+          <h2 class="h2" id="close-title">Your other computer has room.</h2>
+          <p>Free for Mac and Windows. About ten minutes from install to your first run.</p>
+          <div class="actions">
+            <a class="btn shell big" href="/download/mac"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg>Download for Mac</a>
+            <a class="btn shell big" href="/download/windows"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+          </div>
+          <small>Apple Silicon, or 64-bit Windows 10 and 11</small>
+        </div>
+        {{crab}}
       </div>
     </div>
   </section>
