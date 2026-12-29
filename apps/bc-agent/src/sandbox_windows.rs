@@ -406,10 +406,25 @@ pub fn spawn(
     };
     let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false) });
 
-    let path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
+    let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;
+    let mut env = env.to_vec();
+    let mut program = program.to_path_buf();
     if let Some(toolchains) = toolchain_capability() {
-        grant_toolchains(toolchains, workspace.parent().unwrap_or(workspace));
+        let work_root = workspace.parent().unwrap_or(workspace);
+        grant_toolchains(toolchains, work_root);
+        let share = |dir: &Path| grant(dir, toolchains, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE);
+        let node = path.as_deref().filter(|_| confinement != Confinement::Off).and_then(|p| crate::job_node::folder(work_root, p, share));
+        if let (Some(node), Some(old)) = (node, &path) {
+            let first = std::iter::once(node.clone()).chain(std::env::split_paths(old));
+            if let Ok(new) = std::env::join_paths(first) {
+                if program.file_name().is_some_and(|n| n.eq_ignore_ascii_case("node.exe")) {
+                    program = node.join("node.exe");
+                }
+                env.push(("PATH".into(), new.clone()));
+                path = Some(new);
+            }
+        }
         paths_resolve = open_folder_attributes(toolchains, &resolved_folders(workspace, path.as_deref())).is_empty();
     }
 
@@ -418,8 +433,7 @@ pub fn spawn(
     let (stderr_read, stderr_write) = pipe()?;
     let stdin = File::open("NUL")?;
 
-    let (application, command_line) = command_line(program, args, cwd, path.as_deref());
-    let mut env = env.to_vec();
+    let (application, command_line) = command_line(&program, args, cwd, path.as_deref());
     if confinement != Confinement::Off {
         env.push(("NODE_OPTIONS".into(), node_options(&env, paths_resolve)));
         // Windows does not let an AppContainer create junctions, which pnpm links every
@@ -1147,8 +1161,25 @@ fn node_options(env: &[(OsString, OsString)], paths_resolve: bool) -> OsString {
 /// For a batch file that only starts a Node script: `node.exe` and the script. That is
 /// Node's own `npm.cmd` and `npx.cmd`, and every shim npm writes for a global package
 /// (`yarn.cmd`, `pnpm.cmd` in `%APPDATA%\npm`) or Corepack's in Node's folder. Node is
-/// the one beside the batch file, else the first on `path`.
+/// the first on `path`, which is the one made for jobs ([`crate::job_node`]), else the one
+/// beside the batch file.
 fn node_shim(program: &Path, path: Option<&OsStr>) -> Option<(PathBuf, PathBuf)> {
+    let dir = program.parent()?;
+    let script = node_script(program)?;
+    let node = path.into_iter().flat_map(std::env::split_paths).chain([dir.to_path_buf()]).map(|d| d.join("node.exe")).find(|n| n.is_file())?;
+    Some((node, script))
+}
+
+/// The batch files in Node's own folder that only start a script with it, and the scripts.
+pub(crate) fn node_commands(dir: &Path) -> Vec<(OsString, PathBuf)> {
+    let files = std::fs::read_dir(dir).into_iter().flatten().filter_map(|e| Some(e.ok()?.path()));
+    files.filter(|f| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("cmd")))
+        .filter_map(|f| Some((f.file_name()?.to_os_string(), node_script(&f)?)))
+        .collect()
+}
+
+/// The script a batch file only starts with Node, if that is all it does.
+fn node_script(program: &Path) -> Option<PathBuf> {
     let dir = program.parent()?;
     let name = program.file_stem()?.to_str()?.to_ascii_lowercase();
     let script = if name == "npm" || name == "npx" {
@@ -1157,10 +1188,7 @@ fn node_shim(program: &Path, path: Option<&OsStr>) -> Option<(PathBuf, PathBuf)>
         let text = std::fs::read(program).ok().filter(|t| t.len() < 64 << 10)?;
         dir.join(shim_script(&String::from_utf8_lossy(&text))?)
     };
-    let node = Some(dir.join("node.exe"))
-        .filter(|n| n.is_file())
-        .or_else(|| std::env::split_paths(path?).map(|d| d.join("node.exe")).find(|n| n.is_file()))?;
-    script.is_file().then_some((node, script))
+    script.is_file().then_some(script)
 }
 
 /// The script a cmd-shim batch file runs, relative to its folder. Its last line ends in

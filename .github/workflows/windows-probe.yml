@@ -18,27 +18,15 @@ jobs:
           save-if: false
       - name: Compile
         run: cargo test -p bc-agent --lib --no-run
-      - name: Where Node is here
-        shell: pwsh
-        run: |
-          (Get-Command node, npm, python).Source
-          icacls "C:\Program Files\nodejs"
-          icacls "C:\Program Files"
-          icacls C:\
-          Get-Service mpssvc, bfe | Format-Table Name, Status, StartType | Out-String
-          Get-NetFirewallProfile | Format-Table Name, Enabled | Out-String
-      - name: Probe with Node where the installer puts it
-        shell: pwsh
-        run: |
-          cargo test -p bc-agent --lib windows_shell_probe -- --nocapture
-      - name: Probe with Node behind a link outside the profile, as nvm-windows has it
+      - name: Node where its installer puts it
+        run: cargo test -p bc-agent --lib windows_ -- --include-ignored --nocapture --test-threads 2
+      - name: Node behind a link outside the profile, as nvm-windows has it
         if: always()
         shell: pwsh
         run: |
-          robocopy "C:\Program Files\nodejs" "$env:LOCALAPPDATA\nvm\v1" /E /NFL /NDL /NJH /NJS /NP; $global:LASTEXITCODE = 0
+          robocopy "C:\Program Files\nodejs" "$env:LOCALAPPDATA\nvm\v1" /E /NFL /NDL /NJH /NJS /NP
           Rename-Item "C:\Program Files\nodejs" "nodejs-away"
           New-Item -ItemType Directory C:\nvm4w | Out-Null
           New-Item -ItemType SymbolicLink -Path C:\nvm4w\nodejs -Target "$env:LOCALAPPDATA\nvm\v1" | Out-Null
           $env:PATH = "C:\nvm4w\nodejs;" + (($env:PATH -split ';' | Where-Object { $_ -notmatch 'nodejs' }) -join ';')
-          (Get-Command npm).Source
-          cargo test -p bc-agent --lib windows_shell_probe -- --nocapture
+          cargo test -p bc-agent --lib windows_ -- --nocapture --test-threads 2

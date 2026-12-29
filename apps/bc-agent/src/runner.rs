@@ -835,16 +835,6 @@ mod tests {
         if !find_program("npm", std::env::var_os("PATH").as_deref(), Path::new(".")).is_absolute() {
             return eprintln!("npm is not installed; skipping");
         }
-        // A sandboxed job reads only what grants "ALL APPLICATION PACKAGES" access, as a
-        // normal Program Files install does. Where npm's files do not, that is this
-        // machine's setup, not batch handling.
-        let npm = find_program("npm", std::env::var_os("PATH").as_deref(), Path::new("."));
-        let cli = npm.with_file_name("node_modules").join("npm").join("bin").join("npm-cli.js");
-        let read = format!("require('fs').readFileSync({:?})", cli.display().to_string());
-        let node = run_within(request(&["node", "-e", &read], None), archive(&[])).await;
-        if exited(&node).0 != Some(0) {
-            return eprintln!("npm's files are not open to AppContainers on this machine; skipping: {}", output(&node, OutputStream::Stderr));
-        }
         let msgs = run_within(request(&["npm", "--version"], None), archive(&[])).await;
         assert_eq!(exited(&msgs).0, Some(0), "{}", output(&msgs, OutputStream::Stderr));
     }
@@ -955,52 +945,65 @@ mod tests {
         assert!(line.ends_with("yarn.js install"), "{line}");
     }
 
+    /// Node is on this machine, or the test has nothing to say. Anything else is a failure:
+    /// these tests used to skip themselves on the very problem they were for.
+    #[cfg(windows)]
+    async fn has_node() -> bool {
+        let found = find_program("node", job_path().await.as_deref(), Path::new(".")).is_absolute();
+        if !found {
+            eprintln!("Node is not installed; skipping");
+        }
+        found
+    }
+
+    #[cfg(windows)]
+    async fn run_for(secs: u64, argv: &[&str], files: &[(&str, &str)]) -> (Option<i32>, String) {
+        let ran = tokio::time::timeout(Duration::from_secs(secs + 60), run(request(argv, Some(secs)), archive(files))).await;
+        let (msgs, _, _) = ran.expect("the job ended");
+        (exited(&msgs).0, output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr))
+    }
+
+    /// Node starts programs and reads what they print, wherever it is installed. Without
+    /// `job_node` it waits for ever.
     #[cfg(windows)]
     #[tokio::test]
-    async fn windows_shell_probe() {
-        let pkg = r#"{"name":"p","version":"1.0.0","scripts":{"hello":"node -e \"console.log('npm script ran')\"","tool":"tool a b","two":"tool a && tool b"}}"#;
-        let shim = "@ECHO off\r\nGOTO start\r\n:find_dp0\r\nSET dp0=%~dp0\r\nEXIT /b\r\n:start\r\nSETLOCAL\r\nCALL :find_dp0\r\nIF EXIST \"%dp0%\\node.exe\" (\r\n  SET \"_prog=%dp0%\\node.exe\"\r\n) ELSE (\r\n  SET \"_prog=node\"\r\n  SET PATHEXT=%PATHEXT:;.JS;=;%\r\n)\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & \"%_prog%\"  \"%dp0%\\..\\tool\\cli.js\" %*\r\n";
+    async fn windows_node_starts_programs() {
+        if !has_node().await {
+            return;
+        }
+        let script = "const c=require('child_process');console.log('child says '+c.execFileSync(process.execPath,['-p','6*7']));\
+                      c.fork(process.argv[1]||__filename,['x'],{execArgv:['-e','process.send(1)']}).on('message',()=>console.log('and answers'))";
+        for argv in [&["node", "-e", script][..], &["cmd", "/d", "/c", "node main.js && npm --version"]] {
+            let (code, said) = run_for(60, argv, &[("main.js", "console.log('child says '+require('child_process').execSync('node -p 6*7'))")]).await;
+            assert!(code == Some(0) && said.contains("child says 42"), "{argv:?}: {code:?} {said}");
+        }
+    }
+
+    /// What people lend a PC for: a real project's packages install and its tools build it.
+    #[cfg(windows)]
+    #[tokio::test]
+    async fn windows_installs_and_builds_a_node_project() {
+        if !has_node().await {
+            return;
+        }
+        let package = r#"{"private":true,"type":"module","scripts":{"build":"vite build && node -e \"console.log('all done')\""},"devDependencies":{"vite":"6.4.1"}}"#;
+        let files = [("package.json", package), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        let (code, said) = run_for(240, &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build"], &files).await;
+        assert!(code == Some(0) && said.contains("built in") && said.contains("all done"), "{code:?} {said}");
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "slow: a Next.js app"]
+    async fn windows_builds_and_serves_a_next_app() {
+        let package = r#"{"private":true,"scripts":{"build":"next build","start":"next start -p 38123"},"dependencies":{"next":"16.3.8","react":"19.2.0","react-dom":"19.2.0"}}"#;
         let files = [
-            ("package.json", pkg), ("node_modules/.bin/tool.cmd", shim), ("node_modules/tool/cli.js", "console.log('tool ran', process.argv.slice(2).join(' '))"),
-            ("local.cmd", "@echo local batch ran\r\n"), ("sub/inner.cmd", "@echo inner batch ran\r\n"),
+            ("package.json", package), ("app/layout.js", "export default ({children}) => <html><body>{children}</body></html>"), ("app/page.js", "export default () => <p>hi</p>"),
+            ("ask.js", "const c=require('child_process').spawn('npm run start',{shell:true});c.stdout.on('data',d=>{process.stdout.write(d);if(/Ready/.test(d))fetch('http://localhost:38123').then(r=>r.text()).then(t=>{console.log('page says',/<p>hi/.test(t));process.exit(0)})});c.stderr.pipe(process.stderr);setTimeout(()=>process.exit(3),60000)"),
         ];
-        let real = r#"{"name":"r","private":true,"type":"module","scripts":{"build":"vite build","both":"vite build && node -e \"console.log('after')\"","env":"cross-env A=b node -e \"console.log(process.env.A)\""},"devDependencies":{"vite":"6.4.1","cross-env":"7.0.3"}}"#;
-        let _vite = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
-        let files_js = r#"const fs=require('fs'),path=require('path'),c=process.env.npm_config_cache;
-const step=(n,f)=>{const t=Date.now();let r;try{r=f()}catch(e){r=e.code+' '+(e.syscall||'')}console.log(n,Date.now()-t+'ms',r===undefined?'ok':String(r).slice(0,160))};
-for(const d of [process.cwd(),c]){fs.mkdirSync(d,{recursive:true});step('dir '+d,()=>{});
-step('mkdtemp',()=>{global.t=fs.mkdtempSync(path.join(d,'tmp-'))});step('write in it',()=>fs.writeFileSync(path.join(t,'a'),'x'));step('read back',()=>fs.readFileSync(path.join(t,'a'),'utf8'));
-step('rename file',()=>fs.renameSync(path.join(t,'a'),path.join(d,'moved-a')));step('rename dir',()=>fs.renameSync(t,path.join(d,'moved-dir')));
-step('realpath',()=>fs.realpathSync(d));step('realpath native',()=>fs.realpathSync.native(d));step('junction',()=>fs.symlinkSync(path.join(d,'moved-dir'),path.join(d,'j'),'junction'));step('symlink',()=>fs.symlinkSync('moved-a',path.join(d,'s')));step('hard link',()=>fs.linkSync(path.join(d,'moved-a'),path.join(d,'h')));step('copy',()=>fs.copyFileSync(path.join(d,'moved-a'),path.join(d,'c')));}
-let up=process.cwd();while(true){const u=up;step('up '+u,()=>fs.readdirSync(u).length+' entries');step('  stat package.json',()=>fs.statSync(path.join(u,'package.json')).size);const n=path.dirname(up);if(n===up)break;up=n}
-step('homedir',()=>require('os').homedir());step('read homedir',()=>fs.readdirSync(require('os').homedir()).length);step('spawn node',()=>require('child_process').spawnSync(process.execPath,['-v'],{timeout:5000}).stdout);step('spawn cmd',()=>require('child_process').spawnSync('cmd',['/c','echo hi'],{timeout:5000}).stdout);step('spawn git',()=>{const r=require('child_process').spawnSync('git',['--version'],{timeout:5000});return r.error?r.error.code:r.stdout});"#;
-        let parts = [("package.json", real), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)"), ("files.cjs", files_js)];
-        for argv in [
-            &["node", "files.cjs"][..],
-            &["npm", "view", "is-odd", "version", "--loglevel=http"],
-            &["npm", "pack", "is-odd", "--loglevel=http"],
-            &["npm", "install", "--loglevel=silly", "--no-audit", "--no-fund"],
-        ] {
-            let started = std::time::Instant::now();
-            let (msgs, _, _) = tokio::time::timeout(Duration::from_secs(150), run(request(argv, Some(45)), archive(&parts))).await.expect("ended");
-            println!("\nPROBE {argv:?} took {:?}, end {:?}", started.elapsed(), exited(&msgs).0);
-            let both = output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr);
-            let lines: Vec<&str> = both.lines().collect();
-            for line in lines.iter().take(60).chain(lines.iter().skip(60).rev().take(25).rev()) {
-                println!("  out {line}");
-            }
-        }
-        for argv in [
-            &["cmd", "/d", "/c", "where node & where npm"][..],
-            &["cmd", "/d", "/c", "node --version"],
-            &["cmd", "/d", "/c", "npm --version"],
-            &["cmd", "/d", "/c", "npm --version && npm run hello"],
-            &["npm", "--version"], &["npm", "run", "hello"], &["npm", "run", "tool"], &["npm", "run", "two"],
-            &["cmd", "/d", "/c", "python --version"],
-        ] {
-            let msgs = run_within(request(argv, Some(40)), archive(&files)).await;
-            println!("\nPROBE {argv:?}\n  end {:?}\n  out {:?}\n  err {:?}", exited(&msgs).0, output(&msgs, OutputStream::Stdout), output(&msgs, OutputStream::Stderr));
-        }
+        let (code, said) = run_for(400, &["cmd", "/d", "/c", "npm install --no-audit --no-fund && npm run build && node ask.js"], &files).await;
+        println!("{said}");
+        assert!(code == Some(0) && said.contains("page says true"), "{code:?}");
     }
 
     #[cfg(windows)]
