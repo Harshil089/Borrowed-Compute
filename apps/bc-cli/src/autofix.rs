@@ -285,7 +285,7 @@ pub fn missing_tool(output: &str) -> Option<String> {
     if output.contains("Sidle: Node.js is not installed") {
         return Some("Node.js is not installed on the other computer. Install it there from nodejs.org, then run again; Sidle need not be restarted.".into());
     }
-    if output.contains("Sidle: Node.js") {
+    if output.contains("Sidle: Node.js") || output.contains("could not be downloaded to this computer") {
         return None;
     }
     let unknown = |tool: &str| [format!("'{tool}' is not recognized"), format!("{tool}: command not found"), format!("{tool}: not found")].iter().any(|m| output.contains(m));

@@ -167,7 +167,7 @@ fn is_inside(path: &Path) -> bool {
 /// is deleted with the workspace. Nothing a job downloads (crates, npm packages, wheels,
 /// Go modules, Maven artifacts) outlives it: each run starts from empty caches, by the
 /// owner's choice of zero data on the Mac. Installed toolchains are left where they are.
-fn isolated_env(cache: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
+pub(crate) fn isolated_env(cache: &Path) -> Vec<(&'static str, std::ffi::OsString)> {
     let dir = |name: &str| cache.join(name).into_os_string();
     let mut env = vec![
         ("TMPDIR", dir("tmp")),
@@ -283,6 +283,28 @@ async fn execute(
     // a job and hide the real program behind them.
     #[cfg(windows)]
     let path = path.and_then(|p| std::env::join_paths(std::env::split_paths(&p).filter(|d| !d.ends_with("Microsoft\\WindowsApps"))).ok());
+    let seq = Arc::new(AtomicU64::new(0));
+    // A language this PC lacks is fetched now, so its programs are found below.
+    #[cfg(windows)]
+    let (path, tool_env) = {
+        let (say, mut said) = tokio::sync::mpsc::unbounded_channel::<String>();
+        let telling = tokio::spawn({
+            let (tx, seq) = (tx.clone(), seq.clone());
+            async move {
+                while let Some(line) = said.recv().await {
+                    let data = format!("Sidle: {line}\r\n").into_bytes();
+                    let _ = tx.send(AgentMsg::Output { stream: OutputStream::Stderr, seq: seq.fetch_add(1, Ordering::Relaxed), data }).await;
+                }
+            }
+        });
+        let old = path.unwrap_or_default();
+        let job_env = [("PATH".into(), old.clone())];
+        let brought = crate::tools::bring(&config.work_root, &req.argv, &old, &job_env, &say).await;
+        drop(say);
+        let _ = telling.await;
+        let all = brought.path.into_iter().chain(std::env::split_paths(&old));
+        (Some(std::env::join_paths(all).context("the job's PATH")?), brought.env)
+    };
     // Resolve the program on the job's PATH; Command looks it up on the agent's own.
     let lookup = path.clone().or_else(|| std::env::var_os("PATH"));
     let program_path = find_program(program, lookup.as_deref(), &workdir);
@@ -295,6 +317,8 @@ async fn execute(
     envs.extend(req.env.iter().map(|(k, v)| (k.into(), v.into())));
     // After the job's own env, so a job cannot point a cache back outside its workspace.
     envs.extend(isolated_env(cache).into_iter().map(|(k, v)| (k.into(), v)));
+    #[cfg(windows)]
+    envs.extend(tool_env);
     #[cfg(target_os = "macos")]
     envs.push(("HOME".into(), crate::sandbox::job_home(cache).context("making the job's home folder")?.into_os_string()));
 
@@ -368,7 +392,6 @@ async fn execute(
     }
     let _ = tx.send(AgentMsg::Started).await;
 
-    let seq = Arc::new(AtomicU64::new(0));
     // Only this computer knows why; the job itself sees no more than "not recognized".
     #[cfg(windows)]
     if let Some(why) = no_node.filter(|_| uses_node(&req.argv)) {
@@ -1033,33 +1056,108 @@ mod tests {
         assert!(code == Some(0) && said.contains("page says true"), "{code:?}");
     }
 
+    /// The job's own `NUL` and pipes work in every program it starts, reads of `NUL` find
+    /// nothing, and this computer's own stay what they were.
     #[cfg(windows)]
     #[tokio::test]
-    #[ignore = "probe"]
-    async fn probe_language() {
-        crate::sandbox_windows::probe_devices();
-        let files: Vec<(String, String)> = serde_json::from_str(&std::fs::read_to_string(std::env::var("PROBE_FILES").unwrap()).unwrap()).unwrap();
-        let files: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
-        for line in std::env::var("PROBE_RUN").unwrap().lines().map(str::trim).filter(|l| !l.is_empty()) {
-            let mut req = request(&["cmd", "/d", "/c", line], Some(200));
-            if let Ok(v) = std::env::var("PROBE_PATH") {
-                req.env.insert("PATH".into(), format!("{v};{}", std::env::var("PATH").unwrap()));
-            }
-            for name in ["MAVEN_BASEDIR", "GRADLE_OPTS", "CMAKE_GENERATOR", "DOTNET_ROLL_FORWARD", "JAVA_HOME", "GOROOT", "RUSTUP_HOME", "DOTNET_ROOT"] {
-                if let Ok(v) = std::env::var(name) {
-                    req.env.insert(name.into(), v);
-                }
-            }
-            let started = std::time::Instant::now();
-            let (msgs, _, _) = tokio::time::timeout(Duration::from_secs(420), run(req, archive(&files))).await.expect("ended");
-            let said = output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr);
-            println!("\nPROBE {line}\nPROBE end {:?} after {:.0?}", exited(&msgs).0, started.elapsed());
-            let lines: Vec<&str> = said.lines().collect();
-            for l in lines.iter().take(12).chain(lines.iter().skip(12).rev().take(25).rev()) {
-                println!("  out {}", l.chars().take(400).collect::<String>());
-            }
+    async fn windows_jobs_have_devices_of_their_own() {
+        let script = "$ErrorActionPreference='Stop'; cmd /c 'echo secret>nul'; Start-Sleep 1; if (cmd /c 'more<nul') { 'read something' }; \
+                      $p = New-Object IO.Pipes.NamedPipeServerStream 'sidle-test'; 'pipe made'; $p.Dispose()";
+        let (code, said) = run_for(60, &["powershell", "-NoProfile", "-Command", script], &[]).await;
+        assert!(code == Some(0) && said.contains("pipe made") && !said.contains("read something") && !said.contains("denied"), "{code:?} {said}");
+        assert_eq!(crate::sandbox_windows::device("NUL").as_deref(), Some("\\Device\\Null"));
+        assert_eq!(crate::sandbox_windows::device("PIPE").as_deref(), Some("\\Device\\NamedPipe"));
+    }
+
+    /// Each language on a PC that has none: `SIDLE_TEST_BARE=1` hides what this one has.
+    /// `cargo test -p bc-agent --lib bare_<language> -- --ignored`.
+    #[cfg(windows)]
+    async fn bare(line: &str, files: &[(&str, &str)], wants: &[&str]) {
+        assert!(std::env::var_os("SIDLE_TEST_BARE").is_some(), "run with SIDLE_TEST_BARE=1");
+        let (code, said) = run_for(900, &["cmd", "/d", "/c", line], files).await;
+        println!("{said}");
+        assert!(code == Some(0), "{code:?}");
+        for want in wants {
+            assert!(said.contains(want), "no {want:?}");
         }
-        crate::sandbox_windows::probe_end();
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_node() {
+        let package = r#"{"private":true,"type":"module","scripts":{"build":"vite build"},"devDependencies":{"vite":"6.4.1"}}"#;
+        let files = [("package.json", package), ("index.html", "<script type=module src=/m.js></script>"), ("m.js", "console.log(1)")];
+        bare("npm install --no-audit --no-fund && npm run build", &files, &["Node.js is ready", "built in"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_python() {
+        let app = "import asyncio, multiprocessing, os, subprocess, sys, tempfile\nimport requests\n\n\ndef square(x):\n    return x * x\n\n\nasync def child():\n    p = await asyncio.create_subprocess_exec(sys.executable, '-c', 'print(7)', stdout=subprocess.PIPE)\n    return (await p.communicate())[0].strip().decode()\n\n\nif __name__ == '__main__':\n    print('page', requests.get('https://pypi.org/simple/six/').status_code)\n    subprocess.run([sys.executable, '-V'], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=True)\n    print('pool', multiprocessing.Pool(2).map(square, [2, 3]), 'child', asyncio.run(child()))\n    os.path.realpath(tempfile.mkdtemp(), strict=True)\n    print('all done')\n";
+        let files = [("app.py", app), ("test_x.py", "def test_x():\n    assert True\n")];
+        let line = "python -m venv .venv && .venv\\Scripts\\pip install -q requests pytest numpy && .venv\\Scripts\\python app.py && .venv\\Scripts\\python -m pytest -q && py -3.12 -c \"print('launcher fine')\"";
+        bare(line, &files, &["Python is ready", "page 200", "pool [4, 9] child 7", "all done", "1 passed", "launcher fine"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_go() {
+        let files = [
+            ("go.mod", "module x\n\ngo 1.22\n\nrequire github.com/google/uuid v1.6.0\n"),
+            ("go.sum", "github.com/google/uuid v1.6.0 h1:NIvaJDMOsjHA8n1jAhLSgzrAzy1Hgr+hNrb57e+94F0=\ngithub.com/google/uuid v1.6.0/go.mod h1:TIyPZe4MgqvfeYDBFedMoGGpEw/LqOeaOT+nhxU+yHo=\n"),
+            ("main.go", "package main\n\nimport (\n\t\"fmt\"\n\n\t\"github.com/google/uuid\"\n)\n\nfunc main() { fmt.Println(\"id\", len(uuid.NewString())) }\n"),
+            ("main_test.go", "package main\n\nimport \"testing\"\n\nfunc TestX(t *testing.T) {}\n"),
+        ];
+        bare("go build ./... && go run . && go test ./...", &files, &["Go is ready", "id 36", "ok  "]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_rust() {
+        // ring is C and assembly, which its build compiles.
+        let files = [
+            ("Cargo.toml", "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\nserde = { version = \"1\", features = [\"derive\"] }\nserde_json = \"1\"\nring = \"0.17\"\n"),
+            ("src/main.rs", "#[derive(serde::Serialize)]\nstruct A {\n    a: usize,\n}\n\nfn main() {\n    let a = ring::digest::digest(&ring::digest::SHA256, b\"x\").as_ref().len();\n    println!(\"{}\", serde_json::to_string(&A { a }).unwrap());\n}\n\n#[test]\nfn t() {}\n"),
+        ];
+        bare("cargo run --release && cargo test", &files, &["Rust is ready", "{\"a\":32}", "1 passed"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_java() {
+        let pom = "<project xmlns=\"http://maven.apache.org/POM/4.0.0\"><modelVersion>4.0.0</modelVersion><groupId>x</groupId><artifactId>x</artifactId><version>1</version><properties><maven.compiler.release>21</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties><dependencies><dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency></dependencies></project>";
+        let files = [
+            ("pom.xml", pom), ("settings.gradle", "rootProject.name = 'x'\n"),
+            ("build.gradle", "plugins { id 'java' }\nrepositories { mavenCentral() }\ndependencies { testImplementation 'junit:junit:4.13.2' }\n"),
+            ("src/main/java/A.java", "public class A { public static void main(String[] a) { System.out.println(\"java says hi\"); } }\n"),
+            ("src/test/java/ATest.java", "public class ATest { @org.junit.Test public void t() {} }\n"),
+        ];
+        bare("mvn -B package && java -cp target/classes A && gradle build --console=plain", &files, &["Java is ready", "java says hi", "BUILD SUCCESS", "BUILD SUCCESSFUL"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_dotnet() {
+        let project = "<Project Sdk=\"Microsoft.NET.Sdk\"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework></PropertyGroup><ItemGroup><PackageReference Include=\"Newtonsoft.Json\" Version=\"13.0.3\"/></ItemGroup></Project>";
+        let files = [("x.csproj", project), ("P.cs", "System.Console.WriteLine(\"hi \" + Newtonsoft.Json.JsonConvert.SerializeObject(new { a = 1 }));\n")];
+        bare("dotnet build && dotnet run", &files, &[".NET is ready", "Build succeeded", "hi {\"a\":1}"]).await;
+    }
+
+    #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "downloads the language"]
+    async fn bare_cmake() {
+        let files = [
+            ("CMakeLists.txt", "cmake_minimum_required(VERSION 3.15)\nproject(x C CXX)\nenable_testing()\nadd_executable(x x.cpp)\nadd_test(NAME x COMMAND x)\n"),
+            ("x.cpp", "#include <iostream>\n#include <vector>\n\nint main() { std::vector<int> v{1, 2}; std::cout << \"c++ says \" << v.size() << \"\\n\"; }\n"),
+        ];
+        bare("cmake -S . -B build && cmake --build build --parallel && ctest --test-dir build && build\\x.exe", &files, &["C and C++ is ready", "100% tests passed", "c++ says 2"]).await;
     }
 
     #[cfg(windows)]

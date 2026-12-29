@@ -37,7 +37,9 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use windows_sys::core::BOOL;
-use windows_sys::Win32::Foundation::{LocalFree, SetHandleInformation, HANDLE, HANDLE_FLAG_INHERIT};
+use windows_sys::Win32::Foundation::{
+    DuplicateHandle, LocalFree, SetHandleInformation, DUPLICATE_CLOSE_SOURCE, DUPLICATE_SAME_ACCESS, HANDLE, HANDLE_FLAG_INHERIT,
+};
 use windows_sys::Win32::Security::Authorization::{
     GetNamedSecurityInfoW, SetEntriesInAclW, SetNamedSecurityInfoW, EXPLICIT_ACCESS_W, GRANT_ACCESS,
     NO_MULTIPLE_TRUSTEE, SE_FILE_OBJECT, TRUSTEE_IS_SID, TRUSTEE_IS_WELL_KNOWN_GROUP, TRUSTEE_W,
@@ -48,7 +50,8 @@ use windows_sys::Win32::NetworkManagement::IpHelper::{
 };
 use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6};
 use windows_sys::Win32::Security::{
-    CreateWellKnownSid, DeriveCapabilitySidsFromName, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
+    CreateWellKnownSid, DeriveCapabilitySidsFromName, DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf,
+    SecurityImpersonation, TokenImpersonation, TOKEN_DUPLICATE, TOKEN_IMPERSONATE, TOKEN_QUERY, EqualSid, FreeSid, GetAce, GetSecurityDescriptorControl,
     InitializeSecurityDescriptor, SetFileSecurityW, SetSecurityDescriptorControl, SetSecurityDescriptorDacl,
     WinBuiltinAnyPackageSid, WinCapabilityInternetClientSid, WinCapabilityPrivateNetworkClientServerSid,
     ACCESS_ALLOWED_ACE, ACL, DACL_SECURITY_INFORMATION, NO_INHERITANCE, PSID, SECURITY_CAPABILITIES,
@@ -56,10 +59,11 @@ use windows_sys::Win32::Security::{
     WELL_KNOWN_SID_TYPE,
 };
 use windows_sys::Win32::Storage::FileSystem::{
+    DefineDosDeviceW, GetFinalPathNameByHandleW, QueryDosDeviceW, DDD_NO_BROADCAST_SYSTEM, DDD_RAW_TARGET_PATH, VOLUME_NAME_NT,
     FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_LIST_DIRECTORY, FILE_READ_ATTRIBUTES,
 };
 use windows_sys::Win32::System::JobObjects::{
-    AssignProcessToJobObject, CreateJobObjectW, JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
+    AssignProcessToJobObject, CreateJobObjectW, IsProcessInJob, JobObjectBasicAccountingInformation, JobObjectBasicProcessIdList,
     JobObjectExtendedLimitInformation, QueryInformationJobObject, SetInformationJobObject, TerminateJobObject,
     JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, JOBOBJECT_BASIC_PROCESS_ID_LIST, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
@@ -69,11 +73,12 @@ use windows_sys::Win32::System::Registry::{
     RegGetValueW, HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_NOEXPAND, RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
 };
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, DeleteProcThreadAttributeList, GetExitCodeProcess, InitializeProcThreadAttributeList,
-    ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
+    CreateProcessW, CreateProcessWithLogonW, DeleteProcThreadAttributeList, GetCurrentProcess, GetExitCodeProcess, InitializeProcThreadAttributeList,
+    OpenProcessToken, ResumeThread, TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject, CREATE_NO_WINDOW,
     CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, EXTENDED_STARTUPINFO_PRESENT, INFINITE,
-    LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
-    PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, STARTF_USESTDHANDLES, STARTUPINFOEXW,
+    LPPROC_THREAD_ATTRIBUTE_LIST, PROCESS_INFORMATION, LOGON_NETCREDENTIALS_ONLY,
+    PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES,
+    STARTF_USESTDHANDLES, STARTUPINFOEXW, STARTUPINFOW,
 };
 
 /// `SE_GROUP_ENABLED`, which windows-sys keeps in a module of its own.
@@ -151,6 +156,136 @@ struct Shared {
     container: Option<Container>,
     confinement: Confinement,
     ended: AtomicBool,
+    /// `None` when Windows would not make one: the job runs, but `NUL` may be closed to it.
+    devices: Option<Devices>,
+}
+
+/// A `NUL` and named pipes that work in the job.
+///
+/// Many Windows versions close `NUL` to every AppContainer, and allow one pipes only under
+/// `\\.\pipe\LOCAL\`. Go, Python, cargo, ninja and cmd.exe use both by their usual names
+/// and fail. Windows looks device names up per logon session first, so the job gets a
+/// session of its own, in which `NUL` is a file in its workspace and `pipe` is the place it
+/// may use. Every program the job starts is in that session; no other program is.
+///
+/// The session is that of a stand-in process, started with "network credentials only" (the
+/// same user, made-up credentials for other computers), never resumed, and named as the
+/// job's parent. It ends with the job.
+struct Devices {
+    parent: OwnedHandle,
+    nul: File,
+}
+
+impl Devices {
+    fn new(job: &OwnedHandle, workspace: &Path) -> io::Result<Self> {
+        let system = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        let program = wide(Path::new(&system).join("System32").join("cmd.exe").as_os_str());
+        let mut line = wide(OsStr::new("cmd.exe"));
+        let [user, domain, password] = ["sidle", ".", "none"].map(|s| wide(OsStr::new(s)));
+        // SAFETY: plain data, with its size set below.
+        let (mut startup, mut info): (STARTUPINFOW, PROCESS_INFORMATION) = unsafe { (zeroed(), zeroed()) };
+        startup.cb = size_of::<STARTUPINFOW>() as u32;
+        // SAFETY: NUL-terminated strings, a mutable command line, and output space.
+        check(unsafe {
+            CreateProcessWithLogonW(
+                user.as_ptr(), domain.as_ptr(), password.as_ptr(), LOGON_NETCREDENTIALS_ONLY, program.as_ptr(), line.as_mut_ptr(),
+                CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &startup, &mut info,
+            )
+        })?;
+        // SAFETY: fresh handles that we now own.
+        let (parent, _thread) = unsafe { (OwnedHandle::from_raw_handle(info.hProcess), OwnedHandle::from_raw_handle(info.hThread)) };
+        let made = Self::define(job, &parent, workspace);
+        if made.is_err() {
+            // SAFETY: a valid process handle.
+            unsafe { TerminateProcess(parent.as_raw_handle(), 1) };
+        }
+        Ok(Devices { nul: made?, parent })
+    }
+
+    fn define(job: &OwnedHandle, parent: &OwnedHandle, workspace: &Path) -> io::Result<File> {
+        // It dies with the job, even if the agent crashes.
+        // SAFETY: valid handles.
+        check(unsafe { AssignProcessToJobObject(job.as_raw_handle(), parent.as_raw_handle()) })?;
+        let nul = File::options().read(true).write(true).create(true).truncate(true).open(workspace.join("null-device"))?;
+        let mut target = vec![0u16; 32768];
+        // SAFETY: a buffer of the size passed.
+        check(unsafe { GetFinalPathNameByHandleW(nul.as_raw_handle(), target.as_mut_ptr(), target.len() as u32, VOLUME_NAME_NT) } as BOOL)?;
+        let (mut token, mut own) = (null_mut(), null_mut());
+        // SAFETY: valid handles, and output space for new ones, owned right after.
+        let own = unsafe {
+            check(OpenProcessToken(parent.as_raw_handle(), TOKEN_DUPLICATE | TOKEN_IMPERSONATE | TOKEN_QUERY, &mut token))?;
+            let token = OwnedHandle::from_raw_handle(token);
+            check(DuplicateTokenEx(token.as_raw_handle(), TOKEN_IMPERSONATE | TOKEN_QUERY, null(), SecurityImpersonation, TokenImpersonation, &mut own))?;
+            OwnedHandle::from_raw_handle(own)
+        };
+        let flags = DDD_RAW_TARGET_PATH | DDD_NO_BROADCAST_SYSTEM;
+        let [nul_name, pipe, local] = ["NUL", "PIPE", "\\Device\\NamedPipe\\LOCAL"].map(|s| wide(OsStr::new(s)));
+        // Names are defined in the session of whoever asks, so this thread becomes the
+        // stand-in for these two calls. In the agent's own session they would change what
+        // the owner's programs see, so nothing is defined unless that worked.
+        // SAFETY: a valid token and NUL-terminated strings; the thread always goes back.
+        let defined = unsafe {
+            check(ImpersonateLoggedOnUser(own.as_raw_handle()))?;
+            let defined = check(DefineDosDeviceW(flags, nul_name.as_ptr(), target.as_ptr())).and_then(|()| check(DefineDosDeviceW(flags, pipe.as_ptr(), local.as_ptr())));
+            if RevertToSelf() == 0 {
+                // A thread stuck as someone else must not go on.
+                std::process::abort();
+            }
+            defined
+        };
+        defined?;
+        // Never expected: were the name defined for the owner instead, take it back.
+        if device("NUL").is_some_and(|d| !d.eq_ignore_ascii_case("\\Device\\Null")) {
+            use windows_sys::Win32::Storage::FileSystem::{DDD_EXACT_MATCH_ON_REMOVE, DDD_REMOVE_DEFINITION};
+            for (name, to) in [(&nul_name, &target), (&pipe, &local)] {
+                // SAFETY: NUL-terminated strings.
+                unsafe { DefineDosDeviceW(flags | DDD_REMOVE_DEFINITION | DDD_EXACT_MATCH_ON_REMOVE, name.as_ptr(), to.as_ptr()) };
+            }
+            return Err(io::Error::other("Windows defined the job's devices for this whole session"));
+        }
+        Ok(nul)
+    }
+
+    /// Reads of `NUL` find nothing, so what was written to it goes away again and again.
+    fn keep_empty(shared: &Arc<Shared>) {
+        let shared = Arc::downgrade(shared);
+        std::thread::spawn(move || {
+            while let Some(shared) = shared.upgrade() {
+                if let Some(nul) = shared.devices.as_ref().map(|d| &d.nul).filter(|n| n.metadata().is_ok_and(|m| m.len() > 0)) {
+                    let _ = nul.set_len(0);
+                }
+                drop(shared);
+                std::thread::sleep(std::time::Duration::from_millis(100));
+            }
+        });
+    }
+}
+
+impl Drop for Devices {
+    fn drop(&mut self) {
+        // SAFETY: a valid process handle.
+        unsafe { TerminateProcess(self.parent.as_raw_handle(), 0) };
+    }
+}
+
+/// What a device name stands for in the agent's own session.
+pub(crate) fn device(name: &str) -> Option<String> {
+    let mut target = [0u16; 1024];
+    // SAFETY: a NUL-terminated name and a buffer of the size passed.
+    let found = unsafe { QueryDosDeviceW(wide(OsStr::new(name)).as_ptr(), target.as_mut_ptr(), target.len() as u32) };
+    (found != 0).then(|| String::from_utf16_lossy(target.split(|c| *c == 0).next().unwrap_or_default()))
+}
+
+/// `\Device\HarddiskVolume3|C:;…`, for `sidle-path.dll`.
+fn drives() -> OsString {
+    let letters = (b'A'..=b'Z').map(|l| format!("{}:", l as char));
+    letters.filter_map(|name| Some(format!("{}|{name};", device(&name)?))).collect::<String>().into()
+}
+
+/// Lets jobs read `dir` and what is made in it.
+pub fn open_for_jobs(dir: &Path) -> io::Result<()> {
+    let capability = toolchain_capability().ok_or_else(|| io::Error::other("no toolchain capability"))?;
+    grant(dir, capability, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE)
 }
 
 impl Group {
@@ -426,7 +561,13 @@ pub fn spawn(
         let name = String::from_utf16_lossy(&container.name);
         std::fs::create_dir_all(Path::new(local).join("Packages").join(name.trim_end_matches('\0')).join("AC").join("Temp"))?;
     }
-    let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false) });
+    let devices = container.as_ref().and_then(|_| {
+        Devices::new(&job, workspace).inspect_err(|e| eprintln!("the job shares this PC's devices: {e}")).ok()
+    });
+    let shared = Arc::new(Shared { job, container, confinement, ended: AtomicBool::new(false), devices });
+    if shared.devices.is_some() {
+        Devices::keep_empty(&shared);
+    }
 
     let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;
@@ -472,6 +613,7 @@ pub fn spawn(
         // Windows does not let an AppContainer create junctions, which pnpm links every
         // package with; its hoisted layout copies packages into place like npm instead.
         env.push(("npm_config_node_linker".into(), "hoisted".into()));
+        env.push(("SIDLE_DRIVES".into(), drives()));
     }
     let (pid, process) = launch(
         &shared,
@@ -523,24 +665,20 @@ fn launch(
         Reserved: 0,
     };
 
-    for h in stdio {
-        // SAFETY: valid handles the caller owns.
-        check(unsafe { SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
-    }
-    let session = std::env::var("SIDLE_PROBE_NUL").is_ok_and(|v| v == "2").then(probe_session);
-    let stdio = match session {
-        Some(s) => stdio.map(|h| unsafe {
-            use windows_sys::Win32::{Foundation::DuplicateHandle, System::Threading::GetCurrentProcess};
-            let mut there = null_mut();
-            if DuplicateHandle(GetCurrentProcess(), h, s as HANDLE, &mut there, 0, 1, 2) == 0 { println!("PROBE duplicate {}", io::Error::last_os_error()); }
-            there
-        }),
-        None => stdio,
+    // The program inherits from the process named as its parent, so that one needs copies.
+    let parent = shared.devices.as_ref().map(|d| d.parent.as_raw_handle());
+    let copies = match parent {
+        Some(parent) => Copies::new(parent, stdio)?,
+        None => Copies { parent: null_mut(), handles: Vec::new() },
     };
-    let session = session.map(|s| s as HANDLE);
-    let attributes = AttributeList::new(if container.is_some() { 3 } else { 2 })?;
-    if let Some(s) = &session {
-        attributes.set(0x00020000, s as *const _ as _, size_of::<HANDLE>())?;
+    for h in stdio.iter().filter(|_| parent.is_none()) {
+        // SAFETY: valid handles the caller owns.
+        check(unsafe { SetHandleInformation(*h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) })?;
+    }
+    let stdio: [HANDLE; 3] = copies.handles.as_slice().try_into().unwrap_or(stdio);
+    let attributes = AttributeList::new(1 + container.is_some() as u32 + parent.is_some() as u32)?;
+    if let Some(parent) = &parent {
+        attributes.set(PROC_THREAD_ATTRIBUTE_PARENT_PROCESS, parent as *const _ as _, size_of::<HANDLE>())?;
     }
     attributes.set(PROC_THREAD_ATTRIBUTE_HANDLE_LIST, stdio.as_ptr() as _, size_of_val(&stdio))?;
     if container.is_some() {
@@ -561,7 +699,7 @@ fn launch(
     let mut info: PROCESS_INFORMATION = unsafe { zeroed() };
     // SAFETY: all strings are NUL-terminated wide strings, `command_line` is mutable as
     // CreateProcessW requires, and the environment block is double-NUL-terminated.
-    let made = check(unsafe {
+    check(unsafe {
         CreateProcessW(
             application.as_ptr(),
             command_line.as_mut_ptr(),
@@ -574,24 +712,20 @@ fn launch(
             &startup.StartupInfo,
             &mut info,
         )
-    });
-    if let Some(s) = session {
-        for h in stdio {
-            // The stand-in's copies, which would keep the job's output open.
-            unsafe { windows_sys::Win32::Foundation::DuplicateHandle(s, h, null_mut(), null_mut(), 0, 0, 1) };
-        }
-    }
-    made?;
+    })?;
     // SAFETY: CreateProcessW returned fresh handles that we now own.
     let process = unsafe { OwnedHandle::from_raw_handle(info.hProcess) };
     let thread = unsafe { OwnedHandle::from_raw_handle(info.hThread) };
+    // Out of the stand-in, where they would keep the job's output open after it ends.
+    drop(copies);
+    // A program whose parent is in the job is in it already.
+    let mut inside = 0;
     // SAFETY: valid handles.
-    if let Err(e) = check(unsafe { AssignProcessToJobObject(shared.job.as_raw_handle(), process.as_raw_handle()) }) {
+    unsafe { IsProcessInJob(process.as_raw_handle(), shared.job.as_raw_handle(), &mut inside) };
+    // SAFETY: valid handles.
+    if let Err(e) = if inside != 0 { Ok(()) } else { check(unsafe { AssignProcessToJobObject(shared.job.as_raw_handle(), process.as_raw_handle()) }) } {
         unsafe { TerminateProcess(process.as_raw_handle(), 1) };
         return Err(e);
-    }
-    if std::env::var("SIDLE_PROBE_NUL").is_ok_and(|v| v == "1") {
-        println!("PROBE device map: {:#x}", probe_device_map(process.as_raw_handle()));
     }
     // SAFETY: the suspended main thread of the process we just made.
     unsafe { ResumeThread(thread.as_raw_handle()) };
@@ -714,6 +848,12 @@ fn environment_value(root: HKEY, name: &str, expand: bool) -> Option<String> {
 /// The PATH a program started now would get: this PC's and this user's, then anything else
 /// this process has.
 pub fn current_path() -> Option<OsString> {
+    // A PC with nothing on it, for the tests.
+    #[cfg(test)]
+    if std::env::var_os("SIDLE_TEST_BARE").is_some() {
+        let system = PathBuf::from(std::env::var_os("SystemRoot")?).join("System32");
+        return std::env::join_paths([&system, &system.join("WindowsPowerShell").join("v1.0")]).ok();
+    }
     let stored = [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER].map(|root| environment_value(root, "Path", true).unwrap_or_default());
     let own = std::env::var_os("PATH").unwrap_or_default();
     let mut dirs: Vec<PathBuf> = Vec::new();
@@ -1110,6 +1250,34 @@ fn pipe() -> io::Result<(OwnedHandle, OwnedHandle)> {
 }
 
 /// A process-thread attribute list, deleted when dropped.
+/// Copies of a program's three standard handles inside the process it inherits from.
+struct Copies {
+    parent: HANDLE,
+    handles: Vec<HANDLE>,
+}
+
+impl Copies {
+    fn new(parent: HANDLE, stdio: [HANDLE; 3]) -> io::Result<Self> {
+        let mut copies = Copies { parent, handles: Vec::new() };
+        for h in stdio {
+            let mut there = null_mut();
+            // SAFETY: valid handles and output space; the copy is inheritable.
+            check(unsafe { DuplicateHandle(GetCurrentProcess(), h, parent, &mut there, 0, 1, DUPLICATE_SAME_ACCESS) })?;
+            copies.handles.push(there);
+        }
+        Ok(copies)
+    }
+}
+
+impl Drop for Copies {
+    fn drop(&mut self) {
+        for h in &self.handles {
+            // SAFETY: closes a handle this made in `parent`, and makes no new one.
+            unsafe { DuplicateHandle(self.parent, *h, null_mut(), null_mut(), 0, 0, DUPLICATE_CLOSE_SOURCE) };
+        }
+    }
+}
+
 struct AttributeList(Vec<usize>);
 
 impl AttributeList {
@@ -1399,101 +1567,5 @@ mod tests {
         let paths: Vec<_> = text.split('\0').filter(|v| v.to_uppercase().starts_with("PATH=")).collect();
         assert_eq!(paths, ["path=X"]);
         assert!(text.ends_with("\0\0"));
-    }
-}
-
-#[repr(C)]
-struct NtString { length: u16, maximum: u16, buffer: *const u16 }
-#[repr(C)]
-struct NtObject { length: u32, root: HANDLE, name: *const NtString, attributes: u32, security: *mut core::ffi::c_void, quality: *const core::ffi::c_void }
-#[link(name = "ntdll")]
-unsafe extern "system" {
-    fn NtCreateDirectoryObject(handle: *mut HANDLE, access: u32, object: *const NtObject) -> i32;
-    fn NtCreateSymbolicLinkObject(handle: *mut HANDLE, access: u32, object: *const NtObject, target: *const NtString) -> i32;
-    fn NtSetInformationProcess(process: HANDLE, class: u32, data: *const core::ffi::c_void, length: u32) -> i32;
-}
-
-/// PROBE: a logon session of its own, whose devices are only its own.
-fn probe_session() -> usize {
-    use windows_sys::Win32::Security::{DuplicateTokenEx, ImpersonateLoggedOnUser, RevertToSelf, SecurityImpersonation, TokenImpersonation, TOKEN_ALL_ACCESS};
-    use windows_sys::Win32::Storage::FileSystem::{DefineDosDeviceW, GetFinalPathNameByHandleW};
-    use windows_sys::Win32::System::Threading::{CreateProcessWithLogonW, OpenProcessToken, STARTUPINFOW};
-    static MADE: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *MADE.get_or_init(|| unsafe {
-        let file = std::env::temp_dir().join("sidle-probe-nul");
-        let f = File::create(&file).unwrap();
-        let _ = grant(&file, toolchain_capability().unwrap(), FILE_ALL_ACCESS);
-        let mut target = [0u16; 600];
-        GetFinalPathNameByHandleW(f.as_raw_handle(), target.as_mut_ptr(), 600, 2);
-        let w = |s: &str| wide(OsStr::new(s));
-        let mut startup: STARTUPINFOW = zeroed();
-        startup.cb = size_of::<STARTUPINFOW>() as u32;
-        let mut info: PROCESS_INFORMATION = zeroed();
-        let mut line = w("cmd.exe");
-        let ok = CreateProcessWithLogonW(w("sidle").as_ptr(), w(".").as_ptr(), w("x").as_ptr(), 2, w("C:\\Windows\\System32\\cmd.exe").as_ptr(), line.as_mut_ptr(), CREATE_SUSPENDED | CREATE_NO_WINDOW, null(), null(), &startup, &mut info);
-        println!("PROBE session {ok} {}", io::Error::last_os_error());
-        let (mut token, mut own) = (null_mut(), null_mut());
-        let ok = OpenProcessToken(info.hProcess, TOKEN_ALL_ACCESS, &mut token);
-        println!("PROBE token {ok} {}", io::Error::last_os_error());
-        let ok = DuplicateTokenEx(token, TOKEN_ALL_ACCESS, null(), SecurityImpersonation, TokenImpersonation, &mut own);
-        println!("PROBE copy {ok} {}", io::Error::last_os_error());
-        println!("PROBE become {} {}", ImpersonateLoggedOnUser(own), io::Error::last_os_error());
-        println!("PROBE nul {} {}", DefineDosDeviceW(9, w("NUL").as_ptr(), target.as_ptr()), io::Error::last_os_error());
-        println!("PROBE pipe {} {}", DefineDosDeviceW(9, w("PIPE").as_ptr(), w("\\Device\\NamedPipe\\LOCAL").as_ptr()), io::Error::last_os_error());
-        RevertToSelf();
-        info.hProcess as usize
-    })
-}
-
-/// PROBE: gives one process a `NUL` of its own.
-fn probe_device_map(process: HANDLE) -> i32 {
-    use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
-    use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
-    let file = std::env::temp_dir().join("sidle-probe-nul");
-    let f = File::create(&file).unwrap();
-    let _ = grant(&file, toolchain_capability().unwrap(), FILE_ALL_ACCESS);
-    let mut buffer = [0u16; 600];
-    unsafe {
-        let n = GetFinalPathNameByHandleW(f.as_raw_handle(), buffer.as_mut_ptr(), 600, 2) as usize;
-        let string = |s: &[u16]| NtString { length: (s.len() * 2) as u16, maximum: (s.len() * 2) as u16, buffer: s.as_ptr() };
-        let target = string(&buffer[..n]);
-        let sddl = wide(OsStr::new("D:(A;;GA;;;WD)(A;;GA;;;AC)S:(ML;;NW;;;LW)"));
-        let mut security = null_mut();
-        assert!(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), 1, &mut security, null_mut()) != 0);
-        let mut object = NtObject { length: size_of::<NtObject>() as u32, root: null_mut(), name: null(), attributes: 0x40, security, quality: null() };
-        let mut dir = null_mut();
-        let e = NtCreateDirectoryObject(&mut dir, 0xF000F, &object);
-        if e < 0 { println!("PROBE directory {e:#x}"); return e; }
-        let name: Vec<u16> = "NUL".encode_utf16().collect();
-        let name = string(&name);
-        object.root = dir;
-        object.name = &name;
-        let mut link = null_mut();
-        let e = NtCreateSymbolicLinkObject(&mut link, 0xF0001, &object, &target);
-        if e < 0 { println!("PROBE link {e:#x}"); return e; }
-        NtSetInformationProcess(process, 23, &dir as *const _ as _, 8)
-    }
-}
-
-#[cfg(test)]
-pub fn probe_devices() {
-    use std::os::windows::fs::OpenOptionsExt;
-    use windows_sys::Win32::Security::Authorization::{ConvertSecurityDescriptorToStringSecurityDescriptorW, GetSecurityInfo, SE_KERNEL_OBJECT};
-    for name in [r"\\.\NUL", r"\\.\MountPointManager", r"\\.\CNG", r"\\.\pipe\"] {
-        let Ok(f) = std::fs::OpenOptions::new().access_mode(0x20000).share_mode(7).open(name) else { println!("PROBE {name}: closed"); continue };
-        unsafe {
-            let (mut sd, mut text) = (null_mut(), null_mut());
-            let e = GetSecurityInfo(f.as_raw_handle(), SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), null_mut(), null_mut(), &mut sd);
-            let mut len = 0;
-            if e != 0 || ConvertSecurityDescriptorToStringSecurityDescriptorW(sd, 1, DACL_SECURITY_INFORMATION, &mut text, &mut len) == 0 { println!("PROBE {name}: error {e}"); continue }
-            println!("PROBE {name}: {}", String::from_utf16_lossy(std::slice::from_raw_parts(text, len as usize)).trim_end_matches('\0'));
-        }
-    }
-}
-
-#[cfg(test)]
-pub fn probe_end() {
-    if std::env::var("SIDLE_PROBE_NUL").is_ok_and(|v| v == "2") {
-        unsafe { TerminateProcess(probe_session() as HANDLE, 0) };
     }
 }
