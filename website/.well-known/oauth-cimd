@@ -1,6 +1,6 @@
 {
   "client_id": "https://borrowed-compute.vercel.app/.well-known/oauth-cimd",
-  "client_name": "Borrowed Compute",
+  "client_name": "Sidle",
   "client_uri": "https://borrowed-compute.vercel.app",
   "redirect_uris": ["http://127.0.0.1/callback"],
   "grant_types": ["authorization_code"],
