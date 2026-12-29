@@ -218,7 +218,7 @@ pub fn wanted(argv: &[String]) -> Vec<&'static Tool> {
 }
 
 #[cfg(windows)]
-pub use imp::{bring, root, Brought};
+pub use imp::{bring, root};
 
 #[cfg(windows)]
 mod imp {

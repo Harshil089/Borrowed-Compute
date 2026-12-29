@@ -122,7 +122,8 @@ jobs:
           $built = cargo test -p bc-agent --lib --no-run --message-format=json | ConvertFrom-Json | Where-Object executable
           New-Item -ItemType Directory C:\ordinary | Out-Null
           Copy-Item $built.executable C:\ordinary\t.exe
-          $password = "aA1!" + [guid]::NewGuid()
+          # net asks a question about anything longer than 14 characters.
+          $password = "aA1!" + [guid]::NewGuid().ToString("N").Substring(0, 10)
           net user ordinary $password /add | Out-Null
           icacls C:\ordinary /grant "ordinary:(OI)(CI)F" /Q
           Set-Content C:\ordinary\run.cmd @'
