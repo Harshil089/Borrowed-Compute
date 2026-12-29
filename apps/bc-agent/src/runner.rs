@@ -1059,6 +1059,7 @@ mod tests {
                 println!("  out {}", l.chars().take(400).collect::<String>());
             }
         }
+        crate::sandbox_windows::probe_end();
     }
 
     #[cfg(windows)]

@@ -23,5 +23,6 @@ jobs:
       - name: Compile
         run: cargo test -p bc-agent --lib --no-run
       - name: Probe
+        timeout-minutes: 12
         shell: pwsh
         run: ./.github/probe/${{ matrix.tool }}.ps1

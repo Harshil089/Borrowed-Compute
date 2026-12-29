@@ -561,7 +561,7 @@ fn launch(
     let mut info: PROCESS_INFORMATION = unsafe { zeroed() };
     // SAFETY: all strings are NUL-terminated wide strings, `command_line` is mutable as
     // CreateProcessW requires, and the environment block is double-NUL-terminated.
-    check(unsafe {
+    let made = check(unsafe {
         CreateProcessW(
             application.as_ptr(),
             command_line.as_mut_ptr(),
@@ -574,7 +574,14 @@ fn launch(
             &startup.StartupInfo,
             &mut info,
         )
-    })?;
+    });
+    if let Some(s) = session {
+        for h in stdio {
+            // The stand-in's copies, which would keep the job's output open.
+            unsafe { windows_sys::Win32::Foundation::DuplicateHandle(s, h, null_mut(), null_mut(), 0, 0, 1) };
+        }
+    }
+    made?;
     // SAFETY: CreateProcessW returned fresh handles that we now own.
     let process = unsafe { OwnedHandle::from_raw_handle(info.hProcess) };
     let thread = unsafe { OwnedHandle::from_raw_handle(info.hThread) };
@@ -1481,5 +1488,12 @@ pub fn probe_devices() {
             if e != 0 || ConvertSecurityDescriptorToStringSecurityDescriptorW(sd, 1, DACL_SECURITY_INFORMATION, &mut text, &mut len) == 0 { println!("PROBE {name}: error {e}"); continue }
             println!("PROBE {name}: {}", String::from_utf16_lossy(std::slice::from_raw_parts(text, len as usize)).trim_end_matches('\0'));
         }
+    }
+}
+
+#[cfg(test)]
+pub fn probe_end() {
+    if std::env::var("SIDLE_PROBE_NUL").is_ok_and(|v| v == "2") {
+        unsafe { TerminateProcess(probe_session() as HANDLE, 0) };
     }
 }

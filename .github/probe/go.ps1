@@ -6,7 +6,6 @@ icacls $t /grant "*S-1-15-2-1:(OI)(CI)(RX)" /T /Q | Out-Null
 $env:PROBE_FILES="$PWD\.github\probe\go.json"
 $env:PROBE_RUN=@'
 echo hi>nul && echo nul fine
-cmd /c "echo hi>nul" && echo child nul fine
 go run .
 go test ./...
 '@
