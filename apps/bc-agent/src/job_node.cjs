@@ -37,7 +37,6 @@ if (closed) {
     process.nextTick(done, null, found);
   };
   fs.promises.realpath = async (file, options) => real(file, options);
-  require('module').syncBuiltinESMExports();
 
   // Turbopack is native code that asks Windows the same question, out of reach from here.
   const [, script = '', command = 'dev'] = process.argv;
@@ -49,3 +48,37 @@ if (closed) {
     console.error('Sidle: Turbopack cannot run in the job sandbox on this version of Windows, so Next.js uses webpack.');
   }
 }
+
+// `stdio: 'ignore'` opens NUL, which those versions close to an AppContainer as well, so the
+// program does not start. An empty file and a scratch file in the job's temporary folder,
+// deleted with the job, stand in for it.
+let quiet = false;
+try {
+  fs.closeSync(fs.openSync('\\\\.\\NUL', 'r+'));
+} catch (e) {
+  quiet = refused(e);
+}
+
+if (quiet) {
+  const programs = require('child_process');
+  const name = path.join(require('os').tmpdir(), `ignored-${process.pid}-${require('worker_threads').threadId}`);
+  let files;
+  const instead = (stdio) => {
+    const each = stdio === 'ignore' ? [stdio, stdio, stdio] : stdio;
+    if (!Array.isArray(each) || !each.slice(0, 3).includes('ignore')) return stdio;
+    files ??= { out: fs.openSync(`${name}-out`, 'a'), in: fs.openSync(`${name}-in`, 'a+') };
+    return each.map((s, i) => (s === 'ignore' && i < 3 ? (i ? files.out : files.in) : s));
+  };
+  const changed = (options) => (options?.stdio ? { ...options, stdio: instead(options.stdio) } : options);
+  // spawn, fork, exec and execFile all come through here.
+  const { spawn } = programs.ChildProcess.prototype;
+  programs.ChildProcess.prototype.spawn = function (options) {
+    return spawn.call(this, changed(options));
+  };
+  for (const f of ['spawnSync', 'execSync', 'execFileSync']) {
+    const run = programs[f];
+    programs[f] = (...args) => run(...args.map((a) => (Array.isArray(a) ? a : changed(a))));
+  }
+}
+
+if (closed || quiet) require('module').syncBuiltinESMExports();
