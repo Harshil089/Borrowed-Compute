@@ -408,6 +408,7 @@ pub fn spawn(
 
     let mut path = env.iter().rev().find(|(k, _)| k.eq_ignore_ascii_case("PATH")).map(|(_, v)| v.clone()).or_else(|| std::env::var_os("PATH"));
     let mut paths_resolve = true;
+    let mut preload = None;
     let mut env = env.to_vec();
     let mut program = program.to_path_buf();
     if let Some(toolchains) = toolchain_capability() {
@@ -425,6 +426,7 @@ pub fn spawn(
                 path = Some(new);
             }
         }
+        preload = crate::job_node::preload(work_root, share).inspect_err(|e| eprintln!("could not write the script for Node jobs: {e}")).ok();
         paths_resolve = open_folder_attributes(toolchains, &resolved_folders(workspace, path.as_deref())).is_empty();
     }
 
@@ -435,7 +437,7 @@ pub fn spawn(
 
     let (application, command_line) = command_line(&program, args, cwd, path.as_deref());
     if confinement != Confinement::Off {
-        env.push(("NODE_OPTIONS".into(), node_options(&env, paths_resolve)));
+        env.push(("NODE_OPTIONS".into(), node_options(&env, paths_resolve, preload.as_deref())));
         // Windows does not let an AppContainer create junctions, which pnpm links every
         // package with; its hoisted layout copies packages into place like npm instead.
         env.push(("npm_config_node_linker".into(), "hoisted".into()));
@@ -1139,7 +1141,8 @@ fn command_line(program: &Path, args: &[String], cwd: &Path, path: Option<&OsStr
 /// read until [`setup`] has run ("EPERM: operation not permitted, lstat 'C:\'"), so no
 /// script would load. Keeping paths as given skips that walk; the cost is that a
 /// symlinked package (pnpm's layout) loads by its link path and misses its dependencies.
-fn node_options(env: &[(OsString, OsString)], paths_resolve: bool) -> OsString {
+/// `preload` is loaded before the program ([`crate::job_node`]).
+fn node_options(env: &[(OsString, OsString)], paths_resolve: bool, preload: Option<&Path>) -> OsString {
     let own = env
         .iter()
         .rev()
@@ -1147,15 +1150,18 @@ fn node_options(env: &[(OsString, OsString)], paths_resolve: bool) -> OsString {
         .map(|(_, v)| v.clone())
         .or_else(|| std::env::var_os("NODE_OPTIONS"))
         .unwrap_or_default();
-    if paths_resolve {
-        return own;
+    let mut options = Vec::new();
+    if !paths_resolve {
+        options.push(OsString::from("--preserve-symlinks --preserve-symlinks-main"));
     }
-    let mut options = OsString::from("--preserve-symlinks --preserve-symlinks-main");
+    if let Some(file) = preload {
+        // Node reads a backslash inside the quotes as an escape.
+        options.push(format!("--require \"{}\"", file.display().to_string().replace('\\', "/")).into());
+    }
     if !own.is_empty() {
-        options.push(" ");
         options.push(own);
     }
-    options
+    options.join(OsStr::new(" "))
 }
 
 /// For a batch file that only starts a Node script: `node.exe` and the script. That is
@@ -1311,8 +1317,10 @@ mod tests {
     #[test]
     fn node_keeps_the_job_s_own_options() {
         let own = [("node_options".into(), "--max-old-space-size=4096".into())];
-        assert_eq!(node_options(&own, false), "--preserve-symlinks --preserve-symlinks-main --max-old-space-size=4096");
-        assert_eq!(node_options(&own, true), "--max-old-space-size=4096");
+        assert_eq!(node_options(&own, false, None), "--preserve-symlinks --preserve-symlinks-main --max-old-space-size=4096");
+        assert_eq!(node_options(&own, true, None), "--max-old-space-size=4096");
+        let script = Path::new(r"C:\A b\job.cjs");
+        assert_eq!(node_options(&own, true, Some(script)), "--require \"C:/A b/job.cjs\" --max-old-space-size=4096");
     }
 
     #[test]

@@ -38,7 +38,7 @@ fn corrected(mut node: Vec<u8>) -> Option<Vec<u8>> {
 }
 
 #[cfg(windows)]
-pub use imp::folder;
+pub use imp::{folder, preload};
 
 #[cfg(windows)]
 mod imp {
@@ -70,6 +70,22 @@ mod imp {
         });
         made.insert(key, folder.clone());
         folder
+    }
+
+    /// The script every Node program of a job loads first, written under `work_root`.
+    // shortcut: a project script that sets NODE_OPTIONS itself goes without it.
+    pub fn preload(work_root: &Path, share: impl Fn(&Path) -> io::Result<()>) -> io::Result<PathBuf> {
+        static WRITING: Mutex<()> = Mutex::new(());
+        let _writing = WRITING.lock().unwrap();
+        let folder = work_root.join(".node-preload");
+        let file = folder.join("job.cjs");
+        let script = include_str!("job_node.cjs");
+        if std::fs::read_to_string(&file).ok().as_deref() != Some(script) {
+            std::fs::create_dir_all(&folder)?;
+            share(&folder)?;
+            std::fs::write(&file, script)?;
+        }
+        Ok(file)
     }
 
     fn make(work_root: &Path, found: &Path, share: impl Fn(&Path) -> io::Result<()>) -> io::Result<Option<PathBuf>> {

@@ -974,7 +974,7 @@ mod tests {
         let script = "const c=require('child_process');console.log('child says '+c.execFileSync(process.execPath,['-p','6*7']));\
                       c.fork(process.argv[1]||__filename,['x'],{execArgv:['-e','process.send(1)']}).on('message',()=>console.log('and answers'))";
         for argv in [&["node", "-e", script][..], &["cmd", "/d", "/c", "node main.js && npm --version"]] {
-            let (code, said) = run_for(60, argv, &[("main.js", "console.log('child says '+require('child_process').execSync('node -p 6*7'))")]).await;
+            let (code, said) = run_for(60, argv, &[("main.js", "const c=require('child_process');console.log('child says '+c.execSync('node -p 6*7'));console.log('quiet child',c.spawnSync('node',['-v'],{stdio:'ignore'}).status);console.log('real',require('fs').realpathSync.native('main.js'))")]).await;
             assert!(code == Some(0) && said.contains("child says 42"), "{argv:?}: {code:?} {said}");
         }
     }

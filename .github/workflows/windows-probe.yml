@@ -7,6 +7,14 @@ permissions:
 jobs:
   probe:
     runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { layout: installer, tests: windows_ }
+          - { layout: link, tests: windows_node_starts }
+          - { layout: link, tests: windows_installs }
+          - { layout: installer, tests: windows_builds_and_serves }
     env:
       CARGO_PROFILE_DEV_DEBUG: line-tables-only
     steps:
@@ -18,15 +26,15 @@ jobs:
           save-if: false
       - name: Compile
         run: cargo test -p bc-agent --lib --no-run
-      - name: Node where its installer puts it
-        run: cargo test -p bc-agent --lib windows_ -- --include-ignored --nocapture --test-threads 2
       - name: Node behind a link outside the profile, as nvm-windows has it
-        if: always()
+        if: matrix.layout == 'link'
         shell: pwsh
         run: |
           robocopy "C:\Program Files\nodejs" "$env:LOCALAPPDATA\nvm\v1" /E /NFL /NDL /NJH /NJS /NP
           Rename-Item "C:\Program Files\nodejs" "nodejs-away"
           New-Item -ItemType Directory C:\nvm4w | Out-Null
           New-Item -ItemType SymbolicLink -Path C:\nvm4w\nodejs -Target "$env:LOCALAPPDATA\nvm\v1" | Out-Null
-          $env:PATH = "C:\nvm4w\nodejs;" + (($env:PATH -split ';' | Where-Object { $_ -notmatch 'nodejs' }) -join ';')
-          cargo test -p bc-agent --lib windows_ -- --nocapture --test-threads 2
+          "PATH=C:\nvm4w\nodejs;" + (($env:PATH -split ';' | Where-Object { $_ -notmatch 'nodejs' }) -join ';') >> $env:GITHUB_ENV
+          exit 0
+      - name: Test Node
+        run: cargo test -p bc-agent --lib ${{ matrix.tests }} -- ${{ matrix.tests == 'windows_' && '--skip next_app' || '--include-ignored' }} --nocapture --test-threads 2
