@@ -9,6 +9,9 @@
 //! stand-ins for `npm.cmd` and the like that start it, and jobs find that folder first on
 //! their PATH. The installed Node is not touched. A Node that needs no correction is used
 //! as it is.
+//!
+//! `job_node.cjs`, loaded before every Node program of a job, works around the other
+//! refusal: asking which drive letter a file is under.
 // shortcut: Node only; Electron and other programs with their own libuv still hang.
 
 /// The name in libuv's sources, which `printf` fills in, and what goes in its place. The
@@ -102,12 +105,26 @@ mod imp {
         let Some(node) = super::corrected(std::fs::read(&real)?) else { return Ok(None) };
         // Under another name until it is whole, so a job never finds half of it.
         let part = tempfile::Builder::new().prefix(".node-part-").tempdir_in(work_root)?;
-        std::fs::write(part.path().join("node.exe"), node)?;
+        let copy = part.path().join("node.exe");
+        std::fs::write(&copy, node)?;
+        // The correction undoes the file's signature, and some PCs run signed programs only.
+        let ran = std::process::Command::new(&copy).arg("-v").current_dir(work_root).creation_flags(CREATE_NO_WINDOW).output();
+        if !ran.is_ok_and(|o| o.status.success()) {
+            return Err(io::Error::other("this PC does not run the corrected copy"));
+        }
         for (name, script) in crate::sandbox_windows::node_commands(real.parent().unwrap_or(work_root)) {
             let script = script.display().to_string().replace('%', "%%");
             std::fs::write(part.path().join(name), format!("@\"%~dp0node.exe\" \"{script}\" %*\r\n"))?;
         }
         share(part.path())?;
+        // Copies of a Node that has since been updated. Windows does not rename a folder a
+        // program runs from, so one still in use stays.
+        for old in std::fs::read_dir(work_root)?.flatten().filter(|e| e.file_name().to_string_lossy().starts_with(".node-") && e.path().join("node.exe").is_file()) {
+            let gone = part.path().with_extension("old");
+            if old.path() != part.path() && std::fs::rename(old.path(), &gone).is_ok() {
+                let _ = std::fs::remove_dir_all(&gone);
+            }
+        }
         let part = part.keep();
         if std::fs::rename(&part, &folder).is_err() {
             let _ = std::fs::remove_dir_all(&part);

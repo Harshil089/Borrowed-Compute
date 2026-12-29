@@ -976,6 +976,7 @@ mod tests {
         for argv in [&["node", "-e", script][..], &["cmd", "/d", "/c", "node main.js && npm --version"]] {
             let (code, said) = run_for(60, argv, &[("main.js", "const c=require('child_process');console.log('child says '+c.execSync('node -p 6*7'));console.log('quiet child',c.spawnSync('node',['-v'],{stdio:'ignore'}).status);console.log('real',require('fs').realpathSync.native('main.js'))")]).await;
             assert!(code == Some(0) && said.contains("child says 42"), "{argv:?}: {code:?} {said}");
+            assert!(!said.contains("quiet child") || said.contains("quiet child 0"), "{said}");
         }
     }
 
@@ -994,7 +995,6 @@ mod tests {
 
     #[cfg(windows)]
     #[tokio::test]
-    #[ignore = "slow: a Next.js app"]
     async fn windows_builds_and_serves_a_next_app() {
         let package = r#"{"private":true,"scripts":{"build":"next build","start":"next start -p 38123"},"dependencies":{"next":"16.3.8","react":"19.2.0","react-dom":"19.2.0"}}"#;
         let files = [

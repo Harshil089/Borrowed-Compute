@@ -1085,8 +1085,8 @@ impl Drop for AttributeList {
 /// through cmd.exe. Its metacharacters in arguments are not escaped: the job runs code of
 /// its sender's choosing anyway, confined the same either way.
 ///
-/// Inside the AppContainer cmd.exe runs a batch file only by a path relative to the job's
-/// folder: given a full path it says "Access is denied", and it finds nothing on PATH. So a
+/// Inside the AppContainer cmd.exe runs a batch file by a path relative to the job's folder,
+/// or by name from a folder on PATH that jobs may read; a full path is refused. So a
 /// batch file in the job's folder is named relative to it; batch files that only start a
 /// Node script (`npm.cmd`, `yarn.cmd`, `pnpm.cmd`) run that script with Node directly
 /// ([`node_shim`]); any other batch file outside the job's folder is named by its name
