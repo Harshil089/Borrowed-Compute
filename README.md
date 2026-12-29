@@ -23,7 +23,7 @@
   &nbsp;·&nbsp;
   <a href="https://github.com/Harshil089/Borrowed-Compute-releases/releases/latest/download/BorrowedCompute-setup.exe"><b>Download for Windows</b></a>
   &nbsp;·&nbsp;
-  <a href="https://borrowed-compute.vercel.app">Website</a>
+  <a href="https://getsidle.vercel.app">Website</a>
 </p>
 
 <p align="center">
@@ -244,7 +244,7 @@ sidle agent list | log | eval
 | `apps/bc-cloud` | Cloud API: sign-in, devices, pairing, presence (axum; SQLite or Postgres) |
 | `apps/bc-desktop` | The app "Sidle" for Mac and Windows (Tauri 2, plain HTML/CSS/JS) |
 | `docs/` | `mesh.md` (the Mesh design), `harness.md` (the agent), `frontier.md` (faster decoding), agent evals |
-| `website/` | [borrowed-compute.vercel.app](https://borrowed-compute.vercel.app): static pages, `python3 website/build.py`, `vercel deploy --prod` |
+| `website/` | [getsidle.vercel.app](https://getsidle.vercel.app): static pages, `python3 website/build.py`, `vercel deploy --prod` |
 
 ```bash
 cargo test --workspace
