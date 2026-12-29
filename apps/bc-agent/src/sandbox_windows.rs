@@ -569,6 +569,9 @@ fn launch(
         unsafe { TerminateProcess(process.as_raw_handle(), 1) };
         return Err(e);
     }
+    if std::env::var_os("SIDLE_PROBE_NUL").is_some() {
+        println!("PROBE device map: {:#x}", probe_device_map(process.as_raw_handle()));
+    }
     // SAFETY: the suspended main thread of the process we just made.
     unsafe { ResumeThread(thread.as_raw_handle()) };
     Ok((info.dwProcessId, process))
@@ -1375,5 +1378,62 @@ mod tests {
         let paths: Vec<_> = text.split('\0').filter(|v| v.to_uppercase().starts_with("PATH=")).collect();
         assert_eq!(paths, ["path=X"]);
         assert!(text.ends_with("\0\0"));
+    }
+}
+
+#[repr(C)]
+struct NtString { length: u16, maximum: u16, buffer: *const u16 }
+#[repr(C)]
+struct NtObject { length: u32, root: HANDLE, name: *const NtString, attributes: u32, security: *mut core::ffi::c_void, quality: *const core::ffi::c_void }
+#[link(name = "ntdll")]
+unsafe extern "system" {
+    fn NtCreateDirectoryObject(handle: *mut HANDLE, access: u32, object: *const NtObject) -> i32;
+    fn NtCreateSymbolicLinkObject(handle: *mut HANDLE, access: u32, object: *const NtObject, target: *const NtString) -> i32;
+    fn NtSetInformationProcess(process: HANDLE, class: u32, data: *const core::ffi::c_void, length: u32) -> i32;
+}
+
+/// PROBE: gives one process a `NUL` of its own.
+fn probe_device_map(process: HANDLE) -> i32 {
+    use windows_sys::Win32::Security::Authorization::ConvertStringSecurityDescriptorToSecurityDescriptorW;
+    use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
+    let file = std::env::temp_dir().join("sidle-probe-nul");
+    let f = File::create(&file).unwrap();
+    let _ = grant(&file, toolchain_capability().unwrap(), FILE_ALL_ACCESS);
+    let mut buffer = [0u16; 600];
+    unsafe {
+        let n = GetFinalPathNameByHandleW(f.as_raw_handle(), buffer.as_mut_ptr(), 600, 2) as usize;
+        let string = |s: &[u16]| NtString { length: (s.len() * 2) as u16, maximum: (s.len() * 2) as u16, buffer: s.as_ptr() };
+        let target = string(&buffer[..n]);
+        let sddl = wide(OsStr::new("D:(A;;GA;;;WD)(A;;GA;;;AC)S:(ML;;NW;;;LW)"));
+        let mut security = null_mut();
+        assert!(ConvertStringSecurityDescriptorToSecurityDescriptorW(sddl.as_ptr(), 1, &mut security, null_mut()) != 0);
+        let mut object = NtObject { length: size_of::<NtObject>() as u32, root: null_mut(), name: null(), attributes: 0x40, security, quality: null() };
+        let mut dir = null_mut();
+        let e = NtCreateDirectoryObject(&mut dir, 0xF000F, &object);
+        if e < 0 { println!("PROBE directory {e:#x}"); return e; }
+        let name: Vec<u16> = "NUL".encode_utf16().collect();
+        let name = string(&name);
+        object.root = dir;
+        object.name = &name;
+        let mut link = null_mut();
+        let e = NtCreateSymbolicLinkObject(&mut link, 0xF0001, &object, &target);
+        if e < 0 { println!("PROBE link {e:#x}"); return e; }
+        NtSetInformationProcess(process, 23, &dir as *const _ as _, 8)
+    }
+}
+
+#[cfg(test)]
+pub fn probe_devices() {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows_sys::Win32::Security::Authorization::{ConvertSecurityDescriptorToStringSecurityDescriptorW, GetSecurityInfo, SE_KERNEL_OBJECT};
+    for name in [r"\\.\NUL", r"\\.\MountPointManager", r"\\.\CNG", r"\\.\pipe\"] {
+        let Ok(f) = std::fs::OpenOptions::new().access_mode(0x20000).share_mode(7).open(name) else { println!("PROBE {name}: closed"); continue };
+        unsafe {
+            let (mut sd, mut text) = (null_mut(), null_mut());
+            let e = GetSecurityInfo(f.as_raw_handle(), SE_KERNEL_OBJECT, DACL_SECURITY_INFORMATION, null_mut(), null_mut(), null_mut(), null_mut(), &mut sd);
+            let mut len = 0;
+            if e != 0 || ConvertSecurityDescriptorToStringSecurityDescriptorW(sd, 1, DACL_SECURITY_INFORMATION, &mut text, &mut len) == 0 { println!("PROBE {name}: error {e}"); continue }
+            println!("PROBE {name}: {}", String::from_utf16_lossy(std::slice::from_raw_parts(text, len as usize)).trim_end_matches('\0'));
+        }
     }
 }

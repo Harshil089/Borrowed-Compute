@@ -1,0 +1,1 @@
+[["CMakeLists.txt", "cmake_minimum_required(VERSION 3.15)\nproject(x C CXX)\nenable_testing()\nadd_executable(x x.cpp)\nadd_test(NAME x COMMAND x)\n"], ["x.cpp", "#include <iostream>\nint main(){std::cout<<\"hi\\n\";}\n"]]

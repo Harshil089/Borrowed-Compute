@@ -1034,6 +1034,31 @@ mod tests {
     }
 
     #[cfg(windows)]
+    #[tokio::test]
+    #[ignore = "probe"]
+    async fn probe_language() {
+        crate::sandbox_windows::probe_devices();
+        let files: Vec<(String, String)> = serde_json::from_str(&std::fs::read_to_string(std::env::var("PROBE_FILES").unwrap()).unwrap()).unwrap();
+        let files: Vec<(&str, &str)> = files.iter().map(|(a, b)| (a.as_str(), b.as_str())).collect();
+        for line in std::env::var("PROBE_RUN").unwrap().lines().map(str::trim).filter(|l| !l.is_empty()) {
+            let mut req = request(&["cmd", "/d", "/c", line], Some(200));
+            for name in ["PATH", "JAVA_HOME", "GOROOT", "RUSTUP_HOME", "DOTNET_ROOT"] {
+                if let Ok(v) = std::env::var(name) {
+                    req.env.insert(name.into(), v);
+                }
+            }
+            let started = std::time::Instant::now();
+            let (msgs, _, _) = tokio::time::timeout(Duration::from_secs(420), run(req, archive(&files))).await.expect("ended");
+            let said = output(&msgs, OutputStream::Stdout) + &output(&msgs, OutputStream::Stderr);
+            println!("\nPROBE {line}\nPROBE end {:?} after {:.0?}", exited(&msgs).0, started.elapsed());
+            let lines: Vec<&str> = said.lines().collect();
+            for l in lines.iter().take(12).chain(lines.iter().skip(12).rev().take(25).rev()) {
+                println!("  out {}", l.chars().take(400).collect::<String>());
+            }
+        }
+    }
+
+    #[cfg(windows)]
     #[test]
     fn windows_finds_programs_through_pathext() {
         let dir = tempfile::tempdir().unwrap();

@@ -1,0 +1,27 @@
+name: tools-probe
+on:
+  push:
+    branches: [bring-tools]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tool: [python, go, rust, java, dotnet, cpp]
+    env:
+      CARGO_PROFILE_DEV_DEBUG: line-tables-only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: rustup toolchain install 1.91 --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          shared-key: windows-test
+          save-if: false
+      - name: Compile
+        run: cargo test -p bc-agent --lib --no-run
+      - name: Probe
+        shell: pwsh
+        run: ./.github/probe/${{ matrix.tool }}.ps1
