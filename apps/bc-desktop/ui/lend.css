@@ -285,14 +285,15 @@ div.setting { cursor: default; }
    Its start page is the composer over past conversations. One open conversation fills the
    main area: each request opens a turn, what the agent did is a ledger of one-line steps,
    and only a step that waits for the person is raised off the page. */
-.agent { --measure: 760px; display: flex; flex-direction: column; gap: 26px; }
+/* It fills the window at every size, by the owner's choice: no line-length cap. */
+.agent { display: flex; flex-direction: column; gap: 26px; }
 .agent-bar, .agent-scroll, .agent-memory { display: none; }
 .agent-back { flex: none; padding: 6px 10px 6px 6px; background: transparent; box-shadow: none; color: var(--ink-2); }
 .agent-back:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
 .agent-reminder { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 
 /* The composer. */
-.agent-compose { display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: var(--measure); }
+.agent-compose { display: flex; flex-direction: column; gap: 10px; width: 100%; }
 .agent-box { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow), var(--hl); transition: box-shadow 0.12s var(--ease); }
 .agent-box:focus-within { box-shadow: var(--shadow), inset 0 0 0 1px var(--border-strong); }
 .agent-box textarea { display: block; resize: none; min-height: 46px; max-height: 220px; padding: 13px 16px 6px; line-height: 1.5; background: transparent; box-shadow: none; }
@@ -314,7 +315,7 @@ div.setting { cursor: default; }
 .agent-mode-about { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Past conversations. */
-.agent-past { display: flex; flex-direction: column; gap: 6px; max-width: var(--measure); }
+.agent-past { display: flex; flex-direction: column; gap: 6px; }
 .agent-list { list-style: none; margin: 0 -10px; padding: 0; }
 .agent-list li { display: flex; align-items: center; border-radius: var(--radius-sm); }
 .agent-list li:hover, .agent-list li:focus-within { background: var(--hover); }
@@ -333,7 +334,8 @@ div.setting { cursor: default; }
 #lend-view:has(.page:not(.hidden) > .agent:not([data-view="start"])) { overflow: hidden; }
 #lend-view:has(.page:not(.hidden) > .agent:not([data-view="start"])) .page-head { display: none; }
 #lend-view:has(.page:not(.hidden) > .agent:not([data-view="start"])) .main-scroll { padding: 0; }
-.page:has(> .agent:not([data-view="start"])) { flex: 1; min-height: 0; max-width: none; gap: 0; }
+.page:has(> .agent) { max-width: none; }
+.page:has(> .agent:not([data-view="start"])) { flex: 1; min-height: 0; gap: 0; }
 .page:has(> .agent:not([data-view="start"])) .agent-reminder { margin: 12px 32px 0; }
 .agent:not([data-view="start"]) { flex: 1; min-height: 0; gap: 0; }
 .agent:not([data-view="start"]) .agent-past, .agent[data-view="memory"] .agent-compose { display: none; }
@@ -344,15 +346,14 @@ div.setting { cursor: default; }
 .app.side-hidden .agent:not([data-view="start"]) .agent-bar { padding-left: 48px; }
 .mac-frame .app.side-hidden .agent:not([data-view="start"]) .agent-bar { padding-left: 24px; }
 .agent[data-view="chat"] .agent-scroll, .agent[data-view="memory"] .agent-memory { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 32px; }
-.agent[data-view="chat"] .agent-compose { max-width: calc(var(--measure) + 64px); padding: 6px 32px 20px; }
-.agent-log, .agent-working { max-width: var(--measure); }
+.agent[data-view="chat"] .agent-compose { padding: 6px 32px 20px; }
 .agent-log { padding: 4px 0 24px; }
 .agent-working { display: flex; align-items: center; gap: 9px; margin: -8px 0 24px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
 /* A turn: the request, the steps, the answer. */
 .a-user { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 16px; font-weight: 500; line-height: 1.45; letter-spacing: -0.012em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .a-user:first-child { margin-top: 0; border-top: none; }
-.a-md { margin-top: 14px; font-size: 14px; line-height: 1.62; max-width: 70ch; overflow-wrap: anywhere; }
+.a-md { margin-top: 14px; font-size: 14px; line-height: 1.62; overflow-wrap: anywhere; }
 .a-md p { margin: 0 0 10px; }
 .a-md > :last-child { margin-bottom: 0; }
 .a-md .a-h { font-weight: 600; margin-top: 18px; margin-bottom: 4px; }
@@ -363,7 +364,7 @@ div.setting { cursor: default; }
 .a-md pre { margin: 0 0 10px; padding: 11px 14px; background: var(--surface); border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1px var(--border); overflow-x: auto; }
 .a-md pre code { font-size: 12.5px; line-height: 1.6; background: none; padding: 0; }
 .a-stats { margin-top: 14px; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.agent-log .banner { margin-top: 14px; max-width: 70ch; }
+.agent-log .banner { margin-top: 14px; }
 
 /* The ledger: verb, what it worked on, and what came of it. */
 .a-step { font-size: 13px; line-height: 1.5; }
