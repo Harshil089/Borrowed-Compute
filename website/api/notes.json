@@ -1,4 +1,10 @@
 {
+  "agent-v0.3.59-17": [
+    "The Agent page uses the whole window: conversations, answers and the message box spread out in full screen."
+  ],
+  "client-v0.3.59-17": [
+    "The Agent page uses the whole window: conversations, answers and the message box spread out in full screen."
+  ],
   "agent-v0.3.59-16": [
     "A borrowed Windows PC needs nothing installed: Node, Python, Go, Rust, Java, .NET and C++ are fetched the first time a job needs them.",
     "Programs in a Windows job can use NUL and named pipes, move between folders and take quoted arguments, which many could not.",
