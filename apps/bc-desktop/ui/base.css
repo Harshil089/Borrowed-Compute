@@ -394,7 +394,7 @@ input[type="text"]:focus, textarea:focus { outline: none; background: var(--surf
 /* Page header: a large title that hands off to a small one in the frosted bar on scroll. */
 .page-head {
   position: sticky; top: 0; z-index: 5;
-  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px 32px 0;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 22px var(--gutter) 0;
   transition: background 0.18s var(--ease), box-shadow 0.18s var(--ease);
 }
 .page-title { font: 500 28px/1.15 var(--sans); letter-spacing: -0.03em; }

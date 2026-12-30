@@ -2,7 +2,14 @@
    Paired devices, Sharing and Settings. Shown in the main area beside the run page. */
 
 .view { min-height: 0; flex: 1; display: flex; flex-direction: column; }
-.page { display: flex; flex-direction: column; gap: 22px; max-width: 980px; }
+.page { display: flex; flex-direction: column; gap: 22px; }
+/* What runs now beside what ran, once there is room and something runs. */
+.overview-split, .overview-now { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.overview-now { container: now / inline-size; }
+.overview-now:not(:has(> :not(.hidden))) { display: none; }
+@container main (min-width: 1240px) {
+  .overview-split:has(> .overview-now > :not(.hidden)) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 22px clamp(22px, 2.4cqi, 40px); }
+}
 .block { display: flex; flex-direction: column; gap: 10px; }
 .block-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .awake-note { font-size: 12px; color: var(--ink-3); display: inline-flex; align-items: center; gap: 6px; }
@@ -15,7 +22,7 @@
 .fold > * { min-height: 0; overflow: hidden; padding: 2px 4px 14px; margin: -2px -4px -14px; }
 .fold.closing { grid-template-rows: 0fr; opacity: 0; }
 .pass {
-  display: grid; grid-template-columns: minmax(0, 1fr) 248px; background: var(--surface);
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(248px, 26cqi, 380px); background: var(--surface);
   border-radius: var(--radius); box-shadow: var(--shadow), var(--hl); overflow: hidden;
 }
 .pass.arrived { animation: view-in 0.32s var(--ease); }
@@ -43,7 +50,7 @@
   opacity: var(--heat, 0); transition: opacity 0.7s var(--ease);
 }
 .live-run > * { position: relative; }
-.live-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 32px; padding: 20px 22px 18px; }
+.live-grid { display: grid; grid-template-columns: minmax(0, 1fr) clamp(240px, 36cqi, 420px); gap: clamp(20px, 4cqi, 44px); padding: 20px 22px 18px; }
 .live-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 0; }
 .route-line { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-3); }
 .route-line .arrow { color: var(--ink-3); }
@@ -51,7 +58,7 @@
 .arr-run { display: flex; flex-direction: column; gap: 14px; }
 .arr-cmd { min-width: 0; font-size: 13px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .arr-cmd.argv { font: 500 15px/1.4 var(--mono); color: var(--ink); letter-spacing: -0.01em; }
-.arr-clock { font: 300 64px/1 var(--sans); letter-spacing: -0.05em; color: var(--ink); font-variant-numeric: tabular-nums; min-height: 64px; }
+.arr-clock { font: 300 clamp(52px, 10cqi, 96px)/1 var(--sans); letter-spacing: -0.05em; color: var(--ink); font-variant-numeric: tabular-nums; min-height: 64px; }
 .arr-clock i { font-style: normal; font-size: 18px; letter-spacing: 0; color: var(--ink-3); margin-left: 6px; font-weight: 400; }
 .arr-clock:empty { min-height: 0; }
 .arr-stub i { font-style: normal; font-size: 0.85em; color: var(--ink-3); margin-left: 1px; }
@@ -146,17 +153,17 @@ div.setting { cursor: default; }
 .invite-new .address span { white-space: pre-wrap; font-family: var(--sans); font-size: 12.5px; color: var(--ink-2); }
 .guests-body .list:not(:empty) { border-top: 1px solid var(--border); }
 
-@media (max-width: 1000px) {
+@container now (max-width: 640px) {
   .live-grid { grid-template-columns: 1fr; }
 }
-@media (max-width: 860px) {
+@container main (max-width: 640px) {
   .pass { grid-template-columns: 1fr; }
   .pass-stub { border-left: none; border-top: 1px solid var(--border); }
 }
 
 /* ---- Settings: what it is on the left, its controls on the right ----
    Also the Agent page's Memory and servers. */
-.set { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 12px 36px; max-width: 860px; padding: 26px 0; }
+.set { display: grid; grid-template-columns: minmax(170px, 1fr) minmax(0, 2.6fr); align-content: start; gap: 12px clamp(24px, 3cqi, 56px); padding: 26px 0; }
 .set + .set { border-top: 1px solid var(--border); }
 .set .hint { margin-top: 5px; line-height: 1.55; overflow-wrap: anywhere; }
 .set-body { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -177,9 +184,14 @@ div.setting { cursor: default; }
 .set-body .invite-form { padding: 0; }
 .set-body .invite-new { border-top: none; }
 .set:first-child { padding-top: 6px; }
+/* Two sections side by side, so a switch stays near what it switches. */
+@container main (min-width: 1240px) {
+  .sets:not(.agent-memory), .agent[data-view="memory"] .agent-memory.sets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; column-gap: clamp(40px, 5cqi, 96px); }
+  .sets > .set, .sets > .set:first-child { padding: 26px 0; border-top: 1px solid var(--border); }
+}
 
 /* ---- Mesh ---- */
-.mesh-about { max-width: 70ch; font-size: 13px; line-height: 1.55; }
+.mesh-about { font-size: 13px; line-height: 1.55; }
 .mesh-ask { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 24px; }
 .mesh-ask .field { min-width: 0; }
 .mesh-choices { display: flex; flex-wrap: wrap; flex-direction: column; gap: 12px 24px; }
@@ -210,9 +222,10 @@ div.setting { cursor: default; }
 
 /* The desk: computers as pixel drawings, joined by cables people drag between them.
    One pixel of a drawing is 2px, and cables are drawn on the same grid (`PX` in mesh.js). */
-.desk { position: relative; min-height: 170px; padding: 20px 24px 36px; touch-action: none; }
-.desk-pcs { position: relative; display: flex; align-items: center; gap: 28px; }
-.desk-others { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 22px 20px; }
+.desk { position: relative; min-height: 170px; padding: clamp(20px, 2.6cqi, 44px) clamp(24px, 4cqi, 80px) clamp(36px, 3.6cqi, 56px); touch-action: none; }
+.desk-pcs { position: relative; display: flex; align-items: center; gap: clamp(28px, 6cqi, 120px); }
+.desk-others { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 22px clamp(20px, 4cqi, 80px); }
+@container main (min-width: 900px) { .desk-others { justify-content: space-evenly; } }
 .desk-empty { flex: 1; max-width: 40ch; margin-left: 24px; color: var(--ink-3); line-height: 1.55; }
 .pc { position: relative; flex: none; width: 112px; padding-bottom: 28px; border-radius: 8px; }
 /* Names keep the desk behind them, so a cable passes under, not through. */
@@ -285,7 +298,6 @@ div.setting { cursor: default; }
    Its start page is the composer over past conversations. One open conversation fills the
    main area: each request opens a turn, what the agent did is a ledger of one-line steps,
    and only a step that waits for the person is raised off the page. */
-/* It fills the window at every size, by the owner's choice: no line-length cap. */
 .agent { display: flex; flex-direction: column; gap: 26px; }
 .agent-bar, .agent-scroll, .agent-memory { display: none; }
 .agent-back { flex: none; padding: 6px 10px 6px 6px; background: transparent; box-shadow: none; color: var(--ink-2); }
@@ -319,7 +331,7 @@ div.setting { cursor: default; }
 .agent-list { list-style: none; margin: 0 -10px; padding: 0; }
 .agent-list li { display: flex; align-items: center; border-radius: var(--radius-sm); }
 .agent-list li:hover, .agent-list li:focus-within { background: var(--hover); }
-.a-conv { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 150px) 84px; gap: 16px; padding: 10px; font-weight: 400; text-align: left; background: transparent; box-shadow: none; }
+.a-conv { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(120px, 18cqi, 320px)) 84px; gap: 16px; padding: 10px; font-weight: 400; text-align: left; background: transparent; box-shadow: none; }
 .a-conv:hover:not(:disabled) { background: transparent; }
 .a-conv:active:not(:disabled) { transform: none; }
 .a-conv span { overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
@@ -334,26 +346,25 @@ div.setting { cursor: default; }
 #lend-view:has(.page:not(.hidden) > .agent:not([data-view="start"])) { overflow: hidden; }
 #lend-view:has(.page:not(.hidden) > .agent:not([data-view="start"])) .page-head { display: none; }
 #lend-view:has(.page:not(.hidden) > .agent:not([data-view="start"])) .main-scroll { padding: 0; }
-.page:has(> .agent) { max-width: none; }
 .page:has(> .agent:not([data-view="start"])) { flex: 1; min-height: 0; gap: 0; }
-.page:has(> .agent:not([data-view="start"])) .agent-reminder { margin: 12px 32px 0; }
+.page:has(> .agent:not([data-view="start"])) .agent-reminder { margin: 12px var(--gutter) 0; }
 .agent:not([data-view="start"]) { flex: 1; min-height: 0; gap: 0; }
 .agent:not([data-view="start"]) .agent-past, .agent[data-view="memory"] .agent-compose { display: none; }
-.agent:not([data-view="start"]) .agent-bar { display: flex; align-items: center; gap: 6px; padding: 10px 32px 10px 24px; border-bottom: 1px solid var(--border); }
+.agent:not([data-view="start"]) .agent-bar { display: flex; align-items: center; gap: 6px; padding: 10px var(--gutter) 10px calc(var(--gutter) - 8px); border-bottom: 1px solid var(--border); }
 .agent-bar .heading { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .agent-bar .heading::before { content: "/"; margin-right: 8px; font-weight: 400; color: var(--ink-3); }
 .mac-frame .agent:not([data-view="start"]) .agent-bar { padding-top: 34px; }
-.app.side-hidden .agent:not([data-view="start"]) .agent-bar { padding-left: 48px; }
-.mac-frame .app.side-hidden .agent:not([data-view="start"]) .agent-bar { padding-left: 24px; }
-.agent[data-view="chat"] .agent-scroll, .agent[data-view="memory"] .agent-memory { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 32px; }
-.agent[data-view="chat"] .agent-compose { padding: 6px 32px 20px; }
+.app.side-hidden .agent:not([data-view="start"]) .agent-bar { padding-left: max(48px, calc(var(--gutter) - 8px)); }
+.mac-frame .app.side-hidden .agent:not([data-view="start"]) .agent-bar { padding-left: calc(var(--gutter) - 8px); }
+.agent[data-view="chat"] .agent-scroll, .agent[data-view="memory"] .agent-memory { display: block; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--gutter); }
+.agent[data-view="chat"] .agent-compose { padding: 6px var(--gutter) 20px; }
 .agent-log { padding: 4px 0 24px; }
 .agent-working { display: flex; align-items: center; gap: 9px; margin: -8px 0 24px; font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
 /* A turn: the request, the steps, the answer. */
 .a-user { margin-top: 26px; padding-top: 24px; border-top: 1px solid var(--border); font-size: 16px; font-weight: 500; line-height: 1.45; letter-spacing: -0.012em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .a-user:first-child { margin-top: 0; border-top: none; }
-.a-md { margin-top: 14px; font-size: 14px; line-height: 1.62; overflow-wrap: anywhere; }
+.a-md { margin-top: 14px; font-size: clamp(14px, 0.45cqi + 8px, 16px); line-height: 1.62; overflow-wrap: anywhere; }
 .a-md p { margin: 0 0 10px; }
 .a-md > :last-child { margin-bottom: 0; }
 .a-md .a-h { font-weight: 600; margin-top: 18px; margin-bottom: 4px; }
@@ -398,12 +409,9 @@ div.setting { cursor: default; }
 
 .agent-server { display: grid; grid-template-columns: minmax(0, 1fr) 150px; gap: 12px; }
 
-@media (max-width: 1000px) { .agent-mode-about { display: none; } }
-@media (max-width: 860px) {
+@container main (max-width: 760px) { .agent-mode-about { display: none; } }
+@container main (max-width: 640px) {
   .mesh-choices { flex-direction: row; }
-  .agent:not([data-view="start"]) .agent-bar { padding-left: 10px; padding-right: 18px; }
-  .agent[data-view="chat"] .agent-scroll, .agent[data-view="memory"] .agent-memory { padding: 0 18px; }
-  .agent[data-view="chat"] .agent-compose { padding: 6px 18px 16px; }
   .a-conv { grid-template-columns: minmax(0, 1fr) 84px; }
   .a-conv-where { display: none; }
   .a-body, .a-approve { margin-left: 0; }

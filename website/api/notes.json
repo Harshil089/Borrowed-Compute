@@ -1,4 +1,10 @@
 {
+  "agent-v0.3.59-18": [
+    "Every page fills the window and rearranges itself as you resize it: a run sits beside its output, what runs now beside what ran, and Settings in two columns."
+  ],
+  "client-v0.3.59-18": [
+    "Every page fills the window and rearranges itself as you resize it: a run sits beside its output, what runs now beside what ran, and Settings in two columns."
+  ],
   "agent-v0.3.59-17": [
     "The Agent page uses the whole window: conversations, answers and the message box spread out in full screen."
   ],
