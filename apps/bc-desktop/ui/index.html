@@ -216,6 +216,8 @@
           <div id="requests" class="requests"></div>
         </section>
 
+        <div class="overview-split">
+        <div class="overview-now">
         <section class="card live-run" id="live-run">
           <div class="card-head">
             <h2 class="heading" id="live-heading">Current run</h2>
@@ -258,6 +260,7 @@
           </div>
           <div id="lend-services" class="table card"></div>
         </section>
+        </div>
         <section class="block">
           <div class="block-head">
             <h2 class="heading">Recent runs</h2>
@@ -265,6 +268,7 @@
           </div>
           <div id="jobs" class="table card"></div>
         </section>
+        </div>
       </div>
 
       <!-- Mesh: a desk of this account's computers. Plugging one into another joins them, and the planner splits the model. -->
@@ -364,7 +368,7 @@
             <div class="block-head"><h2 id="agent-past-title" class="heading">Conversations</h2><button id="agent-memory-open" class="link">Memory and servers</button></div>
             <ul id="agent-list" class="agent-list"></ul>
           </section>
-          <div id="agent-memory" class="agent-memory">
+          <div id="agent-memory" class="agent-memory sets">
             <section class="set">
               <div><h3 class="heading">Memory</h3><p class="hint">Notes the agent keeps with remember. They go into every conversation.</p></div>
               <div class="set-body">
@@ -400,7 +404,7 @@
 
       <!-- Settings -->
       <div class="page hidden" data-page="settings">
-        <div>
+        <div class="sets">
         <section id="set-account" class="set">
           <div><h2 class="heading">Account</h2><p class="hint">Your computers find each other by signing in to the same account.</p></div>
           <div class="set-body">
