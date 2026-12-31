@@ -680,6 +680,121 @@ pre.code .k { color: var(--ink); font-weight: 500; }
   .bus-svg { display: none; }
 }
 
+/* ---- How it works (.how-*) ---- */
+.how-doc { --amber: #f5a524; --amber-ink: #8a5300; }
+:root[data-theme="dark"] .how-doc { --amber-ink: #f7b84b; }
+.how-eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 12px; }
+.how-meta-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 28px 0 0; border-top: 1px solid var(--border-strong); border-bottom: 1px solid var(--border); }
+.how-meta-bar div { padding: 14px 16px 14px 0; border-right: 1px solid var(--border); padding-left: 16px; }
+.how-meta-bar div:first-child { padding-left: 0; }
+.how-meta-bar div:last-child { border-right: 0; }
+.how-meta-bar dt { font-family: var(--mono); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ink-3); }
+.how-meta-bar dd { margin: 4px 0 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+
+.how-steps-ledger { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 24px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
+.how-step-cell { padding: 16px; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; }
+.how-step-cell:last-child { border-right: 0; }
+.how-idx { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
+.how-step-cell b { font-weight: 500; color: var(--ink); }
+.how-step-cell span:last-child { font-size: 13.5px; color: var(--ink-3); }
+
+.how-diagram { margin-top: 24px; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-sm), var(--hl); }
+.how-diagram-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.how-diagram-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink); }
+.how-diagram-status { font-size: 12.5px; font-weight: 500; color: var(--ok); }
+.how-diagram-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.how-replay-btn { height: 30px; padding: 0 11px; font-size: 12.5px; border-radius: 8px; }
+.how-mono-tag { display: inline-block; font-family: var(--mono); font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--fill-2); color: var(--ink-2); }
+.how-diagram-foot { margin: 14px 0 0; font-size: 13px; color: var(--ink-3); }
+
+.how-flow-grid { display: grid; grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 16px; }
+.how-flow-node { padding: 14px; border-radius: 12px; background: var(--subtle); border: 1px solid var(--border); transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.how-flow-node h3 { margin: 8px 0 4px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.how-flow-node p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.how-diagram[data-phase="pack"] [data-flow-node="pack"],
+.how-diagram[data-phase="sandbox"] [data-flow-node="sandbox"],
+.how-diagram[data-phase="clean"] [data-flow-node="sandbox"] { border-color: var(--amber); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 20%, transparent); }
+.how-flow-wire { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.how-wire-line { width: 100%; height: 2px; border-top: 2px dashed var(--border-strong); transition: border-color 0.2s var(--ease); }
+.how-diagram[data-phase="send"] .how-wire-line,
+.how-diagram[data-phase="sandbox"] .how-wire-line { border-color: var(--amber); }
+.how-wire-label { font-family: var(--mono); font-size: 11px; color: var(--ink-3); text-align: center; }
+
+.how-split-ledger { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; margin-top: 8px; }
+.how-ledger-col { border-top: 1.5px solid var(--ink); padding-top: 16px; }
+.how-ledger-col h3 { margin: 0 0 14px; font-size: 16.5px; }
+.how-num-list { list-style: none; counter-reset: hn; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.how-num-list li { counter-increment: hn; display: grid; grid-template-columns: 24px 1fr; gap: 10px; font-size: 15px; color: var(--ink-2); }
+.how-num-list li::before { content: "0" counter(hn); font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var(--ink-3); padding-top: 3px; }
+
+.how-ledger { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--border-strong); }
+.how-ledger li { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--border); font-size: 15px; }
+.how-ledger li strong { font-weight: 500; color: var(--ink); }
+.how-ledger li span { color: var(--ink-2); }
+
+.how-table-wrap { overflow-x: auto; margin-top: 8px; }
+.how-code-block { margin-top: 18px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--subtle); }
+.how-code-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 10px 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.how-code-actions { display: flex; align-items: center; gap: 8px; }
+.how-code-actions button { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; font-weight: 500; background: var(--subtle); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.how-code-actions button:hover { background: var(--fill-2); }
+.how-code-block pre.code { margin: 0; border: 0; border-radius: 0; }
+
+.how-port-row { display: grid; grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 16px; }
+.how-port-end { padding: 12px 14px; border-radius: 10px; background: var(--subtle); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.how-port-end code { background: none; padding: 0; font-size: 14px; color: var(--ink); font-weight: 500; }
+.how-port-local { color: var(--ok); }
+.how-port-tunnel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.how-port-tunnel .how-wire-line { border-color: var(--ok-dot); }
+
+.how-mesh-nodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+.how-mesh-node { padding: 12px; border-radius: 12px; background: var(--subtle); border: 1px solid var(--border); }
+.how-mesh-head { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.how-mesh-head strong { font-weight: 600; color: var(--ink); }
+.how-mesh-head span { font-family: var(--mono); font-size: 11.5px; color: var(--amber-ink); }
+.how-mesh-node[data-mesh-node="ram"] .how-mesh-head span { color: var(--ink-3); }
+
+.how-modes-ledger { margin-top: 12px; border-top: 1px solid var(--border-strong); }
+.how-mode-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 15px; color: var(--ink-2); }
+.how-mode-row .how-mono-tag { justify-self: start; color: var(--ink); }
+
+.how-cli-wrap { margin-top: 18px; }
+.how-cli-bar { margin-bottom: 12px; }
+.how-cli-list { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid var(--ink); }
+.how-cli-list li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 4px; border-bottom: 1px solid var(--border); font-size: 14px; }
+.how-cli-list li[hidden] { display: none; }
+.how-cli-list code { background: none; padding: 0; font-size: 13px; color: var(--ink); font-weight: 500; overflow-x: auto; }
+.how-cli-list span { color: var(--ink-2); font-size: 13.5px; }
+.how-cli-list button { height: 28px; padding: 0 10px; border-radius: 7px; font-size: 12.5px; font-weight: 500; background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong), var(--hl); }
+.how-cli-list button:hover { background: var(--fill-2); }
+
+.how-sandbox-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 18px; }
+.how-sandbox-col { padding: 16px 18px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border-strong); }
+.how-sandbox-col h3 { margin: 0 0 12px; font-size: 15.5px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.how-sandbox-col ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; }
+.how-sandbox-col li { position: relative; padding-left: 20px; font-size: 14px; color: var(--ink-2); }
+.how-sandbox-col li::before { position: absolute; left: 0; top: 0; font-family: var(--mono); font-weight: 600; }
+.how-sandbox-col li.allow::before { content: "✓"; color: var(--ok); }
+.how-sandbox-col li.deny::before { content: "×"; color: var(--bad); }
+
+.how-trouble-ledger { border-top: 1.5px solid var(--ink); margin-top: 12px; }
+.how-trouble-item { padding: 20px 0; border-bottom: 1px solid var(--border); }
+.how-trouble-item h3 { margin: 0 0 8px; font-size: 17px; }
+.how-trouble-item p { margin: 0; color: var(--ink-2); font-size: 15.5px; }
+
+@media (max-width: 1000px) {
+  .how-meta-bar, .how-steps-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .how-meta-bar div:nth-child(2), .how-steps-ledger .how-step-cell:nth-child(2) { border-right: 0; }
+  .how-meta-bar div:nth-child(-n+2), .how-steps-ledger .how-step-cell:nth-child(-n+2) { border-bottom: 1px solid var(--border); }
+  .how-meta-bar div:nth-child(3) { padding-left: 0; }
+  .how-split-ledger, .how-sandbox-grid, .how-mesh-nodes { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .how-flow-grid, .how-port-row { grid-template-columns: 1fr; }
+  .how-ledger li, .how-mode-row, .how-cli-list li { grid-template-columns: 1fr; gap: 4px; }
+  .how-cli-list button { justify-self: start; margin-top: 4px; }
+}
+
 /* ---- Purposeful scroll-reveal (only when JS is active and motion is allowed) ---- */
 .js:not(.still) [data-reveal] { opacity: 0; transform: translateY(12px); transition: opacity 0.45s var(--ease), transform 0.45s var(--ease); }
 .js:not(.still) [data-reveal="in"] { opacity: 1; transform: none; }
