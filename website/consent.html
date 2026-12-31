@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consent & Data Choices · Sidle — Website & App</title>
+  <meta name="description" content="Manage your privacy choices in Sidle: bc-theme localStorage on the website, GitHub sign-in, device pairing, guest Mesh sharing, and Hugging Face.">
+  <link rel="canonical" href="https://getsidle.vercel.app/consent">
+  <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Consent & Data Choices · Sidle — Website & App">
+  <meta property="og:description" content="Manage your privacy choices in Sidle: bc-theme localStorage on the website, GitHub sign-in, device pairing, guest Mesh sharing, and Hugging Face.">
+  <meta property="og:url" content="https://getsidle.vercel.app/consent">
+  <meta property="og:image" content="https://getsidle.vercel.app/img/card.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/img/icon.png">
+  <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/site.js" defer></script>
+</head>
+<body>
+<svg class="sprite" width="0" height="0" aria-hidden="true">
+  <symbol id="mark" viewBox="1 1 30 30">
+    <rect x="1" y="1" width="30" height="30" rx="7" fill="#17181c"/>
+    <path d="M7.4 21.2C5.4 21 5 19.6 5 18M24.6 21.2C26.6 21 27 19.6 27 18" fill="none" stroke="#f5a524" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="5.6" cy="15.6" r="3.1" fill="#f5a524"/><circle cx="26.4" cy="15.6" r="3.1" fill="#f5a524"/>
+    <path d="M5.6 16.2L4.2 11.4H8zM26.4 16.2L27.8 11.4H24z" fill="#17181c"/>
+    <rect x="7" y="16" width="18" height="10.6" rx="5.3" fill="#f5a524"/>
+    <rect x="8" y="4.4" width="16" height="14.6" rx="5" fill="#f3f3f0"/>
+    <rect x="13" y="8.6" width="6" height="6" rx="1.7" fill="#f5a524"/>
+    <circle cx="12.6" cy="22.2" r="1.7" fill="#17181c"/><circle cx="19.4" cy="22.2" r="1.7" fill="#17181c"/>
+  </symbol>
+  <defs><g id="shell"><rect class="c-white" x="304" y="196" width="416" height="410" rx="136"/><path class="c-line" d="M402 492V376A78 78 0 0 1 480 298H544A78 78 0 0 1 622 376V428A78 78 0 0 1 544 506H512"/><rect class="c-hollow" x="464" y="358" width="96" height="96" rx="28"/></g></defs>
+  <defs><g id="bare-crab"><g class="c-legs c-legs-a"><path d="M392 724L344 806"/><path d="M632 724L680 806"/></g>
+  <g class="c-legs c-legs-b"><path d="M464 744L446 824"/><path d="M560 744L578 824"/></g>
+  <g class="c-body">
+    <g class="c-claw c-claw-l"><path class="c-arm" d="M352 660H300A62 62 0 0 1 238 598V580"/><circle class="c-flesh" cx="238" cy="536" r="82"/><path class="c-notch" d="M238 548L206 430H300z"/></g>
+    <g class="c-claw c-claw-r"><path class="c-arm" d="M672 660H724A62 62 0 0 0 786 598V580"/><circle class="c-flesh" cx="786" cy="536" r="82"/><path class="c-notch" d="M786 548L818 430H724z"/></g>
+    <rect class="c-flesh" x="308" y="548" width="408" height="206" rx="100"/>
+    <g class="c-dark"><circle cx="436" cy="650" r="34"/><circle cx="588" cy="650" r="34"/></g>
+    <g class="c-white c-pupils"><circle cx="448" cy="638" r="11"/><circle cx="600" cy="638" r="11"/></g>
+  </g></g></defs>
+  <symbol id="i-arrow" viewBox="0 0 20 20"><path d="M4 10h11M11 5.5 15.5 10 11 14.5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M10 3.5v10M5.5 9.5 10 14l4.5-4.5M4 16.5h12"/></symbol>
+  <symbol id="i-check" viewBox="0 0 20 20"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></symbol>
+  <symbol id="i-x" viewBox="0 0 20 20"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.3"/><path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.7 4.7l1.3 1.3M14 14l1.3 1.3M4.7 15.3 6 14M14 6l1.3-1.3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 20 20"><path d="M15.8 12.4A6.3 6.3 0 0 1 7.6 4.2a6.3 6.3 0 1 0 8.2 8.2z"/></symbol>
+  <symbol id="i-search" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="m13 13 3.5 3.5"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 20 20"><path d="M13.3 10.6c0-1.9 1.5-2.7 1.6-2.8a3.5 3.5 0 0 0-2.7-1.5c-1.2-.1-2.2.7-2.8.7-.6 0-1.5-.7-2.4-.7a3.7 3.7 0 0 0-3.1 1.9c-1.3 2.3-.3 5.7 1 7.5.6.9 1.3 1.9 2.3 1.9.9 0 1.2-.6 2.3-.6s1.4.6 2.3.6c1 0 1.6-.9 2.2-1.8.7-1 1-2 1-2.1 0 0-1.7-.7-1.7-3.1zM11.5 5c.5-.6.9-1.5.8-2.4-.8 0-1.7.5-2.3 1.2-.5.6-.9 1.4-.8 2.3.9.1 1.7-.4 2.3-1.1z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-windows" viewBox="0 0 20 20"><path d="M3 4.6 8.8 3.8v5.6H3zM9.8 3.7 17 2.7v6.7H9.8zM3 10.5h5.8v5.6L3 15.3zM9.8 10.5H17v6.8l-7.2-1z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 20 20"><rect x="4.5" y="9" width="11" height="8" rx="1.6"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 20 20"><path d="M11 2.5 4.5 11h5L9 17.5l6.5-8.5h-5z"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 20 20"><path d="M4 6h12M8 6V4h4v2M5.5 6l.8 10.5h7.4L14.5 6"/></symbol>
+  <symbol id="i-key" viewBox="0 0 20 20"><circle cx="7" cy="12" r="3.5"/><path d="m9.5 9.5 6-6M13 6l2 2"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.8-4.3"/><path d="M16 3.5v3.3h-3.3"/></symbol>
+  <symbol id="i-terminal" viewBox="0 0 20 20"><rect x="2.5" y="3.5" width="15" height="13" rx="2"/><path d="m6 8 2.5 2L6 12M10.5 12.5H14"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 20 20"><path d="M2.5 10s2.8-5 7.5-5 7.5 5 7.5 5-2.8 5-7.5 5-7.5-5-7.5-5z"/><circle cx="10" cy="10" r="2.3"/></symbol>
+  <symbol id="i-page" viewBox="0 0 20 20"><path d="M5.5 2.5h6l3.5 3.5v11.5h-9.5z"/><path d="M11.5 2.5V6H15"/></symbol>
+  <symbol id="i-hash" viewBox="0 0 20 20"><path d="M7.5 3.5 6 16.5M14 3.5l-1.5 13M3.5 7.5h13M3 12.5h13"/></symbol>
+  <symbol id="i-laptop" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="9" rx="1.2"/><path d="M2 16h16"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 20 20"><path d="M2.5 5.5a1 1 0 0 1 1-1h4l1.5 1.5h7.5a1 1 0 0 1 1 1v8.5a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 20 20"><path d="M2.5 10.5h3.5l2-5 3.5 9 2-4h4"/></symbol>
+  <symbol id="i-users" viewBox="0 0 20 20"><circle cx="7.5" cy="7" r="3"/><path d="M2 16.5c.5-3 2.7-4.7 5.5-4.7s5 1.7 5.5 4.7M13 4a3 3 0 0 1 0 6M15 12.4c1.7.6 2.8 2 3 4.1"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 20 20"><circle cx="10" cy="10" r="2.7"/><path d="M10 2.5v2M10 15.5v2M17.5 10h-2M4.5 10h-2M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4M15.3 15.3l-1.4-1.4M6.1 6.1 4.7 4.7"/></symbol>
+</svg>
+
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar" id="bar">
+  <div class="wrap bar-in">
+    <a class="brand" href="/" aria-label="Sidle home"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <span class="nav-pill" aria-hidden="true"></span>
+      <a href="/how-it-works" data-nav="how-it-works">How it works</a>
+      <a href="/pricing" data-nav="pricing">Pricing</a>
+      <a href="/changelog" data-nav="changelog">What's new</a>
+      <a href="/about" data-nav="about">About</a>
+      <a href="/download" data-nav="download" class="nav-dl">Download</a>
+    </nav>
+    <div class="bar-end">
+      <button class="find" type="button" data-palette aria-label="Jump to a page"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><span>Jump to</span><kbd data-mod>⌘K</kbd></button>
+      <button class="icon-btn theme-btn" type="button" aria-label="Switch between light and dark">
+        <svg class="icon" data-show="dark" aria-hidden="true"><use href="#i-sun"/></svg>
+        <svg class="icon" data-show="light" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+      <a class="btn primary" href="/download" data-nav="download">Download</a>
+      <button class="icon-btn menu-btn" type="button" aria-label="Menu" aria-controls="nav" aria-expanded="false"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="mesh-bg" aria-hidden="true">
+  <div class="mesh-plane mesh-far" data-parallax="0.12">
+    <svg class="mesh-svg" viewBox="0 0 1440 2200" preserveAspectRatio="xMidYMin slice">
+      <g class="bus-lines">
+        <path d="M96 0V2200M240 0V2200M1200 0V2200M1344 0V2200"/>
+        <path d="M0 160H1440M0 440H1440M0 780H1440M0 1120H1440M0 1480H1440M0 1840H1440"/>
+        <path d="M520 0V320H720V780M920 440V960H720V1480"/>
+      </g>
+      <g class="bus-ticks">
+        <path d="M88 160h16M96 152v16M232 440h16M240 432v16M1192 440h16M1200 432v16M1336 780h16M1344 772v16"/>
+        <path d="M88 1120h16M96 1112v16M232 1480h16M240 1472v16M1192 1120h16M1200 1112v16M1336 1840h16M1344 1832v16"/>
+        <path d="M712 320h16M720 312v16M712 960h16M720 952v16"/>
+      </g>
+      <g class="bus-coords">
+        <text x="104" y="152">00·A</text>
+        <text x="1208" y="432">01·B</text>
+        <text x="104" y="772">02·A</text>
+        <text x="1208" y="1112">03·B</text>
+        <text x="104" y="1472">04·A</text>
+        <text x="1208" y="1832">05·B</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="mesh-plane mesh-mid" data-parallax="0.25">
+    <svg class="mesh-svg" viewBox="0 0 1440 2800" preserveAspectRatio="xMidYMin slice">
+      <g class="mid-elbows">
+        <path d="M48 220H148V380H260"/>
+        <path d="M1392 260H1264V480H1160"/>
+        <path d="M64 820H176V1020H120V1180"/>
+        <path d="M1360 740H1240V920H1310V1140"/>
+        <path d="M84 1420H210V1620H140"/>
+        <path d="M1376 1380H1250V1590H1180"/>
+        <path d="M72 2040H190V2260H110"/>
+        <path d="M1368 1980H1230V2210H1320"/>
+      </g>
+      <g class="mid-nodes">
+        <circle cx="148" cy="380" r="4"/>
+        <circle cx="1264" cy="480" r="4"/>
+        <rect x="172" y="1016" width="8" height="8" rx="2"/>
+        <rect x="1236" y="916" width="8" height="8" rx="2"/>
+        <circle cx="210" cy="1620" r="4"/>
+        <circle cx="1250" cy="1590" r="4"/>
+        <rect x="186" y="2256" width="8" height="8" rx="2"/>
+        <rect x="1226" y="2206" width="8" height="8" rx="2"/>
+      </g>
+      <g class="mid-labels">
+        <text x="54" y="210">localhost:5173</text>
+        <text x="1272" y="472">studio · 127.0.0.1</text>
+        <text x="72" y="810">mesh · 36 layers</text>
+        <text x="1248" y="906">node · 02</text>
+        <text x="92" y="1410">agent · local</text>
+        <text x="1258" y="1580">sandbox · sealed</text>
+        <text x="80" y="2030">localhost:11434</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="mesh-plane mesh-near" data-parallax="0.4" data-drift="1">
+    <svg class="mesh-svg" viewBox="0 0 1440 3400" preserveAspectRatio="xMidYMin slice">
+      <g class="trace-ink">
+        <path d="M120 120V290H210"/>
+        <path d="M1320 180V340H1220"/>
+        <path d="M108 940H188V1130"/>
+        <path d="M1332 1180H1236V1380"/>
+        <path d="M130 1860V2060H220"/>
+        <path d="M1310 2180V2390H1210"/>
+        <path d="M116 2760H204V2980"/>
+      </g>
+      <g class="trace-amber">
+        <path d="M72 340H164V510H240"/>
+        <path d="M1368 560H1280V740H1190"/>
+        <path d="M88 1280H196V1460"/>
+        <path d="M1352 1620H1244V1820H1170"/>
+        <path d="M96 2320H184V2540H260"/>
+        <path d="M1344 2680H1250V2920"/>
+      </g>
+      <g class="trace-dots">
+        <circle cx="164" cy="510" r="3.5"/>
+        <circle cx="1280" cy="740" r="3.5"/>
+        <circle cx="196" cy="1460" r="3.5"/>
+        <circle cx="1244" cy="1820" r="3.5"/>
+        <circle cx="184" cy="2540" r="3.5"/>
+        <circle cx="1250" cy="2920" r="3.5"/>
+      </g>
+    </svg>
+  </div>
+</div>
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <h1 class="display">Consent &amp; Data Choices</h1>
+      <p class="lede">Sidle sets no cookies and runs no analytics on this website. Every optional feature in the app that shares data or connects to an external service requires an explicit action from you.</p>
+      <p class="note"><b>Last updated: January 1, 2027</b>Operated by Harshil Buch, [Business / Mailing Address], Maharashtra, India. Questions: <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a>. These disclosures and consent notices are not a substitute for formal legal advice.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc-layout">
+    <nav class="toc" aria-label="On this page">
+      <span class="toc-title">On this page</span>
+      <span class="toc-pill" aria-hidden="true"></span>
+      <a href="#website-storage">Website storage</a>
+      <a href="#app-consent">App &amp; Mesh choices</a>
+      <a href="#revoke">How to revoke</a>
+    </nav>
+
+    <article class="doc">
+      <section id="website-storage">
+        <h2>Website storage (no cookies)</h2>
+        <p><code>getsidle.vercel.app</code> uses zero cookies and zero third-party analytics or tracking scripts, so no cookie banner is shown.</p>
+        <ul>
+          <li><strong><code>bc-theme</code> in browser <code>localStorage</code>:</strong> Written only when you click the light/dark theme toggle, to remember your <code>"light"</code> or <code>"dark"</code> theme preference across visits. If you never toggle the theme, nothing is stored.</li>
+        </ul>
+      </section>
+
+      <section id="app-consent">
+        <h2>App, Mesh, and Agent choices</h2>
+        <p>Inside the Sidle desktop app and CLI, each connection or sharing capability is opt-in and controlled on your own devices:</p>
+        <ul>
+          <li><strong>GitHub OAuth (<code>openid profile</code>).</strong> You initiate sign-in with GitHub so your devices can verify your identity. Your GitHub token is used once and discarded; your session lives locally in Keychain or Credential Manager.</li>
+          <li><strong>Device pairing and lending.</strong> Pairing requires you to approve an eight-character code on the lending computer. Lending can be toggled on or off at any time under <strong>This device</strong>.</li>
+          <li><strong>Guest sharing.</strong> Guests can only connect when you enable <strong>Share this device</strong>, generate a single-use <code>bc-invite:</code> invite, and approve their verification code.</li>
+          <li><strong>Mesh and conversation transit.</strong> Running a model in Mesh sends prompts and layer activations only across the devices you include. Guest devices are excluded by default unless the owner explicitly enables <strong>Let guests use this device in their Mesh</strong>.</li>
+          <li><strong>Hugging Face and <code>.gguf</code> URLs.</strong> Connecting Hugging Face or pasting a custom <code>https://</code> <code>.gguf</code> model URL is optional and only fetches models when you request them.</li>
+          <li><strong>Agent web fetches.</strong> In Manual mode, the Agent asks before fetching web pages. In Accept edits, it asks before commands and web pages. Auto mode runs web searches and public <code>https://</code> fetches automatically when a task needs them.</li>
+        </ul>
+      </section>
+
+      <section id="revoke">
+        <h2>How to revoke or change your choices</h2>
+        <ul>
+          <li><strong>Website theme:</strong> Clear site storage for <code>getsidle.vercel.app</code> in your browser's developer tools or site settings to remove <code>bc-theme</code>.</li>
+          <li><strong>Lending and guests:</strong> Turn off <strong>Lend this device</strong> or <strong>Share this device</strong> in the app, or remove an individual guest to stop their servers and access immediately.</li>
+          <li><strong>Mesh sharing with guests:</strong> Turn off <strong>Let guests use this device in their Mesh</strong> under Settings &rarr; Sharing.</li>
+          <li><strong>Device pairing and sign-in:</strong> Unpair a device or sign out in Settings to remove local session and device keys.</li>
+          <li><strong>Data inquiries:</strong> Email <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a> for any privacy or consent request.</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-in">
+      <div class="foot-brand">
+        <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
+        <p>Run builds, tests and scripts on your other computers, Mac or PC, and lend yours to them.</p>
+      </div>
+      <nav aria-label="Product"><h2 class="foot-h">Product</h2><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
+      <nav aria-label="Learn"><h2 class="foot-h">Learn</h2><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
+      <nav aria-label="Project"><h2 class="foot-h">Project</h2><a href="/about">About</a><a href="/changelog">What's new</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/consent">Consent</a></nav>
+    </div>
+    <div class="foot-base"><span>Sidle was called Borrowed Compute until December 2026. Not affiliated with Apple or Microsoft.</span><span>Apple Silicon · Windows 10 and 11</span></div>
+  </div>
+</footer>
+
+</body>
+</html>

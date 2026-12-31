@@ -1,0 +1,97 @@
+<!--
+title: Privacy Policy · Sidle — Local-First Compute & Mesh
+description: How Sidle handles your data on getsidle.vercel.app and in the Mac and Windows app: no cookies, local device storage, encrypted QUIC, and GitHub sign-in.
+nav: none
+-->
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <h1 class="display">Privacy Policy</h1>
+      <p class="lede">Sidle is built to run on your own computers, not our servers. Here is what the website and the app store, what crosses the network, and how to reach us.</p>
+      <p class="note"><b>Effective date: January 1, 2027</b>Operated by Harshil Buch, [Business / Mailing Address], Maharashtra, India. Privacy and legal contact: <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a>. This notice is provided for transparency and is not a substitute for formal legal advice.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc-layout">
+    <nav class="toc" aria-label="On this page">
+      <span class="toc-title">On this page</span>
+      <span class="toc-pill" aria-hidden="true"></span>
+      <a href="#website">The website</a>
+      <a href="#account">Sign-in &amp; devices</a>
+      <a href="#jobs">Jobs &amp; logs</a>
+      <a href="#network">Network &amp; relay</a>
+      <a href="#mesh-agent">Mesh &amp; Agent</a>
+      <a href="#third-parties">Third parties</a>
+      <a href="#rights">Your rights</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <article class="doc">
+      <section id="website">
+        <h2>The website (getsidle.vercel.app)</h2>
+        <p>This site does not set cookies, does not run third-party analytics, and does not track you across the web. Its Content Security Policy restricts scripts, styles, fonts, images, and network requests to this origin.</p>
+        <h3>Browser storage</h3>
+        <p>When you switch between light and dark mode, the site saves your choice (<code>"light"</code> or <code>"dark"</code>) in your browser's <code>localStorage</code> under the key <code>bc-theme</code>. If you never click the theme toggle, nothing is written to <code>localStorage</code> and the site follows your system preference.</p>
+        <h3>Server requests</h3>
+        <p>When you visit the Download or What's new pages, the site calls its own <code>/api/releases</code> endpoint, which reads the public release feed server-side to display version numbers and release notes. Download links redirect to the public release files hosted on GitHub.</p>
+      </section>
+
+      <section id="account">
+        <h2>Sign-in and device identity</h2>
+        <p>Sidle has no central account database. You sign in with GitHub using the <code>openid profile</code> scope on each computer so your devices can recognize one another.</p>
+        <ul>
+          <li><strong>One device hosts your account.</strong> You choose one of your computers to keep your account sign-in; your other devices connect to it.</li>
+          <li><strong>GitHub tokens are dropped.</strong> Your GitHub OAuth token is used once during sign-in to verify your identity and is then discarded.</li>
+          <li><strong>Local key storage.</strong> Sign-in sessions and device cryptographic keys are stored locally in the macOS Keychain or Windows Credential Manager.</li>
+        </ul>
+      </section>
+
+      <section id="jobs">
+        <h2>Jobs, sharing, and logs</h2>
+        <p>When you run a job on another computer, your project folder is packed (excluding build outputs such as <code>node_modules</code>, <code>.venv</code>, and <code>target</code>) and sent to the lending computer.</p>
+        <ul>
+          <li><strong>Temporary workspace.</strong> On the lending computer, files are unpacked into a fresh, sandboxed workspace and deleted—along with any downloaded dependencies—as soon as the job finishes.</li>
+          <li><strong>Run logs.</strong> Full output is saved on the computer that started the job. The lending computer records the command, exit result, resource usage, and up to the last 1 MB of output in its local log so the device owner can see what ran.</li>
+          <li><strong>Guest sharing.</strong> If you invite a guest with a <code>bc-invite:</code> token or join someone else's computer, the lending owner sees your approved guest identity, your running server status, and the same per-job log.</li>
+        </ul>
+      </section>
+
+      <section id="network">
+        <h2>Encrypted connections and relay</h2>
+        <p>Devices communicate over encrypted QUIC connections authenticated with their own device keys. When a direct peer-to-peer path is available on your network, traffic stays between your devices.</p>
+        <p>When a strict firewall or NAT prevents a direct connection, Sidle falls back to a public relay. The relay forwards encrypted packets it cannot decrypt or read, and does not retain job payloads or output.</p>
+      </section>
+
+      <section id="mesh-agent">
+        <h2>Mesh, Agent, and Hugging Face</h2>
+        <h3>Mesh</h3>
+        <p>When you run a language model across your paired devices in Mesh, model layers are downloaded directly into memory and dropped two minutes after the model stops. Conversation prompts and intermediate activations cross only the devices participating in that Mesh run. Guest devices cannot join your Mesh unless the owner explicitly turns on <strong>Let guests use this device in their Mesh</strong>.</p>
+        <h3>Agent</h3>
+        <p>Agent conversations, run logs, notes, skills, and settings are stored locally on the computer that runs them. When the Agent searches the web or fetches a page, it sends your search query or URL to public <code>https://</code> websites only—never to your local network or private files.</p>
+        <h3>Optional model downloads</h3>
+        <p>If you click <strong>Connect Hugging Face</strong> or paste a <code>.gguf</code> URL, the app connects directly to Hugging Face or the host you specified to fetch model metadata and weights.</p>
+      </section>
+
+      <section id="third-parties">
+        <h2>Third-party services</h2>
+        <ul>
+          <li><strong>GitHub:</strong> Used for OAuth <code>openid profile</code> sign-in and public app downloads/updates. Receives sign-in authorization and standard HTTP download requests.</li>
+          <li><strong>Vercel:</strong> Hosts this website and receives standard web request metadata (IP address, user agent, requested URL).</li>
+          <li><strong>Hugging Face:</strong> Used only if you click Connect Hugging Face or fetch a model, receiving your model search queries and weight download requests.</li>
+          <li><strong>Public relay:</strong> Used only when direct QUIC is blocked; forwards encrypted QUIC traffic it cannot decrypt or read.</li>
+        </ul>
+      </section>
+
+      <section id="rights">
+        <h2>Your choices and rights</h2>
+        <p>Because Sidle keeps your sessions, keys, logs, and Agent notes on your own devices, you control them directly: you can sign out, unpair devices, revoke guest access, turn off lending, or clear <code>bc-theme</code> in your browser at any time. See <a href="/consent">Consent &amp; Data Choices</a> for step-by-step controls.</p>
+        <p>If you have questions about your personal data, or wish to request access, correction, or deletion of any information held by us, email <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a>.</p>
+      </section>
+
+      <section id="contact">
+        <h2>Contact and updates</h2>
+        <p>Sidle is operated by <strong>Harshil Buch</strong> ([Business / Mailing Address], [Business Registration / Tax ID, if applicable], Maharashtra, India). For privacy inquiries, write to <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a>. If this policy changes materially, we will update the effective date at the top of this page.</p>
+      </section>
+    </article>
+  </div>
+</main>

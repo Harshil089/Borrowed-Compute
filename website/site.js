@@ -211,7 +211,7 @@
 
   // ---- Jump to: ⌘K / Ctrl K, or "/" ----
   const COMMANDS = [
-    ...[["Home", "/"], ["How it works", "/how-it-works"], ["Pricing", "/pricing"], ["Download", "/download"], ["What's new", "/changelog"], ["About", "/about"]]
+    ...[["Home", "/"], ["How it works", "/how-it-works"], ["Pricing", "/pricing"], ["Download", "/download"], ["What's new", "/changelog"], ["About", "/about"], ["Privacy", "/privacy"], ["Terms", "/terms"], ["Consent", "/consent"]]
       .map(([label, href]) => ({ group: "Pages", label, href, icon: "i-page" })),
     ...[["Set up", "setup"], ["Run a job", "run"], ["bc.toml", "bc-toml"], ["Dev servers", "servers"], ["Sharing", "guests"], ["Mesh", "mesh"], ["Agent", "agent"], ["Command line", "cli"], ["Security", "security"], ["Updates", "updates"], ["Troubleshooting", "troubleshooting"]]
       .map(([label, id]) => ({ group: "Guide", label, href: `/how-it-works#${id}`, icon: "i-hash" })),

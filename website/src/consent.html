@@ -1,0 +1,58 @@
+<!--
+title: Consent & Data Choices · Sidle — Website & App
+description: Manage your privacy choices in Sidle: bc-theme localStorage on the website, GitHub sign-in, device pairing, guest Mesh sharing, and Hugging Face.
+nav: none
+-->
+<main id="main">
+  <section class="page-head">
+    <div class="wrap">
+      <h1 class="display">Consent &amp; Data Choices</h1>
+      <p class="lede">Sidle sets no cookies and runs no analytics on this website. Every optional feature in the app that shares data or connects to an external service requires an explicit action from you.</p>
+      <p class="note"><b>Last updated: January 1, 2027</b>Operated by Harshil Buch, [Business / Mailing Address], Maharashtra, India. Questions: <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a>. These disclosures and consent notices are not a substitute for formal legal advice.</p>
+    </div>
+  </section>
+
+  <div class="wrap doc-layout">
+    <nav class="toc" aria-label="On this page">
+      <span class="toc-title">On this page</span>
+      <span class="toc-pill" aria-hidden="true"></span>
+      <a href="#website-storage">Website storage</a>
+      <a href="#app-consent">App &amp; Mesh choices</a>
+      <a href="#revoke">How to revoke</a>
+    </nav>
+
+    <article class="doc">
+      <section id="website-storage">
+        <h2>Website storage (no cookies)</h2>
+        <p><code>getsidle.vercel.app</code> uses zero cookies and zero third-party analytics or tracking scripts, so no cookie banner is shown.</p>
+        <ul>
+          <li><strong><code>bc-theme</code> in browser <code>localStorage</code>:</strong> Written only when you click the light/dark theme toggle, to remember your <code>"light"</code> or <code>"dark"</code> theme preference across visits. If you never toggle the theme, nothing is stored.</li>
+        </ul>
+      </section>
+
+      <section id="app-consent">
+        <h2>App, Mesh, and Agent choices</h2>
+        <p>Inside the Sidle desktop app and CLI, each connection or sharing capability is opt-in and controlled on your own devices:</p>
+        <ul>
+          <li><strong>GitHub OAuth (<code>openid profile</code>).</strong> You initiate sign-in with GitHub so your devices can verify your identity. Your GitHub token is used once and discarded; your session lives locally in Keychain or Credential Manager.</li>
+          <li><strong>Device pairing and lending.</strong> Pairing requires you to approve an eight-character code on the lending computer. Lending can be toggled on or off at any time under <strong>This device</strong>.</li>
+          <li><strong>Guest sharing.</strong> Guests can only connect when you enable <strong>Share this device</strong>, generate a single-use <code>bc-invite:</code> invite, and approve their verification code.</li>
+          <li><strong>Mesh and conversation transit.</strong> Running a model in Mesh sends prompts and layer activations only across the devices you include. Guest devices are excluded by default unless the owner explicitly enables <strong>Let guests use this device in their Mesh</strong>.</li>
+          <li><strong>Hugging Face and <code>.gguf</code> URLs.</strong> Connecting Hugging Face or pasting a custom <code>https://</code> <code>.gguf</code> model URL is optional and only fetches models when you request them.</li>
+          <li><strong>Agent web fetches.</strong> In Manual mode, the Agent asks before fetching web pages. In Accept edits, it asks before commands and web pages. Auto mode runs web searches and public <code>https://</code> fetches automatically when a task needs them.</li>
+        </ul>
+      </section>
+
+      <section id="revoke">
+        <h2>How to revoke or change your choices</h2>
+        <ul>
+          <li><strong>Website theme:</strong> Clear site storage for <code>getsidle.vercel.app</code> in your browser's developer tools or site settings to remove <code>bc-theme</code>.</li>
+          <li><strong>Lending and guests:</strong> Turn off <strong>Lend this device</strong> or <strong>Share this device</strong> in the app, or remove an individual guest to stop their servers and access immediately.</li>
+          <li><strong>Mesh sharing with guests:</strong> Turn off <strong>Let guests use this device in their Mesh</strong> under Settings &rarr; Sharing.</li>
+          <li><strong>Device pairing and sign-in:</strong> Unpair a device or sign out in Settings to remove local session and device keys.</li>
+          <li><strong>Data inquiries:</strong> Email <a href="mailto:harshilbuch05@gmail.com">harshilbuch05@gmail.com</a> for any privacy or consent request.</li>
+        </ul>
+      </section>
+    </article>
+  </div>
+</main>
