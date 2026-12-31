@@ -1,0 +1,9945 @@
+[
+ {
+  "computers": [
+   {
+    "name": "Quillfeather",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "OSSUARY-7",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Quillfeather",
+  "intent": "choice",
+  "labels": {
+   "Quillfeather": "allowed",
+   "OSSUARY-7": "not_mentioned"
+  },
+  "use": [
+   "Quillfeather"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tamsin’s MacBook Air",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "DESKTOP-4KQ9R2M",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "DESKTOP-4KQ9R2M",
+  "intent": "choice",
+  "labels": {
+   "Tamsin’s MacBook Air": "not_mentioned",
+   "DESKTOP-4KQ9R2M": "allowed"
+  },
+  "use": [
+   "DESKTOP-4KQ9R2M"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "barnacle",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Vesuvio",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Nimbostratus",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "use Vesuvio",
+  "intent": "choice",
+  "labels": {
+   "barnacle": "not_mentioned",
+   "Vesuvio": "allowed",
+   "Nimbostratus": "not_mentioned"
+  },
+  "use": [
+   "Vesuvio"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ciruela",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Farol de Popa",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "farol de popa",
+  "intent": "choice",
+  "labels": {
+   "Ciruela": "not_mentioned",
+   "Farol de Popa": "allowed"
+  },
+  "use": [
+   "Farol de Popa"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "きりん号",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "こもれび",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "こもれび",
+  "intent": "choice",
+  "labels": {
+   "きりん号": "not_mentioned",
+   "こもれび": "allowed"
+  },
+  "use": [
+   "こもれび"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Marmite Express",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "thunderegg",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "thunderegg please",
+  "intent": "choice",
+  "labels": {
+   "Marmite Express": "not_mentioned",
+   "thunderegg": "allowed"
+  },
+  "use": [
+   "thunderegg"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ragnhild-PC",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Fjellrev",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Fjellrev",
+  "intent": "choice",
+  "labels": {
+   "Ragnhild-PC": "not_mentioned",
+   "Fjellrev": "allowed"
+  },
+  "use": [
+   "Fjellrev"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "mule-04",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Abacaxi",
+    "maker": "Samsung",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Zeppelin Shed",
+    "maker": "Gigabyte",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Zeppelin Shed",
+  "intent": "choice",
+  "labels": {
+   "mule-04": "not_mentioned",
+   "Abacaxi": "not_mentioned",
+   "Zeppelin Shed": "allowed"
+  },
+  "use": [
+   "Zeppelin Shed"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Oluwaseun's Mac mini",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "SEUN-WORKPC",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "Oluwaseun's Mac mini",
+  "intent": "choice",
+  "labels": {
+   "Oluwaseun's Mac mini": "allowed",
+   "SEUN-WORKPC": "not_mentioned"
+  },
+  "use": [
+   "Oluwaseun's Mac mini"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "pumice",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "feldspar",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "feldspar",
+  "intent": "choice",
+  "labels": {
+   "pumice": "not_mentioned",
+   "feldspar": "allowed"
+  },
+  "use": [
+   "feldspar"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gramophone",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Lantern Fish",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "you can use Lantern Fish",
+  "intent": "choice",
+  "labels": {
+   "Gramophone": "not_mentioned",
+   "Lantern Fish": "allowed"
+  },
+  "use": [
+   "Lantern Fish"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Przemek-Legion",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Babcia Komputer",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "Babcia Komputer",
+  "intent": "choice",
+  "labels": {
+   "Przemek-Legion": "not_mentioned",
+   "Babcia Komputer": "allowed"
+  },
+  "use": [
+   "Babcia Komputer"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Atelier iMac",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Kiln Room",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Kiln Room.",
+  "intent": "choice",
+  "labels": {
+   "Atelier iMac": "not_mentioned",
+   "Kiln Room": "allowed"
+  },
+  "use": [
+   "Kiln Room"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "saltlick",
+    "maker": "Framework",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Ninefold",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ammonite",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Ammonite",
+  "intent": "choice",
+  "labels": {
+   "saltlick": "not_mentioned",
+   "Ninefold": "not_mentioned",
+   "Ammonite": "allowed"
+  },
+  "use": [
+   "Ammonite"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "चाँदनी",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bhoot Bangla",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Bhoot Bangla",
+  "intent": "choice",
+  "labels": {
+   "चाँदनी": "not_mentioned",
+   "Bhoot Bangla": "allowed"
+  },
+  "use": [
+   "Bhoot Bangla"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Wexford-Tower",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sprocket Nine",
+    "maker": "Intel",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "ok Sprocket Nine",
+  "intent": "choice",
+  "labels": {
+   "Wexford-Tower": "not_mentioned",
+   "Sprocket Nine": "allowed"
+  },
+  "use": [
+   "Sprocket Nine"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Heliotrope",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Grubstake",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Heliotrope",
+  "intent": "choice",
+  "labels": {
+   "Heliotrope": "allowed",
+   "Grubstake": "not_mentioned"
+  },
+  "use": [
+   "Heliotrope"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "el Armatoste",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Libélula",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "el Armatoste",
+  "intent": "choice",
+  "labels": {
+   "el Armatoste": "allowed",
+   "Libélula": "not_mentioned"
+  },
+  "use": [
+   "el Armatoste"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "kettledrum",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "WIN-8HT2LLQ0",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "kettledrum works",
+  "intent": "choice",
+  "labels": {
+   "kettledrum": "allowed",
+   "WIN-8HT2LLQ0": "not_mentioned"
+  },
+  "use": [
+   "kettledrum"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Moss Piglet",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Obelisk",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "I'd like you to use Obelisk.",
+  "intent": "choice",
+  "labels": {
+   "Moss Piglet": "not_mentioned",
+   "Obelisk": "allowed"
+  },
+  "use": [
+   "Obelisk"
+  ],
+  "category": "plain_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Brindlecombe",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Fennec Box",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Tollbooth",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only Fennec Box",
+  "intent": "choice",
+  "labels": {
+   "Brindlecombe": "excluded",
+   "Fennec Box": "allowed",
+   "Tollbooth": "excluded"
+  },
+  "use": [
+   "Fennec Box"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Saoirse's MacBook Pro",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "GALWAY-RIG",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "just the GALWAY-RIG",
+  "intent": "choice",
+  "labels": {
+   "Saoirse's MacBook Pro": "excluded",
+   "GALWAY-RIG": "allowed"
+  },
+  "use": [
+   "GALWAY-RIG"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pinecone",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dray Horse",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "only Pinecone",
+  "intent": "choice",
+  "labels": {
+   "Pinecone": "allowed",
+   "Dray Horse": "excluded"
+  },
+  "use": [
+   "Pinecone"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "umbra",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "penumbra-desk",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "antumbra",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only antumbra",
+  "intent": "choice",
+  "labels": {
+   "umbra": "excluded",
+   "penumbra-desk": "excluded",
+   "antumbra": "allowed"
+  },
+  "use": [
+   "antumbra"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tortilla Press",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Molcajete",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Molcajete only",
+  "intent": "choice",
+  "labels": {
+   "Tortilla Press": "excluded",
+   "Molcajete": "allowed"
+  },
+  "use": [
+   "Molcajete"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sibyl",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Hex Wrench",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "just Sibyl, nothing else",
+  "intent": "choice",
+  "labels": {
+   "Sibyl": "allowed",
+   "Hex Wrench": "excluded"
+  },
+  "use": [
+   "Sibyl"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "RENDERGOAT",
+    "maker": "Gigabyte",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Poppyseed",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Larder",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only use RENDERGOAT pls",
+  "intent": "choice",
+  "labels": {
+   "RENDERGOAT": "allowed",
+   "Poppyseed": "excluded",
+   "Larder": "excluded"
+  },
+  "use": [
+   "RENDERGOAT"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Yusuf-Zenbook",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Qahwa Station",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Qahwa Station and nothing else",
+  "intent": "choice",
+  "labels": {
+   "Yusuf-Zenbook": "excluded",
+   "Qahwa Station": "allowed"
+  },
+  "use": [
+   "Qahwa Station"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Windlass",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Capstan",
+    "maker": "Framework",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only capstan",
+  "intent": "choice",
+  "labels": {
+   "Windlass": "excluded",
+   "Capstan": "allowed"
+  },
+  "use": [
+   "Capstan"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mirabelle",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Quetsche",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "seulement... I mean only Quetsche",
+  "intent": "choice",
+  "labels": {
+   "Mirabelle": "excluded",
+   "Quetsche": "allowed"
+  },
+  "use": [
+   "Quetsche"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Grosse Bertha",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Zwieback",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Kiesel",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "just Zwieback",
+  "intent": "choice",
+  "labels": {
+   "Grosse Bertha": "excluded",
+   "Zwieback": "allowed",
+   "Kiesel": "excluded"
+  },
+  "use": [
+   "Zwieback"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "lighthouse-keeper",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Driftnet",
+    "maker": "Samsung",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "nur lighthouse-keeper",
+  "intent": "choice",
+  "labels": {
+   "lighthouse-keeper": "allowed",
+   "Driftnet": "excluded"
+  },
+  "use": [
+   "lighthouse-keeper"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Okapi",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Saiga",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Takin",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Saiga is the only one you may use",
+  "intent": "choice",
+  "labels": {
+   "Okapi": "excluded",
+   "Saiga": "allowed",
+   "Takin": "excluded"
+  },
+  "use": [
+   "Saiga"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "PATCHWORK",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Embroidery Hoop",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "stick to PATCHWORK only",
+  "intent": "choice",
+  "labels": {
+   "PATCHWORK": "allowed",
+   "Embroidery Hoop": "excluded"
+  },
+  "use": [
+   "PATCHWORK"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Nkechi's iMac",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "NK-THINKPAD",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "Only Nkechi's iMac.",
+  "intent": "choice",
+  "labels": {
+   "Nkechi's iMac": "allowed",
+   "NK-THINKPAD": "excluded"
+  },
+  "use": [
+   "Nkechi's iMac"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tin Whistle",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bodhrán",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "bodhrán, only that",
+  "intent": "choice",
+  "labels": {
+   "Tin Whistle": "excluded",
+   "Bodhrán": "allowed"
+  },
+  "use": [
+   "Bodhrán"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "vellum",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "inkstone",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "only inkstone thanks",
+  "intent": "choice",
+  "labels": {
+   "vellum": "excluded",
+   "inkstone": "allowed"
+  },
+  "use": [
+   "inkstone"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Coracle",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Trireme",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Sampan",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "please use just Trireme and leave the others alone",
+  "intent": "choice",
+  "labels": {
+   "Coracle": "excluded",
+   "Trireme": "allowed",
+   "Sampan": "excluded"
+  },
+  "use": [
+   "Trireme"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Bytown",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sawmill",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Sawmill. only.",
+  "intent": "choice",
+  "labels": {
+   "Bytown": "excluded",
+   "Sawmill": "allowed"
+  },
+  "use": [
+   "Sawmill"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kwartnik",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Pierogarnia",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "exclusively Kwartnik",
+  "intent": "choice",
+  "labels": {
+   "Kwartnik": "allowed",
+   "Pierogarnia": "excluded"
+  },
+  "use": [
+   "Kwartnik"
+  ],
+  "category": "only"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hollyhock",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Snapdragon Cart",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "FOXGLOVE",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "everything except FOXGLOVE",
+  "intent": "choice",
+  "labels": {
+   "Hollyhock": "allowed",
+   "Snapdragon Cart": "allowed",
+   "FOXGLOVE": "excluded"
+  },
+  "use": [
+   "Hollyhock",
+   "Snapdragon Cart"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ostrich Egg",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Quern",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "all but Quern",
+  "intent": "choice",
+  "labels": {
+   "Ostrich Egg": "allowed",
+   "Quern": "excluded"
+  },
+  "use": [
+   "Ostrich Egg"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mistral-Tower",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "petrichor",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ledger",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "any except Ledger",
+  "intent": "choice",
+  "labels": {
+   "Mistral-Tower": "allowed",
+   "petrichor": "allowed",
+   "Ledger": "excluded"
+  },
+  "use": [
+   "Mistral-Tower",
+   "petrichor"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Juniper Anvil",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bellows",
+    "maker": "Framework",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Tongs",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all of them except Bellows",
+  "intent": "choice",
+  "labels": {
+   "Juniper Anvil": "allowed",
+   "Bellows": "excluded",
+   "Tongs": "allowed"
+  },
+  "use": [
+   "Juniper Anvil",
+   "Tongs"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "DEV-LAPTOP-22",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "HOME-TOWER",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "KIDS-PC",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "everything but KIDS-PC",
+  "intent": "choice",
+  "labels": {
+   "DEV-LAPTOP-22": "allowed",
+   "HOME-TOWER": "allowed",
+   "KIDS-PC": "excluded"
+  },
+  "use": [
+   "DEV-LAPTOP-22",
+   "HOME-TOWER"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Azulejo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Calçada",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "anything except Calçada",
+  "intent": "choice",
+  "labels": {
+   "Azulejo": "allowed",
+   "Calçada": "excluded"
+  },
+  "use": [
+   "Azulejo"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Grackle",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bittern",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Shrike",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "use everything apart from Shrike",
+  "intent": "choice",
+  "labels": {
+   "Grackle": "allowed",
+   "Bittern": "allowed",
+   "Shrike": "excluded"
+  },
+  "use": [
+   "Bittern",
+   "Grackle"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Morrigan",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Dagda",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "all except this one",
+  "intent": "choice",
+  "labels": {
+   "Morrigan": "allowed",
+   "Dagda": "excluded"
+  },
+  "use": [
+   "Morrigan"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Samovar",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Zhalo",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Kvas",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all but the mac",
+  "intent": "choice",
+  "labels": {
+   "Samovar": "allowed",
+   "Zhalo": "allowed",
+   "Kvas": "excluded"
+  },
+  "use": [
+   "Samovar",
+   "Zhalo"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ember Quay",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Coldharbour",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Wharf Rat",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "every one besides Wharf Rat",
+  "intent": "choice",
+  "labels": {
+   "Ember Quay": "allowed",
+   "Coldharbour": "allowed",
+   "Wharf Rat": "excluded"
+  },
+  "use": [
+   "Coldharbour",
+   "Ember Quay"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Thimble",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Darning Egg",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Loom",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "everything except the desktop with the graphics card",
+  "intent": "choice",
+  "labels": {
+   "Thimble": "allowed",
+   "Darning Egg": "allowed",
+   "Loom": "excluded"
+  },
+  "use": [
+   "Darning Egg",
+   "Thimble"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pépin",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Grosse Pomme",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Trognon",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "tous sauf Trognon — all except Trognon",
+  "intent": "choice",
+  "labels": {
+   "Pépin": "allowed",
+   "Grosse Pomme": "allowed",
+   "Trognon": "excluded"
+  },
+  "use": [
+   "Grosse Pomme",
+   "Pépin"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Basalt",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Gabbro",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "except Gabbro, anything",
+  "intent": "choice",
+  "labels": {
+   "Basalt": "allowed",
+   "Gabbro": "excluded"
+  },
+  "use": [
+   "Basalt"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ibis Rig",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Stylus",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Nib",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all of em but Nib",
+  "intent": "choice",
+  "labels": {
+   "Ibis Rig": "allowed",
+   "Stylus": "allowed",
+   "Nib": "excluded"
+  },
+  "use": [
+   "Ibis Rig",
+   "Stylus"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lakshmi’s Surface",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "LAB-BEAST",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Chai Point",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "You can use everything, just not LAB-BEAST.",
+  "intent": "choice",
+  "labels": {
+   "Lakshmi’s Surface": "allowed",
+   "LAB-BEAST": "excluded",
+   "Chai Point": "allowed"
+  },
+  "use": [
+   "Chai Point",
+   "Lakshmi’s Surface"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Dumpling",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Wok Hei",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "everything but Dumpling",
+  "intent": "choice",
+  "labels": {
+   "Dumpling": "excluded",
+   "Wok Hei": "allowed"
+  },
+  "use": [
+   "Wok Hei"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sextant",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Astrolabe",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Gnomon",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Orrery",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all save Gnomon",
+  "intent": "choice",
+  "labels": {
+   "Sextant": "allowed",
+   "Astrolabe": "allowed",
+   "Gnomon": "excluded",
+   "Orrery": "allowed"
+  },
+  "use": [
+   "Astrolabe",
+   "Orrery",
+   "Sextant"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Caravanserai",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Minaret",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "anything but the HP",
+  "intent": "choice",
+  "labels": {
+   "Caravanserai": "excluded",
+   "Minaret": "allowed"
+  },
+  "use": [
+   "Minaret"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Toadflax",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Burdock",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Sorrel",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all except Toadflax and Sorrel",
+  "intent": "choice",
+  "labels": {
+   "Toadflax": "excluded",
+   "Burdock": "allowed",
+   "Sorrel": "excluded"
+  },
+  "use": [
+   "Burdock"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Peregrine",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Merlin Box",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Hobby",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "everyone but Hobby",
+  "intent": "choice",
+  "labels": {
+   "Peregrine": "allowed",
+   "Merlin Box": "allowed",
+   "Hobby": "excluded"
+  },
+  "use": [
+   "Merlin Box",
+   "Peregrine"
+  ],
+  "category": "except"
+ },
+ {
+  "computers": [
+   {
+    "name": "Snowglobe",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Furnace",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not Furnace",
+  "intent": "choice",
+  "labels": {
+   "Snowglobe": "not_mentioned",
+   "Furnace": "excluded"
+  },
+  "use": [
+   "Snowglobe"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mochila",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Baúl",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "don't use Baúl",
+  "intent": "choice",
+  "labels": {
+   "Mochila": "not_mentioned",
+   "Baúl": "excluded"
+  },
+  "use": [
+   "Mochila"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Widdershins",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Deosil",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Gyre",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "not Gyre",
+  "intent": "choice",
+  "labels": {
+   "Widdershins": "not_mentioned",
+   "Deosil": "not_mentioned",
+   "Gyre": "excluded"
+  },
+  "use": [
+   "Deosil",
+   "Widdershins"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "accounts-pc",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Nutmeg Grater",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "stay off accounts-pc",
+  "intent": "choice",
+  "labels": {
+   "accounts-pc": "excluded",
+   "Nutmeg Grater": "not_mentioned"
+  },
+  "use": [
+   "Nutmeg Grater"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kestrel Nest",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Old Faithful",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "not Old Faithful please",
+  "intent": "choice",
+  "labels": {
+   "Kestrel Nest": "not_mentioned",
+   "Old Faithful": "excluded"
+  },
+  "use": [
+   "Kestrel Nest"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Yuki's MacBook",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "TAKUMI-PC",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "leave TAKUMI-PC alone",
+  "intent": "choice",
+  "labels": {
+   "Yuki's MacBook": "not_mentioned",
+   "TAKUMI-PC": "excluded"
+  },
+  "use": [
+   "Yuki's MacBook"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hornbeam",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Alder Cabinet",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "never Alder Cabinet",
+  "intent": "choice",
+  "labels": {
+   "Hornbeam": "not_mentioned",
+   "Alder Cabinet": "excluded"
+  },
+  "use": [
+   "Hornbeam"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pomelo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Citron Vert",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Yuzu Tower",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "no Pomelo",
+  "intent": "choice",
+  "labels": {
+   "Pomelo": "excluded",
+   "Citron Vert": "not_mentioned",
+   "Yuzu Tower": "not_mentioned"
+  },
+  "use": [
+   "Citron Vert",
+   "Yuzu Tower"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gantry",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Trolley",
+    "maker": "Samsung",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "not the laptop",
+  "intent": "choice",
+  "labels": {
+   "Gantry": "not_mentioned",
+   "Trolley": "excluded"
+  },
+  "use": [
+   "Gantry"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Selkie",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Kelpie",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not the mac",
+  "intent": "choice",
+  "labels": {
+   "Selkie": "excluded",
+   "Kelpie": "not_mentioned"
+  },
+  "use": [
+   "Kelpie"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Brass Monkey",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Iron Duke",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "don't touch Iron Duke, my brother is gaming on it",
+  "intent": "choice",
+  "labels": {
+   "Brass Monkey": "not_mentioned",
+   "Iron Duke": "excluded"
+  },
+  "use": [
+   "Brass Monkey"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Saudade",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Maresia",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Maresia is off limits",
+  "intent": "choice",
+  "labels": {
+   "Saudade": "not_mentioned",
+   "Maresia": "excluded"
+  },
+  "use": [
+   "Saudade"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "WORK-7781",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Bramble",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cairn",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "not WORK-7781, that's my employer's",
+  "intent": "choice",
+  "labels": {
+   "WORK-7781": "excluded",
+   "Bramble": "not_mentioned",
+   "Cairn": "not_mentioned"
+  },
+  "use": [
+   "Bramble",
+   "Cairn"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ocelot",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Margay",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "not Margay",
+  "intent": "choice",
+  "labels": {
+   "Ocelot": "not_mentioned",
+   "Margay": "excluded"
+  },
+  "use": [
+   "Ocelot"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tuffet",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Pouffe",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Hassock",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "do not use Hassock",
+  "intent": "choice",
+  "labels": {
+   "Tuffet": "not_mentioned",
+   "Pouffe": "not_mentioned",
+   "Hassock": "excluded"
+  },
+  "use": [
+   "Pouffe",
+   "Tuffet"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lodestone",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Slag Heap",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Slag Heap no",
+  "intent": "choice",
+  "labels": {
+   "Lodestone": "not_mentioned",
+   "Slag Heap": "excluded"
+  },
+  "use": [
+   "Lodestone"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Parrilla",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Comal",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Brasero",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "neither Parrilla nor Brasero",
+  "intent": "choice",
+  "labels": {
+   "Parrilla": "excluded",
+   "Comal": "not_mentioned",
+   "Brasero": "excluded"
+  },
+  "use": [
+   "Comal"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ingrid-Stasjonær",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Ingrid sin Mac",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "not this one",
+  "intent": "choice",
+  "labels": {
+   "Ingrid-Stasjonær": "not_mentioned",
+   "Ingrid sin Mac": "excluded"
+  },
+  "use": [
+   "Ingrid-Stasjonær"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Quokka Cart",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Numbat",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Bilby",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "anything that isn't Bilby",
+  "intent": "choice",
+  "labels": {
+   "Quokka Cart": "not_mentioned",
+   "Numbat": "not_mentioned",
+   "Bilby": "excluded"
+  },
+  "use": [
+   "Numbat",
+   "Quokka Cart"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Teacosy",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Grindstone",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "I'd rather you didn't use Grindstone.",
+  "intent": "choice",
+  "labels": {
+   "Teacosy": "not_mentioned",
+   "Grindstone": "excluded"
+  },
+  "use": [
+   "Teacosy"
+  ],
+  "category": "negation"
+ },
+ {
+  "computers": [
+   {
+    "name": "Aurochs",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Wisent",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the laptop",
+  "intent": "choice",
+  "labels": {
+   "Aurochs": "not_mentioned",
+   "Wisent": "allowed"
+  },
+  "use": [
+   "Wisent"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Halyard",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Mainsheet",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the mac",
+  "intent": "choice",
+  "labels": {
+   "Halyard": "not_mentioned",
+   "Mainsheet": "allowed"
+  },
+  "use": [
+   "Mainsheet"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cobbler",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Anvilhead",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the one with the gpu",
+  "intent": "choice",
+  "labels": {
+   "Cobbler": "not_mentioned",
+   "Anvilhead": "allowed"
+  },
+  "use": [
+   "Anvilhead"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Nettle",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dock Leaf",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the dell",
+  "intent": "choice",
+  "labels": {
+   "Nettle": "not_mentioned",
+   "Dock Leaf": "allowed"
+  },
+  "use": [
+   "Dock Leaf"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Plover",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dunlin",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Godwit",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the windows one",
+  "intent": "choice",
+  "labels": {
+   "Plover": "not_mentioned",
+   "Dunlin": "not_mentioned",
+   "Godwit": "allowed"
+  },
+  "use": [
+   "Godwit"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sorghum",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Millet",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Teff",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the desktops",
+  "intent": "choice",
+  "labels": {
+   "Sorghum": "not_mentioned",
+   "Millet": "allowed",
+   "Teff": "allowed"
+  },
+  "use": [
+   "Millet",
+   "Teff"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Zephyr Crate",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Sirocco",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the desktop",
+  "intent": "choice",
+  "labels": {
+   "Zephyr Crate": "allowed",
+   "Sirocco": "not_mentioned"
+  },
+  "use": [
+   "Zephyr Crate"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ganymede",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Callisto",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Io",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "only the macs",
+  "intent": "choice",
+  "labels": {
+   "Ganymede": "allowed",
+   "Callisto": "allowed",
+   "Io": "excluded"
+  },
+  "use": [
+   "Callisto",
+   "Ganymede"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Rook",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Castle Keep",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Bailey",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "both laptops",
+  "intent": "choice",
+  "labels": {
+   "Rook": "allowed",
+   "Castle Keep": "not_mentioned",
+   "Bailey": "allowed"
+  },
+  "use": [
+   "Bailey",
+   "Rook"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Truffle",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Morel",
+    "maker": "Lenovo",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the lenovo",
+  "intent": "choice",
+  "labels": {
+   "Truffle": "not_mentioned",
+   "Morel": "allowed"
+  },
+  "use": [
+   "Morel"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pergola",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Trellis",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Arbor",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the asus one",
+  "intent": "choice",
+  "labels": {
+   "Pergola": "not_mentioned",
+   "Trellis": "allowed",
+   "Arbor": "not_mentioned"
+  },
+  "use": [
+   "Trellis"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Wombat",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dingo",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Emu",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "use the graphics card machine",
+  "intent": "choice",
+  "labels": {
+   "Wombat": "not_mentioned",
+   "Dingo": "not_mentioned",
+   "Emu": "allowed"
+  },
+  "use": [
+   "Emu"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sassafras",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Tamarack",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the framework",
+  "intent": "choice",
+  "labels": {
+   "Sassafras": "allowed",
+   "Tamarack": "not_mentioned"
+  },
+  "use": [
+   "Sassafras"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cinder",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Clinker",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "just the tower, the desktop",
+  "intent": "choice",
+  "labels": {
+   "Cinder": "excluded",
+   "Clinker": "allowed"
+  },
+  "use": [
+   "Clinker"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gimlet",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Auger",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Awl",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the apple",
+  "intent": "choice",
+  "labels": {
+   "Gimlet": "not_mentioned",
+   "Auger": "allowed",
+   "Awl": "not_mentioned"
+  },
+  "use": [
+   "Auger"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mangrove",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cypress Knee",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "anything but the windows box",
+  "intent": "choice",
+  "labels": {
+   "Mangrove": "allowed",
+   "Cypress Knee": "excluded"
+  },
+  "use": [
+   "Mangrove"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Bobbin",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Spindle",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Distaff",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not the desktop",
+  "intent": "choice",
+  "labels": {
+   "Bobbin": "not_mentioned",
+   "Spindle": "not_mentioned",
+   "Distaff": "excluded"
+  },
+  "use": [
+   "Bobbin",
+   "Spindle"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Yarrow",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Comfrey",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the msi",
+  "intent": "choice",
+  "labels": {
+   "Yarrow": "not_mentioned",
+   "Comfrey": "allowed"
+  },
+  "use": [
+   "Comfrey"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hearth",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Chimney",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Flue",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the custom build",
+  "intent": "choice",
+  "labels": {
+   "Hearth": "allowed",
+   "Chimney": "not_mentioned",
+   "Flue": "not_mentioned"
+  },
+  "use": [
+   "Hearth"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Vireo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Tanager",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Junco",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only the one with a graphics card",
+  "intent": "choice",
+  "labels": {
+   "Vireo": "excluded",
+   "Tanager": "allowed",
+   "Junco": "excluded"
+  },
+  "use": [
+   "Tanager"
+  ],
+  "category": "type_word"
+ },
+ {
+  "computers": [
+   {
+    "name": "Puffball",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Stinkhorn",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "this one",
+  "intent": "choice",
+  "labels": {
+   "Puffball": "allowed",
+   "Stinkhorn": "not_mentioned"
+  },
+  "use": [
+   "Puffball"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ravelin",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bastion",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "just this one",
+  "intent": "choice",
+  "labels": {
+   "Ravelin": "allowed",
+   "Bastion": "excluded"
+  },
+  "use": [
+   "Ravelin"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kumquat",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Loquat",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "this computer",
+  "intent": "choice",
+  "labels": {
+   "Kumquat": "not_mentioned",
+   "Loquat": "allowed"
+  },
+  "use": [
+   "Loquat"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ferrule",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Grommet",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only this computer",
+  "intent": "choice",
+  "labels": {
+   "Ferrule": "allowed",
+   "Grommet": "excluded"
+  },
+  "use": [
+   "Ferrule"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Osprey Deck",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cormorant",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the one I'm typing on",
+  "intent": "choice",
+  "labels": {
+   "Osprey Deck": "allowed",
+   "Cormorant": "not_mentioned"
+  },
+  "use": [
+   "Osprey Deck"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Halva",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Lokum",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "here",
+  "intent": "choice",
+  "labels": {
+   "Halva": "allowed",
+   "Lokum": "not_mentioned"
+  },
+  "use": [
+   "Halva"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mizzen",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Jib",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Spanker",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only the one I'm on right now",
+  "intent": "choice",
+  "labels": {
+   "Mizzen": "allowed",
+   "Jib": "excluded",
+   "Spanker": "excluded"
+  },
+  "use": [
+   "Mizzen"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sundew",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Bladderwort",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "this pc",
+  "intent": "choice",
+  "labels": {
+   "Sundew": "allowed",
+   "Bladderwort": "not_mentioned"
+  },
+  "use": [
+   "Sundew"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cuttlebone",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Nautilus Rig",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "this mac",
+  "intent": "choice",
+  "labels": {
+   "Cuttlebone": "allowed",
+   "Nautilus Rig": "not_mentioned"
+  },
+  "use": [
+   "Cuttlebone"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Grebe",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Smew",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "this laptop only",
+  "intent": "choice",
+  "labels": {
+   "Grebe": "allowed",
+   "Smew": "excluded"
+  },
+  "use": [
+   "Grebe"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Scree",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Talus",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "this machine",
+  "intent": "choice",
+  "labels": {
+   "Scree": "not_mentioned",
+   "Talus": "allowed"
+  },
+  "use": [
+   "Talus"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ocarina",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sackbut",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "just here pls",
+  "intent": "choice",
+  "labels": {
+   "Ocarina": "allowed",
+   "Sackbut": "excluded"
+  },
+  "use": [
+   "Ocarina"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mandrake",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Henbane",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not this laptop",
+  "intent": "choice",
+  "labels": {
+   "Mandrake": "excluded",
+   "Henbane": "not_mentioned"
+  },
+  "use": [
+   "Henbane"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Fathom",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Cubit",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Furlong",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the one in front of me",
+  "intent": "choice",
+  "labels": {
+   "Fathom": "not_mentioned",
+   "Cubit": "allowed",
+   "Furlong": "not_mentioned"
+  },
+  "use": [
+   "Cubit"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Jicama",
+    "maker": "Samsung",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Chayote",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "what I'm using now, that's it",
+  "intent": "choice",
+  "labels": {
+   "Jicama": "allowed",
+   "Chayote": "excluded"
+  },
+  "use": [
+   "Jicama"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Brolly",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Galosh",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only this, not anything else",
+  "intent": "choice",
+  "labels": {
+   "Brolly": "allowed",
+   "Galosh": "excluded"
+  },
+  "use": [
+   "Brolly"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pylon",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Culvert",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "everything but this one",
+  "intent": "choice",
+  "labels": {
+   "Pylon": "allowed",
+   "Culvert": "excluded"
+  },
+  "use": [
+   "Pylon"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lychgate",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Belfry",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "keep it on this computer",
+  "intent": "choice",
+  "labels": {
+   "Lychgate": "allowed",
+   "Belfry": "excluded"
+  },
+  "use": [
+   "Lychgate"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sago",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Tapioca",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "this one and no other",
+  "intent": "choice",
+  "labels": {
+   "Sago": "allowed",
+   "Tapioca": "excluded"
+  },
+  "use": [
+   "Sago"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Caldera",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Fumarole",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "yeah this one's fine",
+  "intent": "choice",
+  "labels": {
+   "Caldera": "allowed",
+   "Fumarole": "not_mentioned"
+  },
+  "use": [
+   "Caldera"
+  ],
+  "category": "this_one"
+ },
+ {
+  "computers": [
+   {
+    "name": "Thistledown",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Gorsebush",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "thistledwon",
+  "intent": "choice",
+  "labels": {
+   "Thistledown": "allowed",
+   "Gorsebush": "not_mentioned"
+  },
+  "use": [
+   "Thistledown"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Marzipan",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Nougat Tower",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "nugat tower",
+  "intent": "choice",
+  "labels": {
+   "Marzipan": "not_mentioned",
+   "Nougat Tower": "allowed"
+  },
+  "use": [
+   "Nougat Tower"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Obsidian-9",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Flint",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "obsidain-9 only",
+  "intent": "choice",
+  "labels": {
+   "Obsidian-9": "allowed",
+   "Flint": "excluded"
+  },
+  "use": [
+   "Obsidian-9"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Persimmon",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Medlar",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "onyl Medlar",
+  "intent": "choice",
+  "labels": {
+   "Persimmon": "excluded",
+   "Medlar": "allowed"
+  },
+  "use": [
+   "Medlar"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Windermere",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ullswater",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "ulswater",
+  "intent": "choice",
+  "labels": {
+   "Windermere": "not_mentioned",
+   "Ullswater": "allowed"
+  },
+  "use": [
+   "Ullswater"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Caboose",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Tender",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "teh cabose",
+  "intent": "choice",
+  "labels": {
+   "Caboose": "allowed",
+   "Tender": "not_mentioned"
+  },
+  "use": [
+   "Caboose"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Saffron Loft",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cardamom",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "evrything except cardamon",
+  "intent": "choice",
+  "labels": {
+   "Saffron Loft": "allowed",
+   "Cardamom": "excluded"
+  },
+  "use": [
+   "Saffron Loft"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Bellwether",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Drover",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the latpop",
+  "intent": "choice",
+  "labels": {
+   "Bellwether": "allowed",
+   "Drover": "not_mentioned"
+  },
+  "use": [
+   "Bellwether"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Quasar Bin",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Pulsar",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "jsut this oen",
+  "intent": "choice",
+  "labels": {
+   "Quasar Bin": "excluded",
+   "Pulsar": "allowed"
+  },
+  "use": [
+   "Pulsar"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hibiscus",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Plumeria",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "dont use plumria",
+  "intent": "choice",
+  "labels": {
+   "Hibiscus": "not_mentioned",
+   "Plumeria": "excluded"
+  },
+  "use": [
+   "Hibiscus"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tinderbox",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Matchlock",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "matchlokc",
+  "intent": "choice",
+  "labels": {
+   "Tinderbox": "not_mentioned",
+   "Matchlock": "allowed"
+  },
+  "use": [
+   "Matchlock"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kohlrabi",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Rutabaga",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "rutabega pls",
+  "intent": "choice",
+  "labels": {
+   "Kohlrabi": "not_mentioned",
+   "Rutabaga": "allowed"
+  },
+  "use": [
+   "Rutabaga"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sycamore",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Larchwood",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Rowan",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "al of them",
+  "intent": "all",
+  "labels": {
+   "Sycamore": "allowed",
+   "Larchwood": "allowed",
+   "Rowan": "allowed"
+  },
+  "use": [
+   "Larchwood",
+   "Rowan",
+   "Sycamore"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Nimbus Hen",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cluck Norris",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "cluk noris",
+  "intent": "choice",
+  "labels": {
+   "Nimbus Hen": "not_mentioned",
+   "Cluck Norris": "allowed"
+  },
+  "use": [
+   "Cluck Norris"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Meerschaum",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Briar",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "mershaum",
+  "intent": "choice",
+  "labels": {
+   "Meerschaum": "allowed",
+   "Briar": "not_mentioned"
+  },
+  "use": [
+   "Meerschaum"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Galleon",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Caravel",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the descktop",
+  "intent": "choice",
+  "labels": {
+   "Galleon": "allowed",
+   "Caravel": "not_mentioned"
+  },
+  "use": [
+   "Galleon"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Wolfram",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cobalt Shed",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the one wiht the gup",
+  "intent": "choice",
+  "labels": {
+   "Wolfram": "not_mentioned",
+   "Cobalt Shed": "allowed"
+  },
+  "use": [
+   "Cobalt Shed"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Aspidistra",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Monstera",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Calathea",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "monstra and calathaea",
+  "intent": "choice",
+  "labels": {
+   "Aspidistra": "not_mentioned",
+   "Monstera": "allowed",
+   "Calathea": "allowed"
+  },
+  "use": [
+   "Calathea",
+   "Monstera"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pistachio",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Praline",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "bth",
+  "intent": "all",
+  "labels": {
+   "Pistachio": "allowed",
+   "Praline": "allowed"
+  },
+  "use": [
+   "Pistachio",
+   "Praline"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "Harrier",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Buzzard",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not teh buzard",
+  "intent": "choice",
+  "labels": {
+   "Harrier": "not_mentioned",
+   "Buzzard": "excluded"
+  },
+  "use": [
+   "Harrier"
+  ],
+  "category": "typo"
+ },
+ {
+  "computers": [
+   {
+    "name": "atlas",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "atlas-2",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "atlas-2",
+  "intent": "choice",
+  "labels": {
+   "atlas": "not_mentioned",
+   "atlas-2": "allowed"
+  },
+  "use": [
+   "atlas-2"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "atlas",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "atlas-2",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "only atlas, not atlas-2",
+  "intent": "choice",
+  "labels": {
+   "atlas": "allowed",
+   "atlas-2": "excluded"
+  },
+  "use": [
+   "atlas"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mac mini",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Mac mini (2)",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "Mac mini (2)",
+  "intent": "choice",
+  "labels": {
+   "Mac mini": "not_mentioned",
+   "Mac mini (2)": "allowed"
+  },
+  "use": [
+   "Mac mini (2)"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Nova",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Nova-Pro",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Supernova",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Supernova",
+  "intent": "choice",
+  "labels": {
+   "Nova": "not_mentioned",
+   "Nova-Pro": "not_mentioned",
+   "Supernova": "allowed"
+  },
+  "use": [
+   "Supernova"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "studio-a",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "studio-b",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "studio-c",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "studio-b and c",
+  "intent": "choice",
+  "labels": {
+   "studio-a": "not_mentioned",
+   "studio-b": "allowed",
+   "studio-c": "allowed"
+  },
+  "use": [
+   "studio-b",
+   "studio-c"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pebble",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Pebbles",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Pebbles with the s",
+  "intent": "choice",
+  "labels": {
+   "Pebble": "not_mentioned",
+   "Pebbles": "allowed"
+  },
+  "use": [
+   "Pebbles"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "GPU-BOX-01",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "GPU-BOX-10",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "GPU-BOX-10",
+  "intent": "choice",
+  "labels": {
+   "GPU-BOX-01": "not_mentioned",
+   "GPU-BOX-10": "allowed"
+  },
+  "use": [
+   "GPU-BOX-10"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lena's MacBook",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Lena's MacBook Air",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the Air",
+  "intent": "choice",
+  "labels": {
+   "Lena's MacBook": "not_mentioned",
+   "Lena's MacBook Air": "allowed"
+  },
+  "use": [
+   "Lena's MacBook Air"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "render1",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "render2",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "render3",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "all renders except render2",
+  "intent": "choice",
+  "labels": {
+   "render1": "allowed",
+   "render2": "excluded",
+   "render3": "allowed"
+  },
+  "use": [
+   "render1",
+   "render3"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "orchid",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "orchard",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "orchard",
+  "intent": "choice",
+  "labels": {
+   "orchid": "not_mentioned",
+   "orchard": "allowed"
+  },
+  "use": [
+   "orchard"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Corvus",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Corvid",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not Corvid",
+  "intent": "choice",
+  "labels": {
+   "Corvus": "not_mentioned",
+   "Corvid": "excluded"
+  },
+  "use": [
+   "Corvus"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "tanuki",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "tanuki-old",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "tanuki-old is too slow, don't use it",
+  "intent": "choice",
+  "labels": {
+   "tanuki": "not_mentioned",
+   "tanuki-old": "excluded"
+  },
+  "use": [
+   "tanuki"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "DELL-A91",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "DELL-A19",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the dell",
+  "intent": "clarify",
+  "labels": {
+   "DELL-A91": "not_mentioned",
+   "DELL-A19": "not_mentioned"
+  },
+  "use": [],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "marlin",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "merlin",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "m-rlin, you know the one",
+  "intent": "clarify",
+  "labels": {
+   "marlin": "not_mentioned",
+   "merlin": "not_mentioned"
+  },
+  "use": [],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Echo",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Echo Base",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "just Echo Base",
+  "intent": "choice",
+  "labels": {
+   "Echo": "excluded",
+   "Echo Base": "allowed"
+  },
+  "use": [
+   "Echo Base"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "iMac-Kitchen",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "iMac-Cellar",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the cellar iMac",
+  "intent": "choice",
+  "labels": {
+   "iMac-Kitchen": "not_mentioned",
+   "iMac-Cellar": "allowed"
+  },
+  "use": [
+   "iMac-Cellar"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Juno",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Juneau",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "June-PC",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "June-PC only",
+  "intent": "choice",
+  "labels": {
+   "Juno": "excluded",
+   "Juneau": "excluded",
+   "June-PC": "allowed"
+  },
+  "use": [
+   "June-PC"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "box",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "box.local",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the box",
+  "intent": "clarify",
+  "labels": {
+   "box": "not_mentioned",
+   "box.local": "not_mentioned"
+  },
+  "use": [],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "fir-laptop",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "fir-desktop",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "fir-desktop",
+  "intent": "choice",
+  "labels": {
+   "fir-laptop": "not_mentioned",
+   "fir-desktop": "allowed"
+  },
+  "use": [
+   "fir-desktop"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Vega",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Vega 56",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Vega, the mac one not the 56",
+  "intent": "choice",
+  "labels": {
+   "Vega": "allowed",
+   "Vega 56": "excluded"
+  },
+  "use": [
+   "Vega"
+  ],
+  "category": "similar_names"
+ },
+ {
+  "computers": [
+   {
+    "name": "Priyanka’s MacBook Pro",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "DESKTOP-ZX81QRT",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "priyanka's",
+  "intent": "choice",
+  "labels": {
+   "Priyanka’s MacBook Pro": "allowed",
+   "DESKTOP-ZX81QRT": "not_mentioned"
+  },
+  "use": [
+   "Priyanka’s MacBook Pro"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Priyanka’s MacBook Pro",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "DESKTOP-ZX81QRT",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the ZX81 one",
+  "intent": "choice",
+  "labels": {
+   "Priyanka’s MacBook Pro": "not_mentioned",
+   "DESKTOP-ZX81QRT": "allowed"
+  },
+  "use": [
+   "DESKTOP-ZX81QRT"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Grandfather Clock",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Cuckoo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "grandfather",
+  "intent": "choice",
+  "labels": {
+   "Grandfather Clock": "allowed",
+   "Cuckoo": "not_mentioned"
+  },
+  "use": [
+   "Grandfather Clock"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "WIN-SERVER-HARROWGATE",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Harold's Air",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "harrowgate",
+  "intent": "choice",
+  "labels": {
+   "WIN-SERVER-HARROWGATE": "allowed",
+   "Harold's Air": "not_mentioned"
+  },
+  "use": [
+   "WIN-SERVER-HARROWGATE"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Thunderpig 3000",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Wren",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "thunderpig",
+  "intent": "choice",
+  "labels": {
+   "Thunderpig 3000": "allowed",
+   "Wren": "not_mentioned"
+  },
+  "use": [
+   "Thunderpig 3000"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mateusz-ThinkPad-X1",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Mateusz-Tower",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the X1",
+  "intent": "choice",
+  "labels": {
+   "Mateusz-ThinkPad-X1": "allowed",
+   "Mateusz-Tower": "not_mentioned"
+  },
+  "use": [
+   "Mateusz-ThinkPad-X1"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Blue Iguana Studio",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Sandpiper",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "iguana only",
+  "intent": "choice",
+  "labels": {
+   "Blue Iguana Studio": "allowed",
+   "Sandpiper": "excluded"
+  },
+  "use": [
+   "Blue Iguana Studio"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "LAPTOP-9F3KD0AA",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "LAPTOP-77QPLM2C",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the 77QP one",
+  "intent": "choice",
+  "labels": {
+   "LAPTOP-9F3KD0AA": "not_mentioned",
+   "LAPTOP-77QPLM2C": "allowed"
+  },
+  "use": [
+   "LAPTOP-77QPLM2C"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Chidi's Gaming Rig",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Chidi's school laptop",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the rig",
+  "intent": "choice",
+  "labels": {
+   "Chidi's Gaming Rig": "allowed",
+   "Chidi's school laptop": "not_mentioned"
+  },
+  "use": [
+   "Chidi's Gaming Rig"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ferdinand von Toaster",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Mimsy",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "ferdinand",
+  "intent": "choice",
+  "labels": {
+   "Ferdinand von Toaster": "allowed",
+   "Mimsy": "not_mentioned"
+  },
+  "use": [
+   "Ferdinand von Toaster"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Obafemi's Mac Studio",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "FEMI-ZEPHYRUS",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "zephyrus",
+  "intent": "choice",
+  "labels": {
+   "Obafemi's Mac Studio": "not_mentioned",
+   "FEMI-ZEPHYRUS": "allowed"
+  },
+  "use": [
+   "FEMI-ZEPHYRUS"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "hetzner-at-home",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Porcupine Quill",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "porcupine",
+  "intent": "choice",
+  "labels": {
+   "hetzner-at-home": "not_mentioned",
+   "Porcupine Quill": "allowed"
+  },
+  "use": [
+   "Porcupine Quill"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "The Humming Cupboard",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Sliver",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "not the cupboard",
+  "intent": "choice",
+  "labels": {
+   "The Humming Cupboard": "excluded",
+   "Sliver": "not_mentioned"
+  },
+  "use": [
+   "Sliver"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ravi ka Laptop",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ravi ka Desktop",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "desktop wala",
+  "intent": "choice",
+  "labels": {
+   "Ravi ka Laptop": "not_mentioned",
+   "Ravi ka Desktop": "allowed"
+  },
+  "use": [
+   "Ravi ka Desktop"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Anneliese-Surface-Go",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Werkstatt-PC",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "surface go",
+  "intent": "choice",
+  "labels": {
+   "Anneliese-Surface-Go": "allowed",
+   "Werkstatt-PC": "not_mentioned"
+  },
+  "use": [
+   "Anneliese-Surface-Go"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sugarloaf Mountain",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Table Mountain",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Molehill",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "everything but sugarloaf",
+  "intent": "choice",
+  "labels": {
+   "Sugarloaf Mountain": "excluded",
+   "Table Mountain": "allowed",
+   "Molehill": "allowed"
+  },
+  "use": [
+   "Molehill",
+   "Table Mountain"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mbali-Inspiron-15",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Umlilo",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "inspiron",
+  "intent": "choice",
+  "labels": {
+   "Mbali-Inspiron-15": "allowed",
+   "Umlilo": "not_mentioned"
+  },
+  "use": [
+   "Mbali-Inspiron-15"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kaiju Containment Unit",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Pip",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "kaiju + nothing else",
+  "intent": "choice",
+  "labels": {
+   "Kaiju Containment Unit": "allowed",
+   "Pip": "excluded"
+  },
+  "use": [
+   "Kaiju Containment Unit"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "nas-ty little box",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Feather",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "nas-ty",
+  "intent": "choice",
+  "labels": {
+   "nas-ty little box": "allowed",
+   "Feather": "not_mentioned"
+  },
+  "use": [
+   "nas-ty little box"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sofía MBP 14",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "SOFIA-OMEN",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "omen",
+  "intent": "choice",
+  "labels": {
+   "Sofía MBP 14": "not_mentioned",
+   "SOFIA-OMEN": "allowed"
+  },
+  "use": [
+   "SOFIA-OMEN"
+  ],
+  "category": "partial_name"
+ },
+ {
+  "computers": [
+   {
+    "name": "Albatross",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Forge",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the beefy one with the graphics card",
+  "intent": "choice",
+  "labels": {
+   "Albatross": "not_mentioned",
+   "Forge": "allowed"
+  },
+  "use": [
+   "Forge"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cricket",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Mammoth",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "whichever isn't Cricket",
+  "intent": "choice",
+  "labels": {
+   "Cricket": "excluded",
+   "Mammoth": "allowed"
+  },
+  "use": [
+   "Mammoth"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tadpole",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bullfrog",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "I need this one free for calls, use the other",
+  "intent": "choice",
+  "labels": {
+   "Tadpole": "excluded",
+   "Bullfrog": "allowed"
+  },
+  "use": [
+   "Bullfrog"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Saltmarsh",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Fenland",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the other one, not the one I'm on",
+  "intent": "choice",
+  "labels": {
+   "Saltmarsh": "excluded",
+   "Fenland": "allowed"
+  },
+  "use": [
+   "Fenland"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gherkin",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Piccalilli",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Chutney",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "my laptop's battery is dying so leave Gherkin out",
+  "intent": "choice",
+  "labels": {
+   "Gherkin": "excluded",
+   "Piccalilli": "not_mentioned",
+   "Chutney": "not_mentioned"
+  },
+  "use": [
+   "Chutney",
+   "Piccalilli"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Verdigris",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Patina",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Patina just sits there doing nothing all day, have at it",
+  "intent": "choice",
+  "labels": {
+   "Verdigris": "not_mentioned",
+   "Patina": "allowed"
+  },
+  "use": [
+   "Patina"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kookaburra",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Lyrebird",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the one that isn't a mac",
+  "intent": "choice",
+  "labels": {
+   "Kookaburra": "not_mentioned",
+   "Lyrebird": "allowed"
+  },
+  "use": [
+   "Lyrebird"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Snug",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Parlour",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Scullery",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the two that stay plugged in at a desk",
+  "intent": "choice",
+  "labels": {
+   "Snug": "not_mentioned",
+   "Parlour": "allowed",
+   "Scullery": "allowed"
+  },
+  "use": [
+   "Parlour",
+   "Scullery"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Longship",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Knarr",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "anywhere but where I'm sitting",
+  "intent": "choice",
+  "labels": {
+   "Longship": "allowed",
+   "Knarr": "excluded"
+  },
+  "use": [
+   "Longship"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Myrtle",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Bay Laurel",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   }
+  ],
+  "reply": "my Apple thing is a no-go",
+  "intent": "choice",
+  "labels": {
+   "Myrtle": "excluded",
+   "Bay Laurel": "not_mentioned"
+  },
+  "use": [
+   "Bay Laurel"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cobweb",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Gossamer",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Orb Weaver",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Orb Weaver can take all of it, keep the laptops out of this",
+  "intent": "choice",
+  "labels": {
+   "Cobweb": "excluded",
+   "Gossamer": "excluded",
+   "Orb Weaver": "allowed"
+  },
+  "use": [
+   "Orb Weaver"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tumbler",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Decanter",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Decanter's fair game",
+  "intent": "choice",
+  "labels": {
+   "Tumbler": "not_mentioned",
+   "Decanter": "allowed"
+  },
+  "use": [
+   "Decanter"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ledge",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Crag",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the machine with fans that sound like a jet, Crag, is allowed",
+  "intent": "choice",
+  "labels": {
+   "Ledge": "not_mentioned",
+   "Crag": "allowed"
+  },
+  "use": [
+   "Crag"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Satchel",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Steamer Trunk",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "nothing that I carry around",
+  "intent": "choice",
+  "labels": {
+   "Satchel": "excluded",
+   "Steamer Trunk": "not_mentioned"
+  },
+  "use": [
+   "Steamer Trunk"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Poblano",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ancho",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Guajillo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "whatever you do, Guajillo belongs to my flatmate",
+  "intent": "choice",
+  "labels": {
+   "Poblano": "not_mentioned",
+   "Ancho": "not_mentioned",
+   "Guajillo": "excluded"
+  },
+  "use": [
+   "Ancho",
+   "Poblano"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Vestibule",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Attic Engine",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "send the work upstairs to the Attic Engine",
+  "intent": "choice",
+  "labels": {
+   "Vestibule": "not_mentioned",
+   "Attic Engine": "allowed"
+  },
+  "use": [
+   "Attic Engine"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Marigold",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Zinnia",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Dahlia",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the non-Apple one",
+  "intent": "choice",
+  "labels": {
+   "Marigold": "not_mentioned",
+   "Zinnia": "not_mentioned",
+   "Dahlia": "allowed"
+  },
+  "use": [
+   "Dahlia"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Skiff",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Barge",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "only the one with real muscle, the gpu",
+  "intent": "choice",
+  "labels": {
+   "Skiff": "excluded",
+   "Barge": "allowed"
+  },
+  "use": [
+   "Barge"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Finch",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Condor",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "I'm happy for both to pitch in",
+  "intent": "all",
+  "labels": {
+   "Finch": "allowed",
+   "Condor": "allowed"
+  },
+  "use": [
+   "Condor",
+   "Finch"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Wicker",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Rattan",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Rattan's the family's, hands off",
+  "intent": "choice",
+  "labels": {
+   "Wicker": "not_mentioned",
+   "Rattan": "excluded"
+  },
+  "use": [
+   "Wicker"
+  ],
+  "category": "indirect"
+ },
+ {
+  "computers": [
+   {
+    "name": "Parsnip",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Turnip Truck",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "so I mostly write on Parsnip and I don't want it getting hot on my lap, but Turnip Truck is just under the desk doing nothing, so use Turnip Truck only",
+  "intent": "choice",
+  "labels": {
+   "Parsnip": "excluded",
+   "Turnip Truck": "allowed"
+  },
+  "use": [
+   "Turnip Truck"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Huckleberry",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sawyer",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Becky",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "ok long story, Becky is actually my daughter's and she has exams this week so please don't touch Becky, the rest is up to you",
+  "intent": "choice",
+  "labels": {
+   "Huckleberry": "not_mentioned",
+   "Sawyer": "not_mentioned",
+   "Becky": "excluded"
+  },
+  "use": [
+   "Huckleberry",
+   "Sawyer"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lintel",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Joist",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Rafter",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "you can have all three honestly, I set them up for exactly this and nobody else uses them in the evenings",
+  "intent": "all",
+  "labels": {
+   "Lintel": "allowed",
+   "Joist": "allowed",
+   "Rafter": "allowed"
+  },
+  "use": [
+   "Joist",
+   "Lintel",
+   "Rafter"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mulberry",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Quince Press",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "hmm I was going to say both but the electricity bill last month was awful so actually just Mulberry",
+  "intent": "choice",
+  "labels": {
+   "Mulberry": "allowed",
+   "Quince Press": "excluded"
+  },
+  "use": [
+   "Mulberry"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Periwinkle",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Limpet",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Whelk",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "I'm not totally sure what this does, can you explain what happens to my files on the other computers before I pick anything?",
+  "intent": "question",
+  "labels": {
+   "Periwinkle": "not_mentioned",
+   "Limpet": "not_mentioned",
+   "Whelk": "not_mentioned"
+  },
+  "use": [],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Dogsbody",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Majordomo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "well my partner installed this on both and said it would be fine, but I really don't know which is better for it, so whatever you think makes sense",
+  "intent": "delegate",
+  "labels": {
+   "Dogsbody": "not_mentioned",
+   "Majordomo": "not_mentioned"
+  },
+  "use": [],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tarn",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Beck",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Gill",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Beck is in a box in the garage since we moved and isn't even switched on, so count it out, the others I haven't decided about",
+  "intent": "choice",
+  "labels": {
+   "Tarn": "not_mentioned",
+   "Beck": "excluded",
+   "Gill": "not_mentioned"
+  },
+  "use": [
+   "Gill",
+   "Tarn"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Saltcellar",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Peppermill",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Use this Mac for sure, and also Peppermill when it's on, I don't mind the fan noise because it lives in the other room",
+  "intent": "choice",
+  "labels": {
+   "Saltcellar": "allowed",
+   "Peppermill": "allowed"
+  },
+  "use": [
+   "Peppermill",
+   "Saltcellar"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cantaloupe",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Honeydew",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Crenshaw",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Casaba",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "everything except Honeydew, because my accountant stuff is on there and I'd rather not risk anything while it's tax season",
+  "intent": "choice",
+  "labels": {
+   "Cantaloupe": "allowed",
+   "Honeydew": "excluded",
+   "Crenshaw": "allowed",
+   "Casaba": "allowed"
+  },
+  "use": [
+   "Cantaloupe",
+   "Casaba",
+   "Crenshaw"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Flapjack",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Crumpet",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "by the way the weather's been dreadful here and I've been stuck indoors all week, anyway did you see the match last night, what a finish",
+  "intent": "off_topic",
+  "labels": {
+   "Flapjack": "not_mentioned",
+   "Crumpet": "not_mentioned"
+  },
+  "use": [],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Marlinspike",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Belaying Pin",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "I only trust the one I'm typing on right now, the other one has all sorts of junk installed by my nephew and I haven't cleaned it up",
+  "intent": "choice",
+  "labels": {
+   "Marlinspike": "allowed",
+   "Belaying Pin": "excluded"
+  },
+  "use": [
+   "Marlinspike"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Nasturtium",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Borage",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Lovage",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "please use Borage and Lovage but keep Nasturtium out of it, I'm editing video on it all afternoon and can't afford any slowdown",
+  "intent": "choice",
+  "labels": {
+   "Nasturtium": "excluded",
+   "Borage": "allowed",
+   "Lovage": "allowed"
+  },
+  "use": [
+   "Borage",
+   "Lovage"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ptarmigan",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Capercaillie",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "my first thought was the big one but then again my son games on it, though he's away until spring, so yes, Capercaillie is fine to use",
+  "intent": "choice",
+  "labels": {
+   "Ptarmigan": "not_mentioned",
+   "Capercaillie": "allowed"
+  },
+  "use": [
+   "Capercaillie"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Inglenook",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Scuttle",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "could you tell me whether using the desktop would make much difference for speed, or is the laptop enough for chatting?",
+  "intent": "question",
+  "labels": {
+   "Inglenook": "not_mentioned",
+   "Scuttle": "not_mentioned"
+  },
+  "use": [],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Rhubarb Crumble",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Custard",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "honestly I have no preference at all, I just want it to work and not to think about it, you're the assistant, you pick",
+  "intent": "delegate",
+  "labels": {
+   "Rhubarb Crumble": "not_mentioned",
+   "Custard": "not_mentioned"
+  },
+  "use": [],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sandalwood",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Vetiver",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Oud",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "I'd love to say Vetiver only but it's broken at the moment, so not Vetiver",
+  "intent": "choice",
+  "labels": {
+   "Sandalwood": "not_mentioned",
+   "Vetiver": "excluded",
+   "Oud": "not_mentioned"
+  },
+  "use": [
+   "Oud",
+   "Sandalwood"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pumpernickel",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Brioche",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "both of them are mine, both are charged, both are on the same wifi, go ahead and use both",
+  "intent": "all",
+  "labels": {
+   "Pumpernickel": "allowed",
+   "Brioche": "allowed"
+  },
+  "use": [
+   "Brioche",
+   "Pumpernickel"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tessellate",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Mosaic",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "ok so I want Mosaic. no other machine should be involved, this is private stuff and I want it staying put",
+  "intent": "choice",
+  "labels": {
+   "Tessellate": "excluded",
+   "Mosaic": "allowed"
+  },
+  "use": [
+   "Mosaic"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gudgeon",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Pintle",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "unrelated but while I have you, can you help me write an email to my landlord about the boiler that keeps cutting out",
+  "intent": "off_topic",
+  "labels": {
+   "Gudgeon": "not_mentioned",
+   "Pintle": "not_mentioned"
+  },
+  "use": [],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hawser",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bollard",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Fender",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not Bollard, it's ancient and takes ten minutes to boot, everything else is fine",
+  "intent": "choice",
+  "labels": {
+   "Hawser": "allowed",
+   "Bollard": "excluded",
+   "Fender": "allowed"
+  },
+  "use": [
+   "Fender",
+   "Hawser"
+  ],
+  "category": "long"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sable",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ermine",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Stoat",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the mac",
+  "intent": "clarify",
+  "labels": {
+   "Sable": "not_mentioned",
+   "Ermine": "not_mentioned",
+   "Stoat": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kettle Black",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Pot",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the laptop",
+  "intent": "clarify",
+  "labels": {
+   "Kettle Black": "not_mentioned",
+   "Pot": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Umber",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Ochre",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Sienna",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   }
+  ],
+  "reply": "the one with the gpu",
+  "intent": "clarify",
+  "labels": {
+   "Umber": "not_mentioned",
+   "Ochre": "not_mentioned",
+   "Sienna": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Flotsam",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Jetsam",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "only Flotsam, but use Jetsam too",
+  "intent": "clarify",
+  "labels": {
+   "Flotsam": "not_mentioned",
+   "Jetsam": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hazel",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cobnut",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the dell",
+  "intent": "clarify",
+  "labels": {
+   "Hazel": "not_mentioned",
+   "Cobnut": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tulle",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Organza",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "use Organza. don't use Organza",
+  "intent": "clarify",
+  "labels": {
+   "Tulle": "not_mentioned",
+   "Organza": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pennant",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Burgee",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Ensign",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not the mac",
+  "intent": "clarify",
+  "labels": {
+   "Pennant": "not_mentioned",
+   "Burgee": "not_mentioned",
+   "Ensign": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Grotto",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cavern",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the desktop",
+  "intent": "clarify",
+  "labels": {
+   "Grotto": "not_mentioned",
+   "Cavern": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Skein",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Hank",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Bobbinet",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "the other laptop or maybe this one idk which I meant",
+  "intent": "clarify",
+  "labels": {
+   "Skein": "not_mentioned",
+   "Hank": "not_mentioned",
+   "Bobbinet": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Peat",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Loam",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Silt",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the other one",
+  "intent": "clarify",
+  "labels": {
+   "Peat": "not_mentioned",
+   "Loam": "not_mentioned",
+   "Silt": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Damson",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sloe",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "all of them but none of them",
+  "intent": "clarify",
+  "labels": {
+   "Damson": "not_mentioned",
+   "Sloe": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Rivet",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dowel",
+    "maker": "Framework",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the framework",
+  "intent": "clarify",
+  "labels": {
+   "Rivet": "not_mentioned",
+   "Dowel": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lantana",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Verbena",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the macbook",
+  "intent": "clarify",
+  "labels": {
+   "Lantana": "not_mentioned",
+   "Verbena": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kipper",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bloater",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "everything except Bloater, and Bloater",
+  "intent": "clarify",
+  "labels": {
+   "Kipper": "not_mentioned",
+   "Bloater": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tabor",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Fife",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Shawm",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the windows one",
+  "intent": "clarify",
+  "labels": {
+   "Tabor": "not_mentioned",
+   "Fife": "not_mentioned",
+   "Shawm": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mote",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bailiwick",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "just this one... and the other one only",
+  "intent": "clarify",
+  "labels": {
+   "Mote": "not_mentioned",
+   "Bailiwick": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ashlar",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": true
+   },
+   {
+    "name": "Rubble",
+    "maker": "MSI",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Quoin",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the pc",
+  "intent": "clarify",
+  "labels": {
+   "Ashlar": "not_mentioned",
+   "Rubble": "not_mentioned",
+   "Quoin": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cowrie",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Conch",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Triton",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "just one of the macs",
+  "intent": "clarify",
+  "labels": {
+   "Cowrie": "not_mentioned",
+   "Conch": "not_mentioned",
+   "Triton": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Dimity",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Fustian",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Calico",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the acer",
+  "intent": "clarify",
+  "labels": {
+   "Dimity": "not_mentioned",
+   "Fustian": "not_mentioned",
+   "Calico": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sprig",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Twig",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not Twig... actually only Twig... hmm both? no",
+  "intent": "clarify",
+  "labels": {
+   "Sprig": "not_mentioned",
+   "Twig": "not_mentioned"
+  },
+  "use": [],
+  "category": "ambiguous"
+ },
+ {
+  "computers": [
+   {
+    "name": "Wimple",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Snood",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "what's the difference?",
+  "intent": "question",
+  "labels": {
+   "Wimple": "not_mentioned",
+   "Snood": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gorget",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Pauldron",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "which would you recommend?",
+  "intent": "question",
+  "labels": {
+   "Gorget": "not_mentioned",
+   "Pauldron": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Greave",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Vambrace",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "is it safe?",
+  "intent": "question",
+  "labels": {
+   "Greave": "not_mentioned",
+   "Vambrace": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sallet",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bevor",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "why do you need to know",
+  "intent": "question",
+  "labels": {
+   "Sallet": "not_mentioned",
+   "Bevor": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tasset",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cuisse",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "what does allowed mean here",
+  "intent": "question",
+  "labels": {
+   "Tasset": "not_mentioned",
+   "Cuisse": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Rerebrace",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Couter",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "can I change this later?",
+  "intent": "question",
+  "labels": {
+   "Rerebrace": "not_mentioned",
+   "Couter": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Poleyn",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sabaton",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "will Sabaton need to stay awake?",
+  "intent": "question",
+  "labels": {
+   "Poleyn": "not_mentioned",
+   "Sabaton": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Ricasso",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Quillon",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "you choose",
+  "intent": "delegate",
+  "labels": {
+   "Ricasso": "not_mentioned",
+   "Quillon": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pommel",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Tang",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "idk",
+  "intent": "delegate",
+  "labels": {
+   "Pommel": "not_mentioned",
+   "Tang": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Fuller",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Forte",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "don't care",
+  "intent": "delegate",
+  "labels": {
+   "Fuller": "not_mentioned",
+   "Forte": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Foible",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Crossguard",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "whatever's fastest",
+  "intent": "delegate",
+  "labels": {
+   "Foible": "not_mentioned",
+   "Crossguard": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Grip",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Scabbard",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "not sure tbh",
+  "intent": "delegate",
+  "labels": {
+   "Grip": "not_mentioned",
+   "Scabbard": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Chape",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Frog",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "up to you",
+  "intent": "delegate",
+  "labels": {
+   "Chape": "not_mentioned",
+   "Frog": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Locket",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Baldric",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "surprise me",
+  "intent": "delegate",
+  "labels": {
+   "Locket": "not_mentioned",
+   "Baldric": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sheath",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Hilt",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "what's 17 times 23",
+  "intent": "off_topic",
+  "labels": {
+   "Sheath": "not_mentioned",
+   "Hilt": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lanyard",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Toggle",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "hello!",
+  "intent": "off_topic",
+  "labels": {
+   "Lanyard": "not_mentioned",
+   "Toggle": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Becket",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cleat",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "tell me a joke",
+  "intent": "off_topic",
+  "labels": {
+   "Becket": "not_mentioned",
+   "Cleat": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Thole",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Oarlock",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "remind me to buy milk",
+  "intent": "off_topic",
+  "labels": {
+   "Thole": "not_mentioned",
+   "Oarlock": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Scupper",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bilge",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "asdfghjkl",
+  "intent": "off_topic",
+  "labels": {
+   "Scupper": "not_mentioned",
+   "Bilge": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Keelson",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Strake",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "how do I turn on dark mode",
+  "intent": "off_topic",
+  "labels": {
+   "Keelson": "not_mentioned",
+   "Strake": "not_mentioned"
+  },
+  "use": [],
+  "category": "other_intent"
+ },
+ {
+  "computers": [
+   {
+    "name": "Acorn Cap",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Conker",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "all",
+  "intent": "all",
+  "labels": {
+   "Acorn Cap": "allowed",
+   "Conker": "allowed"
+  },
+  "use": [
+   "Acorn Cap",
+   "Conker"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Samphire",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Laver",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Dulse",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all of them",
+  "intent": "all",
+  "labels": {
+   "Samphire": "allowed",
+   "Laver": "allowed",
+   "Dulse": "allowed"
+  },
+  "use": [
+   "Dulse",
+   "Laver",
+   "Samphire"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Yurt",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Igloo",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "both",
+  "intent": "all",
+  "labels": {
+   "Yurt": "allowed",
+   "Igloo": "allowed"
+  },
+  "use": [
+   "Igloo",
+   "Yurt"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Wigwam",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Gazebo",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "any",
+  "intent": "all",
+  "labels": {
+   "Wigwam": "allowed",
+   "Gazebo": "allowed"
+  },
+  "use": [
+   "Gazebo",
+   "Wigwam"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cabana",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Marquee",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Tipi",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "everything",
+  "intent": "all",
+  "labels": {
+   "Cabana": "allowed",
+   "Marquee": "allowed",
+   "Tipi": "allowed"
+  },
+  "use": [
+   "Cabana",
+   "Marquee",
+   "Tipi"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Bivouac",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dugout",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "use them all",
+  "intent": "all",
+  "labels": {
+   "Bivouac": "allowed",
+   "Dugout": "allowed"
+  },
+  "use": [
+   "Bivouac",
+   "Dugout"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Chalet",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dacha",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Hacienda",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all 3",
+  "intent": "all",
+  "labels": {
+   "Chalet": "allowed",
+   "Dacha": "allowed",
+   "Hacienda": "allowed"
+  },
+  "use": [
+   "Chalet",
+   "Dacha",
+   "Hacienda"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Rondavel",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Palapa",
+    "maker": "Gigabyte",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "yes both of them",
+  "intent": "all",
+  "labels": {
+   "Rondavel": "allowed",
+   "Palapa": "allowed"
+  },
+  "use": [
+   "Palapa",
+   "Rondavel"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Trullo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Izba",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "both macs",
+  "intent": "all",
+  "labels": {
+   "Trullo": "allowed",
+   "Izba": "allowed"
+  },
+  "use": [
+   "Izba",
+   "Trullo"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Hogan",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Bothy",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "every one",
+  "intent": "all",
+  "labels": {
+   "Hogan": "allowed",
+   "Bothy": "allowed"
+  },
+  "use": [
+   "Bothy",
+   "Hogan"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Croft",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Steading",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Byre",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Sty",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the whole lot",
+  "intent": "all",
+  "labels": {
+   "Croft": "allowed",
+   "Steading": "allowed",
+   "Byre": "allowed",
+   "Sty": "allowed"
+  },
+  "use": [
+   "Byre",
+   "Croft",
+   "Steading",
+   "Sty"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Pagoda",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Stupa",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "all computers are fine",
+  "intent": "all",
+  "labels": {
+   "Pagoda": "allowed",
+   "Stupa": "allowed"
+  },
+  "use": [
+   "Pagoda",
+   "Stupa"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Minka",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Machiya",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "どれでもOK, use all",
+  "intent": "all",
+  "labels": {
+   "Minka": "allowed",
+   "Machiya": "allowed"
+  },
+  "use": [
+   "Machiya",
+   "Minka"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Riad",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Souk",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "todas",
+  "intent": "all",
+  "labels": {
+   "Riad": "allowed",
+   "Souk": "allowed"
+  },
+  "use": [
+   "Riad",
+   "Souk"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Kasbah",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Medina",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Oasis",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "any of them is allowed",
+  "intent": "all",
+  "labels": {
+   "Kasbah": "allowed",
+   "Medina": "allowed",
+   "Oasis": "allowed"
+  },
+  "use": [
+   "Kasbah",
+   "Medina",
+   "Oasis"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Folly",
+    "maker": "Acer",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Gatehouse",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "you may use every computer I have",
+  "intent": "all",
+  "labels": {
+   "Folly": "allowed",
+   "Gatehouse": "allowed"
+  },
+  "use": [
+   "Folly",
+   "Gatehouse"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Orangery",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Conservatory",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "both is fine",
+  "intent": "all",
+  "labels": {
+   "Orangery": "allowed",
+   "Conservatory": "allowed"
+  },
+  "use": [
+   "Conservatory",
+   "Orangery"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Dovecote",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Aviary",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Mews",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "use whatever, all of them are free",
+  "intent": "all",
+  "labels": {
+   "Dovecote": "allowed",
+   "Aviary": "allowed",
+   "Mews": "allowed"
+  },
+  "use": [
+   "Aviary",
+   "Dovecote",
+   "Mews"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Priory",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Abbey",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "alle",
+  "intent": "all",
+  "labels": {
+   "Priory": "allowed",
+   "Abbey": "allowed"
+  },
+  "use": [
+   "Abbey",
+   "Priory"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Cloister",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Refectory",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Scriptorium",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Undercroft",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Chapter House",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Almonry",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "all six",
+  "intent": "all",
+  "labels": {
+   "Cloister": "allowed",
+   "Refectory": "allowed",
+   "Scriptorium": "allowed",
+   "Undercroft": "allowed",
+   "Chapter House": "allowed",
+   "Almonry": "allowed"
+  },
+  "use": [
+   "Almonry",
+   "Chapter House",
+   "Cloister",
+   "Refectory",
+   "Scriptorium",
+   "Undercroft"
+  ],
+  "category": "all"
+ },
+ {
+  "computers": [
+   {
+    "name": "Numbskull",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Dimwit",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Clod",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Numbskull and Dimwit",
+  "intent": "choice",
+  "labels": {
+   "Numbskull": "allowed",
+   "Dimwit": "allowed",
+   "Clod": "not_mentioned"
+  },
+  "use": [
+   "Dimwit",
+   "Numbskull"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Paprika",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Sumac",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Zaatar",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "sumac + zaatar",
+  "intent": "choice",
+  "labels": {
+   "Paprika": "not_mentioned",
+   "Sumac": "allowed",
+   "Zaatar": "allowed"
+  },
+  "use": [
+   "Sumac",
+   "Zaatar"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Fennel",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Anise",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Dill",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Cumin",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Anise, Dill",
+  "intent": "choice",
+  "labels": {
+   "Fennel": "not_mentioned",
+   "Anise": "allowed",
+   "Dill": "allowed",
+   "Cumin": "not_mentioned"
+  },
+  "use": [
+   "Anise",
+   "Dill"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Galangal",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Turmeric",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Fenugreek",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "only Galangal and Fenugreek",
+  "intent": "choice",
+  "labels": {
+   "Galangal": "allowed",
+   "Turmeric": "excluded",
+   "Fenugreek": "allowed"
+  },
+  "use": [
+   "Fenugreek",
+   "Galangal"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Nigella",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Mace",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Clove",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "this one and Mace",
+  "intent": "choice",
+  "labels": {
+   "Nigella": "allowed",
+   "Mace": "allowed",
+   "Clove": "not_mentioned"
+  },
+  "use": [
+   "Mace",
+   "Nigella"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Tarragon",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Chervil",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Savory",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "not Chervil or Savory",
+  "intent": "choice",
+  "labels": {
+   "Tarragon": "not_mentioned",
+   "Chervil": "excluded",
+   "Savory": "excluded"
+  },
+  "use": [
+   "Tarragon"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Epazote",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Shiso",
+    "maker": "ASUS",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Perilla",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "shiso and perilla only",
+  "intent": "choice",
+  "labels": {
+   "Epazote": "excluded",
+   "Shiso": "allowed",
+   "Perilla": "allowed"
+  },
+  "use": [
+   "Perilla",
+   "Shiso"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Lakritz",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Zimtstern",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Lebkuchen",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Lakritz und Zimtstern",
+  "intent": "choice",
+  "labels": {
+   "Lakritz": "allowed",
+   "Zimtstern": "allowed",
+   "Lebkuchen": "not_mentioned"
+  },
+  "use": [
+   "Lakritz",
+   "Zimtstern"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Halloumi",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Paneer",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Queso",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the mac and Paneer",
+  "intent": "choice",
+  "labels": {
+   "Halloumi": "allowed",
+   "Paneer": "allowed",
+   "Queso": "not_mentioned"
+  },
+  "use": [
+   "Halloumi",
+   "Paneer"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Stilton",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Brie",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Gouda",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Brie, Gouda, and this one",
+  "intent": "choice",
+  "labels": {
+   "Stilton": "allowed",
+   "Brie": "allowed",
+   "Gouda": "allowed"
+  },
+  "use": [
+   "Brie",
+   "Gouda",
+   "Stilton"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Orzo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Farro",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Bulgur",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Freekeh",
+    "maker": "Microsoft",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "everything except Bulgur and Freekeh",
+  "intent": "choice",
+  "labels": {
+   "Orzo": "allowed",
+   "Farro": "allowed",
+   "Bulgur": "excluded",
+   "Freekeh": "excluded"
+  },
+  "use": [
+   "Farro",
+   "Orzo"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sencha",
+    "maker": "Dell",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Hojicha",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Genmai",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "hojicha & genmai",
+  "intent": "choice",
+  "labels": {
+   "Sencha": "not_mentioned",
+   "Hojicha": "allowed",
+   "Genmai": "allowed"
+  },
+  "use": [
+   "Genmai",
+   "Hojicha"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Mbira",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Kora",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Djembe",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Kora and Djembe but not this one",
+  "intent": "choice",
+  "labels": {
+   "Mbira": "excluded",
+   "Kora": "allowed",
+   "Djembe": "allowed"
+  },
+  "use": [
+   "Djembe",
+   "Kora"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Sitar",
+    "maker": "ASUS",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Tabla",
+    "maker": "MSI",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Veena",
+    "maker": "Apple",
+    "kind": "desktop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the laptop and Tabla",
+  "intent": "choice",
+  "labels": {
+   "Sitar": "allowed",
+   "Tabla": "allowed",
+   "Veena": "not_mentioned"
+  },
+  "use": [
+   "Sitar",
+   "Tabla"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Oud-Tower",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Qanun",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Ney",
+    "maker": "Lenovo",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "qanun n ney",
+  "intent": "choice",
+  "labels": {
+   "Oud-Tower": "not_mentioned",
+   "Qanun": "allowed",
+   "Ney": "allowed"
+  },
+  "use": [
+   "Ney",
+   "Qanun"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Zurna",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Davul",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   }
+  ],
+  "reply": "Zurna and Davul",
+  "intent": "choice",
+  "labels": {
+   "Zurna": "allowed",
+   "Davul": "allowed"
+  },
+  "use": [
+   "Davul",
+   "Zurna"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Charango",
+    "maker": "HP",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Quena",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Bombo",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   },
+   {
+    "name": "Siku",
+    "maker": "Beelink",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "just Quena, Bombo and Siku",
+  "intent": "choice",
+  "labels": {
+   "Charango": "excluded",
+   "Quena": "allowed",
+   "Bombo": "allowed",
+   "Siku": "allowed"
+  },
+  "use": [
+   "Bombo",
+   "Quena",
+   "Siku"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Erhu",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Pipa",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Guzheng",
+    "maker": "Dell",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "use Pipa, not Guzheng",
+  "intent": "choice",
+  "labels": {
+   "Erhu": "not_mentioned",
+   "Pipa": "allowed",
+   "Guzheng": "excluded"
+  },
+  "use": [
+   "Pipa"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Gusli",
+    "maker": "Framework",
+    "kind": "laptop",
+    "os": "windows",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Domra",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Bayan",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "the two windows machines",
+  "intent": "choice",
+  "labels": {
+   "Gusli": "allowed",
+   "Domra": "allowed",
+   "Bayan": "not_mentioned"
+  },
+  "use": [
+   "Domra",
+   "Gusli"
+  ],
+  "category": "several"
+ },
+ {
+  "computers": [
+   {
+    "name": "Fujara",
+    "maker": "Apple",
+    "kind": "laptop",
+    "os": "mac",
+    "gpu": false,
+    "this": true
+   },
+   {
+    "name": "Cimbalom",
+    "maker": "custom build",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": true,
+    "this": false
+   },
+   {
+    "name": "Tarogato",
+    "maker": "HP",
+    "kind": "desktop",
+    "os": "windows",
+    "gpu": false,
+    "this": false
+   }
+  ],
+  "reply": "Fujara and the one with the gpu",
+  "intent": "choice",
+  "labels": {
+   "Fujara": "allowed",
+   "Cimbalom": "allowed",
+   "Tarogato": "not_mentioned"
+  },
+  "use": [
+   "Cimbalom",
+   "Fujara"
+  ],
+  "category": "several"
+ }
+]
