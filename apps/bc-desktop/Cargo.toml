@@ -9,10 +9,15 @@ publish.workspace = true
 [build-dependencies]
 tauri-build.workspace = true
 
+[features]
+default = []
+# Off by default so public releases of Sidle ship without Harbor. Enable locally with
+# `--features harbor-tools` for a private desktop build that exposes the `harbor` tool
+# in the Agent page.
+harbor-tools = ["bc-cli/harbor-tools"]
+
 [dependencies]
-# harbor-tools pulls the harness (categories, probes, external-tool registry) into the
-# Agent page: the `harbor` tool lets any exploit-work prompt reach it.
-bc-cli = { workspace = true, features = ["harbor-tools"] }
+bc-cli.workspace = true
 bc-agent.workspace = true
 bc-cloud.workspace = true
 bc-auth.workspace = true

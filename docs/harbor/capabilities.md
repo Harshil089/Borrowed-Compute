@@ -34,6 +34,21 @@ sidle harbor resume --evidence <dir>          # lift the kill switch
 `R0` (GET/HEAD/OPTIONS only). `--allow-out-of-scope` is explicit: every out-of-scope
 pass logs a warning and lands as a note on the finding (persisted with the row).
 
+## Private desktop build
+
+Public `bc-desktop` releases do not include Harbor. For a local private desktop build
+that exposes the `harbor` tool in the Agent page, pass `--features harbor-tools`:
+
+```
+cargo run -p bc-desktop --features harbor-tools
+```
+
+Or from `apps/bc-desktop` for a bundled build:
+
+```
+npx @tauri-apps/cli@2.12.4 build --features harbor-tools
+```
+
 ## Configuration
 
 `harbor.example.toml` (repo root) is the committed shape; copy to `harbor.toml`
