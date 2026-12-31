@@ -218,6 +218,7 @@ for src in sorted((HERE / "src").glob("*.html")):
 <body>
 {part("sprite.html")}
 {header}
+{part("mesh-bg.html").strip()}
 {body}
 {part("footer.html")}
 </body>
