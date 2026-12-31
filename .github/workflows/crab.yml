@@ -1,0 +1,31 @@
+name: crab
+
+# Runs the crab's text model on real Mac and Windows: the linker and the model must read
+# replies as the Python they were trained with did. The Mac job also builds the app.
+on:
+  pull_request:
+    paths: [crates/bc-crab/**, apps/bc-desktop/**, Cargo.lock, .github/crab-model.sh, .github/workflows/crab.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: rustup toolchain install 1.91 --profile minimal
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Fetch the model
+        shell: bash
+        run: sh .github/crab-model.sh "$RUNNER_TEMP/crab"
+      - name: Test against Python's answers
+        shell: bash
+        run: BC_CRAB_MODEL="$RUNNER_TEMP/crab" cargo test -p bc-crab --release -- --include-ignored --nocapture
+      - name: Build the Mac app
+        if: runner.os == 'macOS'
+        run: cargo build -p bc-desktop
