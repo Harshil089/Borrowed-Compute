@@ -33,7 +33,8 @@ function memories(t) {
     if (/^\s*(?:of )?(?:ssd|disk|storage|drive|hard|hdd|free space)/.test(after) || /(?:ssd|disk|storage)\s*(?:of|is|:)?\s*$/.test(before)) continue;
     // A limit on the model, not a computer's memory.
     if (/(?:under|below|less than|at most|max(?:imum)?(?: of)?|smaller than|up to)\s*$/.test(before) && /model|^\s*(?:model|download|file)?\s*$/.test(`${before}${after}`) && /model|download|file/.test(t)) continue;
-    const vram = /^\s*(?:of )?(?:vram|video|graphics|gpu)/.test(after) || /(?:vram|graphics card|gpu|rtx ?\d*|gtx ?\d*|\d0[5-9]0(?: ti)?)\s*(?:with|of|is|has|:)?\s*$/.test(before) && !/ram|memory/.test(m[0]);
+    const vram = /^\s*(?:of )?(?:vram|video|graphics|gpu)/.test(after) || /(?:vram|graphics card|gpu|rtx ?\d*|gtx ?\d*|\d0[5-9]0(?: ti)?)\s*(?:with|of|is|has|:)?\s*$/.test(before) && !/ram|memory/.test(m[0])
+      || /\b(?:rtx|gtx) ?\d{3,4}(?: ?ti)?\s*(?:\(|with |at )?\s*$/.test(before);
     // "2x24gb", "2 machines of 24gb", "two 16 gig laptops".
     const counted = before.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s*(?:x|×|\\*)\\s*$`))
       || before.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s+(?:identical |other |more |of |the )*(?:${MACHINE})?\\s*(?:(?:of|with|having|each|at|that have|which have|are|have)\\s+)*(?:a |an )?$`))
@@ -59,6 +60,11 @@ function hardware(t, known, asked) {
     return { ...known, list: known.list.map((x) => (x === denied[0] ? Number(right[1]) : x)), assumedOne: false };
   }
   const found = memories(said);
+  const other = said.match(/\bother(?: one)?(?: (?:is|has|only has|is only|one has))? (?:an? |only )?(\d{1,4})(?: ?(?:gb|gigs?))?\b/);
+  if (other) {
+    const first = found.find((m) => m.gb !== Number(other[1]))?.gb ?? known?.list?.[0];
+    if (first) return { list: [first, Number(other[1])], gpu: !!known?.gpu, vram: known?.vram || 0, assumedOne: false };
+  }
   const ram = found.filter((m) => !m.vram);
   const gpu = found.some((m) => m.vram) || /\b(rtx|gtx|nvidia|graphics card|vram|cuda)\b/.test(said);
   const vram = found.find((m) => m.vram)?.gb;
@@ -88,7 +94,7 @@ function hardware(t, known, asked) {
     else if (count && have) list = count <= have.length ? have.slice(0, count) : [...have, ...Array(count - have.length).fill(have[have.length - 1])];
     else {
       // "actually make it 3", "add 1 more".
-      const change = have && said.match(/\b(?:make (?:it|that)|actually|i have|there are|it's)\s+(\d{1,2})\b(?!\s*(?:gb|gig|g\b))/);
+      const change = have && said.match(/\b(?:make (?:it|that)|actually|i have|i had|there are|there were|it was|it's)\s+(\d{1,2})\b(?!\s*(?:gb|gig|g\b))/);
       const more = have && adding && said.match(new RegExp(`\\b(?:add|plus|another)\\b[^\\d]*(\\d{1,2})?`));
       if (change) list = Array(Number(change[1])).fill(have[have.length - 1]);
       else if (more) list = [...have, ...Array(Number(more[1] || 1)).fill(have[have.length - 1])];
@@ -162,7 +168,7 @@ const FAMILY = /\b(llama|qwen|mistral|mixtral|gemma|deepseek|phi ?\d|gpt[- ]?oss
 
 // ---- The whole message ----
 
-const YES = /^(?:(?:y|yes|yeah|yea|yep|yup|ya|sure|ok|okay|k|alright|fine|go ahead|go for it|do it|do that|apply(?: it| that)?|sounds (?:good|great|fine)|looks (?:good|great|fine)|fill it(?: in)?|yes please|please(?: do)?|perfect|great|that works|use it|use that|let's do it|lets do it)(?:[ ,.!]+|$))+(?:please|then|thanks)?[.!]*$/;
+const YES = /^(?:(?:y|yes|yeah|yea|yep|yup|ya|sure|ok|okay|k|alright|fine|go ahead|go for it|do it|do that|apply(?: it| that)?|sounds (?:good|great|fine)|looks (?:good|great|fine)|fill it(?: in)?|yes please|please(?: do)?|perfect|great|that works|use it|use that|let's do it|lets do it)(?:[ ,.!]+(?:and )?|$))+(?:please|then|thanks)?[.!]*$/;
 const NO = /^(?:n|no|nope|nah|not now|not yet|don't|dont|do not|cancel|no thanks|no thank you|leave it|never ?mind|forget it)[.!]*$/;
 
 /** What `text` says. `asked` is the question on screen, `known` the computers already
@@ -202,19 +208,30 @@ function read(text, { computers = [], known = null, asked = "" } = {}) {
 
   if (/\b(team|several people|many (?:people|users|requests|at once)|multiple (?:people|users|requests)|batch|at once|parallel|concurren\w*)\b/.test(t)) out.matters = "many";
   else if (/\b(overnight|accura\w*|best|smart\w*|quality|careful|better answers?|most capable|strongest)\b/.test(t)) out.matters = "good";
-  else if (/\b(quick\w*|fast\w*|snappy|instant|speed|responsive|low latency)\b/.test(t) && !/\bhow (?:fast|quick)\b/.test(t)) out.matters = "fast";
+  else if (/\b(quick\w*|fast\w*|snappy|instant|speed|responsive|low latency|too slow)\b/.test(t) && !/\bhow (?:fast|quick)\b/.test(t)) out.matters = "fast";
   else if (/\b(balanced?|middle|in between|fits? well|good fit)\b/.test(t)) out.matters = "balanced";
   if (/\b(you (?:pick|choose|decide)|up to you|whatever|anything(?: is fine)?|don'?t (?:care|mind|know)|dunno|not sure|no idea|no preference|surprise me)\b/.test(t)) out.any = true;
 
-  if (/\b(smaller|lighter|tinier|too (?:big|large|heavy)|less memory|a size down)\b/.test(t)) out.size = "smaller";
+  if (/\b(biggest|largest)\b/.test(t)) out.size = "biggest";
+  else if (/\b(smaller|lighter|tinier|different (?:model|one)|another (?:model|one)|too (?:big|large|heavy)|less memory|a size down)\b/.test(t)) out.size = "smaller";
   else if (/\b(bigger|larger|too small|more powerful|stronger|a size up|something bigger)\b/.test(t)) out.size = "bigger";
 
   out.wantsModel = /\b(models?|llm|recommend\w*|suggest\w*|which one|pick (?:one|me)|choose one|local ai|run (?:ai|a model))\b/.test(t);
 
   if (/\bwhere\b.*\brun\b|\b(run|build|test|compile|execute)\b(?: \w+){0,3} (?:project|code|tests?|app|script|build|folder)\b|\brun (?:it|this)\b|\b(project|tests?|build)\b.*\b(run|where)\b/.test(t) && !/\bmodels?\b|\bllm\b/.test(t)) out.run = true;
 
+  // Asking Hermit to do a model's work.
+  out.chore = /^(?:(?:can|could|will) you |please )?(?:write|make|draw|tell|sing|compose|translate|summari[sz]e|fix|solve) (?:me |us )?(?:a|an|this|my|the)\b/.test(t) && !/\bmodel\b/.test(t);
+  if (/\bwhich computer (?:should|do|can) i use\b/.test(t)) out.run = true;
+
   if (!out.topic) {
-    if (/\bwho are you\b|\bwhat are you\b|\bwhat (?:can|do) you\b|\byour name\b|^help[.!?]*$|\bare you (?:a |an )?(?:bot|ai|human|real)\b/.test(t)) out.topic = "about";
+    if (/\bhow much (?:ram|memory)\b|\bwhat (?:do|would|will) i (?:need|have to buy)\b.*\b(?:run|for)\b/.test(t)) out.topic = "need";
+    else if (/\b(?:can'?t|cannot|unable to|fail\w*|won'?t|doesn'?t|does not|not)\b.*\b(?:pair|connect|show(?:ing)?(?: up)?|appear|find|see)\b|\bpair\w*\b.*\b(?:fail|broken|wrong|not work|doesn'?t work)\w*|\bcode\b.*\b(?:doesn'?t|not|wrong)\b/.test(t)) out.topic = "trouble";
+    else if (/\bnot enough memory\b|\bout of memory\b|\b(?:doesn'?t|won'?t|does not) (?:fit|load)\b/.test(t)) out.topic = "oom";
+    else if (/\b(?:linux|android|ios|iphone|ipad)\b|\bwhat about windows\b|\bwork(?:s)? on (?:windows|mac)\b/.test(t)) out.topic = "os";
+    else if (/\bwhat (?:happens|does) .*\b(?:yes|apply)\b/.test(t)) out.topic = "after";
+    else if (/\bis (?:it|that) (?:any )?good\b|\bgood enough\b/.test(t)) out.topic = "why";
+    else if (/\bwho are you\b|\bwhat are you\b|\bwhat (?:can|do) you\b|\byour name\b|^help[.!?]*$|\bare you (?:a |an )?(?:bot|ai|human|real)\b/.test(t)) out.topic = "about";
     else if (/\b(privacy|private|offline|without internet|need (?:the )?internet|my data|data (?:sent|leave|go)|leaves? (?:my|this) computer|send\w* (?:anything|data|it) (?:anywhere|online)|is it safe|secure)\b/.test(t)) out.topic = "privacy";
     else if (/\b(share|friend'?s?|guest|invite|someone else'?s?|coworker|colleague)\b/.test(t)) out.topic = "share";
     else if (/\b(stop|kill|shut ?down|turn off)\b.*\b(model|it|serving|server)\b|^stop[.!]*$|\b(start|launch|pair|connect|approve)\b (?:it|them|that|the model)\b(?: (?:for me|now))?[.!]*$|\bfor me\b.*\b(start|pair|approve|stop)\b|\b(start|pair|approve|stop)\b.*\bfor me\b/.test(t)) out.topic = "act";

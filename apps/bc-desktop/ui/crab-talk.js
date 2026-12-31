@@ -43,7 +43,7 @@ const gb = (n) => `${n < 10 ? Number(n.toFixed(1)) : Math.round(n * 10) / 10} GB
 const andList = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`);
 
 function describe(list) {
-  if (list.every((x) => x === list[0])) return list.length === 1 ? `a ${list[0]} GB computer` : `${list.length} computers with ${list[0]} GB each`;
+  if (list.every((x) => x === list[0])) return list.length === 1 ? `${/^(8|11|18|8\d)$/.test(list[0]) ? "an" : "a"} ${list[0]} GB computer` : `${list.length} computers with ${list[0]} GB each`;
   return `computers with ${andList(list.map((x) => `${x} GB`))}`;
 }
 
@@ -60,6 +60,7 @@ function create(env) {
   let asks = {};
   let misses = 0;
   let turn = 0;
+  let settingUp = false;
 
   // A different wording each time, the same for the same conversation.
   const vary = (...ways) => ways[turn % ways.length];
@@ -107,7 +108,7 @@ function create(env) {
 
   // What to do after a model was sized for computers that were only described.
   function nextFor(count) {
-    if (count < 2) return "";
+    if (count < 2 || settingUp) return "";
     return others().length ? "Say “use my computers” and I'll check the paired ones for real." : "First the computers need pairing; ask me how.";
   }
 
@@ -120,6 +121,7 @@ function create(env) {
   // is only one if the size really changes.
   async function candidates(size) {
     if (facts.model) return [facts.model];
+    if (size === "biggest") return BY_SIZE;
     if (size && proposal?.model) {
       const at = BY_SIZE.indexOf(proposal.model);
       if (at >= 0) {
@@ -243,9 +245,9 @@ function create(env) {
     return [{ text: lines.join(" ") }, { text: vary("Should I fill it in? Nothing starts until you press Start.", "Say “yes” or press Apply to fill it in. Starting stays with you."), proposal: true }];
   }
 
-  async function recommend(size) {
+  async function recommend(size, mine) {
     // Nothing is known at all: one question, once.
-    if (!size && !facts.hw && !facts.model && !facts.use && !facts.matters && !facts.limit && !facts.alone && !facts.exclude && !asks.use) {
+    if (!size && !facts.hw && !facts.model && !facts.use && !facts.matters && !facts.limit && !facts.alone && !facts.exclude && !asks.use && !mine) {
       return [ask("use", `${vary("Sure.", "Happy to.", "Let's find one.")} What will you use it for? You can also just tell me what computers you have, like “two with 16 GB”.`)];
     }
     return facts.hw ? sizeDescribed(size) : sizePaired(size);
@@ -349,8 +351,21 @@ function create(env) {
       case "list": return list();
       case "status": return status();
       case "setup": return setupSteps();
+      case "trouble": return { text: "Check that Sidle is open on the other computer, signed in to the same account, with Lend this device on. Press Pair here, then type the code this computer shows into the request under This device over there. Three wrong codes drop the request; press Pair again." };
+      case "oom": return { text: "Then it needs a smaller model or more memory. Say “smaller”, close some programs, or add a computer and ask me again." };
+      case "os": return { text: "Sidle runs on Mac and Windows, and either can borrow from the other. I don't know of a version for anything else." };
+      case "after": return { text: "Yes only fills in the page. Nothing downloads or starts until you press Start, and “undo” puts it back." };
       default: return null;
     }
+  }
+
+  // "How much memory for the 70B?"
+  async function howMuch(model) {
+    const f = (await env.fits([])).find((x) => x.name === model);
+    if (!f) return { text: `I don't know ${nameOf(model)}'s size. Paste its link on the Mesh page and the planner reads it.` };
+    // The planner fills 85% of what is free.
+    const total = Math.ceil(f.gb / (FREE_SHARE * 0.85));
+    return { text: `${nameOf(model)} is ${gb(f.gb)}. I'd want about ${total} GB of memory in total, across one computer or several, assuming three quarters of it is free. Tell me what you have and I'll check.` };
   }
 
   // ---- A turn ----
@@ -410,6 +425,24 @@ function create(env) {
       if (!before) return out({ text: "There's nothing to undo yet." });
       ({ facts, proposal, asked, asks } = before);
       return out({ text: proposal ? `Back to ${proposal.kind === "run" ? proposal.name : nameOf(proposal.model)}.` : "Taken back." }, proposal ? { text: "Say “yes” to fill it in.", proposal: true } : []);
+    }
+
+    if (r.chore) {
+      misses = 0;
+      return out({ text: "I only help choose and set up models. The Agent page is where a running model does that kind of work." });
+    }
+    if (r.topic === "need" && r.model) {
+      misses = 0;
+      return out(await howMuch(r.model));
+    }
+    if (r.topic === "need") r.topic = null, r.wantsModel = true;
+    // "How do I use my two computers together?" is about setting up; sizes can come after.
+    if (r.topic === "setup" && r.hw && !r.hw.list && !r.wantsModel) {
+      save();
+      facts.hw = { ...r.hw };
+      misses = 0;
+      const steps = setupSteps();
+      return out(steps, { text: "Tell me how much memory each has and I'll pick a model for them." }, (asked = "ram") && []);
     }
 
     const changes = r.hw || r.use || r.matters || r.size || r.model || r.limit || r.alone || r.exclude || r.include || r.run || r.mine;
@@ -501,7 +534,8 @@ function create(env) {
     if (wants || answering) {
       misses = 0;
       facts.run = false;
-      const messages = await recommend(r.size);
+      settingUp = r.topic === "setup";
+      const messages = await recommend(r.size, r.mine);
       if (r.topic === "setup") messages.push(setupSteps());
       return out(messages);
     }

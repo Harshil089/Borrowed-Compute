@@ -218,3 +218,29 @@ test("replies stay short, name no unknown model and invent no speed", async () =
   }
   assert.ok(Object.values(NAMES).length);
 });
+
+test("messy messages are still read", async () => {
+  const cases = [
+    ["my rig: 128GB ram + 2x rtx 3090 (24gb each)", /a 128 GB computer.*graphics card/],
+    ["how much ram do i need for llama 70b", /39\.6 GB.*about 63 GB/],
+    ["how do i make my two computers work together?", /Install Sidle.*how much memory/i],
+    ["why can't i pair", /Three wrong codes/],
+    ["my other computer doesnt show up", /Lend this device/],
+    ["it says not enough memory", /smaller/],
+    ["does it work on linux", /Mac and Windows/],
+    ["can you write me a poem", /only help choose/],
+    ["i want something small and fast, i only have 8gb", /an 8 GB computer.*quick replies/],
+  ];
+  for (const [line, want] of cases) {
+    const [got] = await play(hermit(), line);
+    assert.match(got.text, want, line);
+  }
+  const [, other] = await play(hermit(), "2 machines of 24gb", "only one of them has 24, the other is 8");
+  assert.match(other.text, /24 GB and 8 GB/);
+  const [, three] = await play(hermit(), "2 machines of 24gb", "what if i had 3");
+  assert.match(three.text, /3 computers with 24 GB each/);
+  const [, press] = await play(hermit(), "2 machines of 24gb", "what happens if i press yes");
+  assert.match(press.text, /Nothing downloads or starts/);
+  const [, go] = await play(hermit(), "2 machines of 24gb", "yeah go ahead and apply it");
+  assert.equal(go.action, "apply");
+});
