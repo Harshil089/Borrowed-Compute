@@ -377,9 +377,11 @@ function create(env) {
     // Where the words already say what is being asked, the model does not add wishes.
     const settled = r.topic || r.yes || r.no || r.reset || r.undo;
     const use = settled ? null : sure(model.use), priority = settled ? null : sure(model.priority), about = sure(model.topic), confirm = sure(model.confirm), size = sure(model.size);
-    if (["chat", "code", "docs", "reasoning", "writing"].includes(use)) r.use ||= use === "writing" ? "chat" : use;
+    // It only adds what nobody has said: it never changes a wish already stated, and
+    // "balanced" is what happens anyway.
+    if (["chat", "code", "docs", "reasoning", "writing"].includes(use) && (!facts.use || asked === "use")) r.use ||= use === "writing" ? "chat" : use;
     if (use === "run_job" || about === "run") r.run ||= !r.wantsModel && !r.hw;
-    if (["fast", "quality", "balanced", "many"].includes(priority)) r.matters ||= priority === "quality" ? "good" : priority;
+    if (["fast", "quality", "many"].includes(priority) && !facts.matters) r.matters ||= priority === "quality" ? "good" : priority;
     if (use === "any" || use === "delegate" || priority === "any" || priority === "delegate") r.any = true;
     if (!r.topic && !r.run) {
       if (["setup", "why", "about", "greet", "thanks"].includes(about)) r.topic = about;

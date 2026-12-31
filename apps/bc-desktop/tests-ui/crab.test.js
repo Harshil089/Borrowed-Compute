@@ -203,6 +203,9 @@ test("the text model fills what words alone did not, only when sure", async () =
   got = await talk.say("i want it to think hard", { priority: sure("quality"), use: sure("reasoning"), topic: sure("need") });
   assert.equal(talk.facts().matters, "good");
   assert.ok(got.messages.length);
+  await talk.say("something else", { priority: sure("balanced"), use: sure("chat") });
+  assert.equal(talk.facts().matters, "good", "the model changes no stated wish");
+  assert.equal(talk.facts().use, "reasoning");
   await talk.say("how do i set it up", { use: sure("chat"), topic: sure("setup") });
   assert.equal(talk.facts().use, "reasoning", "a setup question adds no wish");
 });
