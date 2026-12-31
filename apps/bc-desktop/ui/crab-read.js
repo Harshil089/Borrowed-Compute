@@ -6,14 +6,14 @@
 (() => {
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
-const MACHINE = "(?:machines?|computers?|laptops?|desktops?|pcs?|macs?|macbooks?|devices?|nodes?|boxes|box|rigs?|systems?|servers?|mac ?minis?|mac ?studios?|minis?|towers?)";
+const MACHINE = "(?:workstations?|imacs?|machines?|computers?|laptops?|desktops?|pcs?|macs?|macbooks?|devices?|nodes?|boxes|box|rigs?|systems?|servers?|mac ?minis?|mac ?studios?|minis?|towers?)";
 
 function clean(text) {
   return String(text)
     .toLowerCase()
     .replace(/[’]/g, "'")
     .replace(/\ba (?:couple|pair)(?: of)?\b/g, "2")
-    .replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|twelve)\b(?!\s+(?:of (?:those|these|them)|is|that))/g, (w) => String(WORDS[w]))
+    .replace(/\bone\b(?!\s+(?:of (?:those|these|them)|is|that))|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve)\b/g, (w) => String(WORDS[w]))
     .replace(/\bthis 1\b/g, "this one")
     .replace(/\bthe (other )?1\b/g, "the $1one")
     .replace(/\s+/g, " ")
@@ -30,15 +30,15 @@ function memories(t) {
     const gb = Number(m[1]);
     const before = t.slice(Math.max(0, m.index - 28), m.index);
     const after = t.slice(m.index + m[0].length, m.index + m[0].length + 22);
-    if (/^\s*(?:of )?(?:ssd|disk|storage|drive|hard|hdd|free space)/.test(after) || /(?:ssd|disk|storage)\s*(?:of|is|:)?\s*$/.test(before)) continue;
+    if (/^\s*(?:(?:of )?(?:free )?(?:on |of )?(?:my |the )?(?:ssd|disk|storage|drive|hard|hdd|space)|free (?:space|on (?:disk|my disk|ssd))|download)/.test(after) || /(?:ssd|disk|storage)\s*(?:of|is|:)?\s*$/.test(before)) continue;
     // A limit on the model, not a computer's memory.
     if (/(?:under|below|less than|at most|max(?:imum)?(?: of)?|smaller than|up to)\s*$/.test(before) && /model|^\s*(?:model|download|file)?\s*$/.test(`${before}${after}`) && /model|download|file/.test(t)) continue;
     const vram = /^\s*(?:of )?(?:vram|video|graphics|gpu)/.test(after) || /(?:vram|graphics card|gpu|rtx ?\d*|gtx ?\d*|\d0[5-9]0(?: ti)?)\s*(?:with|of|is|has|:)?\s*$/.test(before) && !/ram|memory/.test(m[0])
       || /\b(?:rtx|gtx) ?\d{3,4}(?: ?ti)?\s*(?:\(|with |at )?\s*$/.test(before);
     // "2x24gb", "2 machines of 24gb", "two 16 gig laptops".
     const counted = before.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s*(?:x|×|\\*)\\s*$`))
-      || before.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s+(?:identical |other |more |of |the )*(?:${MACHINE})?\\s*(?:(?:of|with|having|each|at|that have|which have|are|have)\\s+)*(?:a |an )?$`))
-      || before.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s+$`));
+      || before.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of |the )*(?:${MACHINE})?\\s*(?:(?:of|with|having|each|at|that have|which have|are|have)\\s+)*(?:a |an )?$`))
+      || before.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+$`));
     const count = counted ? Math.min(16, Number(counted[1])) : 0;
     if (gb >= 2 && gb <= 1024) out.push({ gb, count, vram });
   }
@@ -49,7 +49,7 @@ function memories(t) {
 // already said, which a later message changes rather than repeats; `asked` is the
 // question on screen. Returns { list, gpu, assumedOne } or { count } when only that is
 // known, or null.
-function hardware(t, known, asked) {
+function hardware(t, known, asked, paired) {
   // "16 not 24" and "not 24gb, 16gb" mean the other one.
   const DENIED = /\b(?:not|instead of|rather than)\s+(\d+(?:\.\d+)?)\s*(?:gb|gigs?|g\b)?/g;
   const denied = [...t.matchAll(DENIED)].map((m) => Number(m[1]));
@@ -68,8 +68,22 @@ function hardware(t, known, asked) {
   const ram = found.filter((m) => !m.vram);
   const gpu = found.some((m) => m.vram) || /\b(rtx|gtx|nvidia|graphics card|vram|cuda)\b/.test(said);
   const vram = found.find((m) => m.vram)?.gb;
-  const n = said.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s+(?:identical |other |more |of (?:these |those |my )?|such |new )*${MACHINE}\\b`)) || said.match(/\b(\d{1,2}) of (?:them|these|those)\b/);
-  let count = n ? Math.min(16, Number(n[1])) : /\bboth\b/.test(said) ? 2 : 0;
+  // Why something is so, or whether it must be, says nothing of what they have.
+  if (/^(?:(?:wait|but|and|so)[ ,]+)*(?:why|how come|what'?s the (?:logic|reason|point))\b|^(?:do|does) both\b.*\bneed\b|^how (?:can|do) i add\b/.test(said)) return null;
+  const n = said.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of (?:these |those |my )?|such |new |windows |apple |gaming )*${MACHINE}\\b`)) || said.match(/\b(\d{1,2}) of (?:them|these|those)\b/);
+  // "both" counts only when it is plainly about computers: "both are fine" is not.
+  const both = /\bboth\b/.test(said) && (found.length > 0 || asked === "ram" || asked === "count" || new RegExp(`\\bboth (?:of )?(?:my |the )?${MACHINE}\\b|\\bboth (?:have|has|got)\\b`).test(said));
+  let count = n ? Math.min(16, Number(n[1])) : both ? 2 : 0;
+  // "a mac and a windows pc", "2 macs and 1 windows".
+  const each = [...said.matchAll(new RegExp(`\\b(\\d{1,2}|an?) (?:(?:windows|apple|gaming|old|new) )?(?:${MACHINE}|windows)\\b`, "g"))];
+  if (each.length > 1) count = Math.min(16, each.reduce((sum, m) => sum + (Number(m[1]) || 1), 0));
+  if (!count) {
+    const pointing = paired && /\bthis\b/.test(said);
+    const single = !pointing && /\b(?:only|just) (?:this|my|1|a|single|the 1)(?: single)? (?:computer|laptop|machine|mac|pc)\b|\bonly single (?:computer|laptop|machine)\b|\bthe only (?:computer|laptop|machine)\b|^(?:(?:i|me) (?:have|got) )?(?:an? )?(?:imac|mac ?book|mac ?mini|laptop|desktop|pc)[.!]*$|\b(?:i have|i've got|me have) an? (?:imac|mac ?book|mac ?mini|laptop|desktop|pc)\b(?!.*\b(?:and|plus|also)\b)/.test(said);
+    const stated = said.match(/\b(?:it'?s|use|actually|there are) (\d{1,2})\b(?!\s*(?:gb|gig|g\b|x\b|b\b))/);
+    if (single) count = 1;
+    else if (stated && Number(stated[1]) <= 16) count = Number(stated[1]);
+  }
   const have = known?.list;
   const adding = /\b(add(?:ing)?|plus|also|another|extra|one more|as well|too)\b/.test(said);
 
@@ -185,7 +199,7 @@ function read(text, { computers = [], known = null, asked = "" } = {}) {
   if (/^(?:hi|hii+|hello|hey|yo|hiya|good (?:morning|evening|afternoon))(?: there| hermit)?[\s!.,]*$/.test(t)) out.topic = "greet";
   else if (/^(?:thanks?|thank you|thx|ty|cheers|awesome|nice one)\b/.test(t)) out.topic = "thanks";
 
-  const hw = hardware(t, known, asked);
+  const hw = hardware(t, known, asked, computers.length > 1);
   if (hw) out.hw = hw;
   Object.assign(out, picked(t, computers));
   out.mine = /\b(my|the) (?:paired|connected|actual|real)\b|\bpaired (?:ones|computers|devices)\b|\b(?:use|measure|with) my (?:computers|devices|machines)\b/.test(t);

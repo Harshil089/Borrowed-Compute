@@ -157,7 +157,7 @@ function create(env) {
       return sizePaired(size);
     }
     if (!hw.list) {
-      return [ask("ram", hw.count ? `How much memory (RAM) does each of the ${hw.count} have?` : "How much memory (RAM) do they have? The graphics card's memory doesn't count toward what fits.")];
+      return [ask("ram", hw.count === 1 ? "How much memory (RAM) does it have?" : hw.count ? `How much memory (RAM) does each of the ${hw.count} have?` : "How much memory (RAM) do they have? The graphics card's memory doesn't count toward what fits.")];
     }
     const list = hw.list;
     const free = list.map((x) => x * FREE_SHARE);

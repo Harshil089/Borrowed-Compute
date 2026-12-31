@@ -247,3 +247,15 @@ test("messy messages are still read", async () => {
   const [, go] = await play(hermit(), "2 machines of 24gb", "yeah go ahead and apply it");
   assert.equal(go.action, "apply");
 });
+
+test("counts are read, and questions and downloads are not hardware", () => {
+  const hw = (t, o) => read(t, o || {}).hw ?? null;
+  const count = (t) => hw(t)?.count ?? hw(t)?.list.length;
+  for (const [line, n] of [["i've got a macbook and a windows pc", 2], ["i have an imac", 1], ["me have only single computer", 1], ["2 windows computers here", 2], ["2 macs and 1 windows", 3], ["i've got five of them", 5], ["i said one before but its three", 3], ["u can use two", 2], ["macbook pro m3 18gb", 1]]) {
+    assert.equal(count(line), n, line);
+  }
+  assert.deepEqual(hw("me having one mac one windows, both is 16 GB ram").list, [16, 16]);
+  for (const line of ["both are fine you choose", "why does it need both computers", "do both computers need to be on same wifi?", "how can i add one more computer", "why 16gb minimum??", "i only have like 5 gigs free on disk", "i dont mind a 40gb download"]) {
+    assert.equal(hw(line, { asked: "priority" }), null, line);
+  }
+});
