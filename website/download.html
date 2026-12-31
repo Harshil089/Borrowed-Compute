@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Download · Sidle for Apple Silicon Mac and Windows</title>
-  <meta name="description" content="Download Sidle for Apple Silicon Macs and 64-bit Windows 10 or 11. One self-updating app to run code on your other computers and lend this one.">
+  <title>Download · Sidle</title>
+  <meta name="description" content="Download Sidle for Apple Silicon Macs and for Windows. One app that runs your code on your other computers and lends this one. Both links always install the latest release, and the app updates itself.">
   <link rel="canonical" href="https://getsidle.vercel.app/download">
   <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Download · Sidle for Apple Silicon Mac and Windows">
-  <meta property="og:description" content="Download Sidle for Apple Silicon Macs and 64-bit Windows 10 or 11. One self-updating app to run code on your other computers and lend this one.">
+  <meta property="og:title" content="Download · Sidle">
+  <meta property="og:description" content="Download Sidle for Apple Silicon Macs and for Windows. One app that runs your code on your other computers and lends this one. Both links always install the latest release, and the app updates itself.">
   <meta property="og:url" content="https://getsidle.vercel.app/download">
   <meta property="og:image" content="https://getsidle.vercel.app/img/card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -93,48 +93,120 @@
 </header>
 
 <main id="main">
-  <section class="page-head center">
-    <div class="wrap">
+  <section class="hero mesh-hero dl-hero">
+    <div class="wrap mesh-hero-copy">
+      <p class="eyebrow"><span class="dot live" aria-hidden="true"></span>Mac (Apple Silicon) · Windows 10 &amp; 11</p>
       <h1 class="display">One app, on every computer you own.</h1>
-      <p class="lede">It runs your code on your other computers and lends this one to them, Mac or PC, either way. Both links always give the newest release, and the app keeps itself up to date.</p>
+      <p class="lede">Install Sidle to pool your Macs and PCs into one local LLM mesh, run your agent, and lend idle hardware either way. Both links always serve the latest signed release.</p>
     </div>
-  </section>
 
-  <section class="section tight">
-    <div class="wrap dl">
-      <article class="dl-card" data-os="mac">
-        <div class="dl-top">
-          <span class="os big"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg></span>
-          <div><h2>For your Mac</h2><p>Apple Silicon · Sidle.dmg</p></div>
-          <div class="ver"><span data-version="agent">latest</span><small data-released></small></div>
+    <div class="wrap dl-wrap">
+      <div class="dl-stage" data-dl-stage data-active-os="mac">
+        <div class="stage-bar">
+          <div class="stage-meta">
+            <span class="pill-tag"><span class="dot live" aria-hidden="true"></span>Signed releases · Auto-updating</span>
+            <span class="stage-status" data-dl-status aria-live="polite">Apple Silicon Mac &amp; 64-bit Windows</span>
+          </div>
+          <div class="stage-controls" role="group" aria-label="Highlight platform">
+            <div class="seg" role="group" aria-label="Operating system">
+              <button class="seg-btn is-active" type="button" data-os-switch="mac" aria-pressed="true">Mac · Apple Silicon</button>
+              <button class="seg-btn" type="button" data-os-switch="windows" aria-pressed="false">Windows · 10 / 11</button>
+            </div>
+          </div>
         </div>
-        <ol class="numbered">
-          <li><span>Open the disk image and drag the app to Applications.</span></li>
-          <li><span>The first time, macOS blocks it because it is not notarized yet: open System Settings, Privacy &amp; Security, and click <strong>Open Anyway</strong>.</span></li>
-          <li><span>Sign in. On your first computer, choose <strong>Keep the account on this device</strong>; on the others, pick it from your network. A Mac lends itself from the start.</span></li>
-        </ol>
-        <div class="dl-foot">
-          <a class="btn primary big" href="/download/mac"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg>Download for Mac</a>
-          <a class="arrow-link" href="/how-it-works#troubleshooting">macOS won't open it?</a>
-        </div>
-      </article>
 
-      <article class="dl-card" data-os="windows">
-        <div class="dl-top">
-          <span class="os big"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg></span>
-          <div><h2>For your PC</h2><p>Windows 10 or 11, 64-bit · Sidle-setup.exe</p></div>
-          <div class="ver"><span data-version="client">latest</span><small data-released></small></div>
+        <div class="dl-grid">
+          <article class="dl-panel is-active" data-os="mac">
+            <div class="dl-panel-head">
+              <div class="dl-id">
+                <span class="os big"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg></span>
+                <div>
+                  <h2>For your Mac</h2>
+                  <p>Apple Silicon · <code>Sidle.dmg</code></p>
+                </div>
+              </div>
+              <div class="ver">
+                <span data-version="agent">latest</span>
+                <small data-released></small>
+              </div>
+            </div>
+
+            <ol class="dl-steps">
+              <li>
+                <span class="dl-step-num" aria-hidden="true">01</span>
+                <div>
+                  <strong>Install the app</strong>
+                  <p>Open <code>Sidle.dmg</code> and drag the app to Applications.</p>
+                </div>
+              </li>
+              <li>
+                <span class="dl-step-num" aria-hidden="true">02</span>
+                <div>
+                  <strong>Allow first launch</strong>
+                  <p>Not yet notarized: open System Settings, Privacy &amp; Security, and click <strong>Open Anyway</strong>.</p>
+                </div>
+              </li>
+              <li>
+                <span class="dl-step-num" aria-hidden="true">03</span>
+                <div>
+                  <strong>Sign in &amp; pair</strong>
+                  <p>Choose <strong>Keep the account on this device</strong> on your first computer, or pick it from your network. Macs lend themselves from the start.</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="dl-panel-foot">
+              <a class="btn primary big" href="/download/mac"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg>Download for Mac</a>
+              <a class="arrow-link" href="/how-it-works#troubleshooting">macOS won't open it? <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </div>
+          </article>
+
+          <article class="dl-panel" data-os="windows">
+            <div class="dl-panel-head">
+              <div class="dl-id">
+                <span class="os big"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg></span>
+                <div>
+                  <h2>For your PC</h2>
+                  <p>Windows 10 or 11, 64-bit · <code>Sidle-setup.exe</code></p>
+                </div>
+              </div>
+              <div class="ver">
+                <span data-version="client">latest</span>
+                <small data-released></small>
+              </div>
+            </div>
+
+            <ol class="dl-steps">
+              <li>
+                <span class="dl-step-num" aria-hidden="true">01</span>
+                <div>
+                  <strong>Run the installer</strong>
+                  <p>Launch <code>Sidle-setup.exe</code>. If SmartScreen warns, choose <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+                </div>
+              </li>
+              <li>
+                <span class="dl-step-num" aria-hidden="true">02</span>
+                <div>
+                  <strong>Sign in</strong>
+                  <p>Pick the computer your account lives on from your network, paste its code, or keep the account on this PC.</p>
+                </div>
+              </li>
+              <li>
+                <span class="dl-step-num" aria-hidden="true">03</span>
+                <div>
+                  <strong>Pair or lend</strong>
+                  <p>Click <strong>Pair</strong> next to a computer and enter its code, or turn on <strong>Lend this device</strong> under This device.</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="dl-panel-foot">
+              <a class="btn primary big" href="/download/windows"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
+              <a class="arrow-link" href="/how-it-works#troubleshooting">SmartScreen warns? <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+            </div>
+          </article>
         </div>
-        <ol class="numbered">
-          <li><span>Run the installer. If SmartScreen warns, choose More info, then Run anyway.</span></li>
-          <li><span>Sign in. Pick the computer your account lives on from your network, paste its code, or keep the account on this PC.</span></li>
-          <li><span>To run code elsewhere, click Pair next to a computer and type the code on it. To lend this PC, turn on <strong>Lend this device</strong> under This device.</span></li>
-        </ol>
-        <div class="dl-foot">
-          <a class="btn primary big" href="/download/windows"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
-          <a class="arrow-link" href="/how-it-works#troubleshooting">SmartScreen warns?</a>
-        </div>
-      </article>
+      </div>
     </div>
   </section>
 

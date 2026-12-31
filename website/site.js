@@ -19,6 +19,33 @@
   $$("[data-mod]").forEach((k) => { k.textContent = isMac ? "⌘K" : "Ctrl K"; });
   $(`.dl-card[data-os="${os}"]`)?.classList.add("mine");
 
+  // ---- Download stage: OS switcher (keeps both platforms readable with or without JS) ----
+  const dlStage = $("[data-dl-stage]");
+  if (dlStage) {
+    const dlStatus = $("[data-dl-status]", dlStage);
+    const setOs = (targetOs) => {
+      const next = targetOs === "windows" ? "windows" : "mac";
+      dlStage.dataset.activeOs = next;
+      $$("[data-os-switch]", dlStage).forEach((btn) => {
+        const active = btn.dataset.osSwitch === next;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      $$(".dl-panel", dlStage).forEach((panel) => {
+        panel.classList.toggle("is-active", panel.dataset.os === next);
+      });
+      if (dlStatus) {
+        dlStatus.textContent = next === "windows"
+          ? "Windows 10 or 11 (64-bit) · Sidle-setup.exe"
+          : "Apple Silicon Mac · Sidle.dmg";
+      }
+    };
+    setOs(os === "windows" ? "windows" : "mac");
+    $$("[data-os-switch]", dlStage).forEach((btn) => {
+      btn.addEventListener("click", () => setOs(btn.dataset.osSwitch));
+    });
+  }
+
   // ---- Theme: follows the system until you choose, then remembers ----
   // A click crossfades the page into the other theme; the keyboard switches instantly.
   function toggleTheme(instant) {
@@ -483,7 +510,7 @@
 
   // ---- Purposeful scroll-reveal for sections & ledger blocks ----
   if (!reduced && "IntersectionObserver" in window) {
-    const targets = $$(".section:not(.hero) .head, .plans, .qa, .dl, .callout, .principles, .about-principles, .status, .cl-ledger, .doc section");
+    const targets = $$(".section:not(.hero) .head, .plans, .pricing-ledger, .qa, .dl, .dl-stage, .callout, .principles, .about-principles, .status, .cl-ledger, .doc section");
     const vh = window.innerHeight || 900;
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
