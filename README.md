@@ -9,7 +9,7 @@ the computers question, as in v1 (`crab-weights` branch).
 
 ## Training again (4 CPU cores, about 75 minutes)
 
-In a venv with torch (CPU), transformers<5, onnx, onnxruntime, tokenizers, numpy. The scripts expect
+In a venv with torch (CPU), transformers<5, onnx, onnxruntime 1.24 (what `ort` 2.0.0-rc.12 links; other versions score the int8 file differently), tokenizers, numpy. The scripts expect
 `~/crab/{src,data,test,ref}`: `train/*.py` in `src/`, `train/data/*.jsonl` (gunzipped) in `data/`
 (`blind.jsonl` in `test/`), and `ref/` holding the research folder of the `agent-crab-bot-research`
 branch plus `linker.py` and `model.py`.

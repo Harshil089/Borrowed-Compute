@@ -57,7 +57,7 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9972
+    "confidence": 0.9973
    },
    "priority": {
     "label": "none",
@@ -77,11 +77,11 @@
    "text": "howdy",
    "topic": {
     "label": "greet",
-    "confidence": 0.9756
+    "confidence": 0.9767
    },
    "use": {
     "label": "none",
-    "confidence": 0.9978
+    "confidence": 0.9973
    },
    "priority": {
     "label": "none",
@@ -89,7 +89,7 @@
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9987
+    "confidence": 0.9984
    },
    "size": {
     "label": "none",
@@ -125,11 +125,11 @@
    "text": "hey hey",
    "topic": {
     "label": "greet",
-    "confidence": 0.9755
+    "confidence": 0.9754
    },
    "use": {
     "label": "none",
-    "confidence": 0.997
+    "confidence": 0.9971
    },
    "priority": {
     "label": "none",
@@ -205,15 +205,15 @@
    },
    "priority": {
     "label": "quality",
-    "confidence": 0.9854
+    "confidence": 0.985
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9982
+    "confidence": 0.9983
    },
    "size": {
     "label": "none",
-    "confidence": 0.995
+    "confidence": 0.9953
    }
   },
   {
@@ -221,23 +221,23 @@
    "text": "for writing blog posts, not too slow but not dumb either",
    "topic": {
     "label": "need",
-    "confidence": 0.9948
+    "confidence": 0.9954
    },
    "use": {
     "label": "writing",
-    "confidence": 0.9722
+    "confidence": 0.9717
    },
    "priority": {
     "label": "balanced",
-    "confidence": 0.9808
+    "confidence": 0.979
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9933
+    "confidence": 0.9931
    },
    "size": {
     "label": "none",
-    "confidence": 0.9975
+    "confidence": 0.9976
    }
   },
   {
@@ -245,11 +245,11 @@
    "text": "my old laptop only has 4gb ram, can i still get something to help with essays?",
    "topic": {
     "label": "need",
-    "confidence": 0.9949
+    "confidence": 0.9937
    },
    "use": {
     "label": "writing",
-    "confidence": 0.9927
+    "confidence": 0.9919
    },
    "priority": {
     "label": "none",
@@ -261,7 +261,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9984
+    "confidence": 0.9982
    }
   },
   {
@@ -277,7 +277,7 @@
    },
    "priority": {
     "label": "quality",
-    "confidence": 0.8964
+    "confidence": 0.895
    },
    "confirm": {
     "label": "none",
@@ -317,15 +317,15 @@
    "text": "vibe coding lol. what model",
    "topic": {
     "label": "need",
-    "confidence": 0.9987
+    "confidence": 0.999
    },
    "use": {
     "label": "code",
-    "confidence": 0.9981
+    "confidence": 0.9982
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9977
+    "confidence": 0.9973
    },
    "confirm": {
     "label": "none",
@@ -333,7 +333,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9992
+    "confidence": 0.9993
    }
   },
   {
@@ -413,7 +413,7 @@
    "text": "I am worried about privacy, this is office work. where does the data go?",
    "topic": {
     "label": "about",
-    "confidence": 0.9884
+    "confidence": 0.9889
    },
    "use": {
     "label": "none",
@@ -461,15 +461,15 @@
    "text": "step by step for first time user please",
    "topic": {
     "label": "setup",
-    "confidence": 0.7297
+    "confidence": 0.7943
    },
    "use": {
     "label": "none",
-    "confidence": 0.9966
+    "confidence": 0.9983
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9927
+    "confidence": 0.9944
    },
    "confirm": {
     "label": "none",
@@ -509,11 +509,11 @@
    "text": "is qwen good for coding?",
    "topic": {
     "label": "models",
-    "confidence": 0.992
+    "confidence": 0.9918
    },
    "use": {
     "label": "code",
-    "confidence": 0.5812
+    "confidence": 0.6018
    },
    "priority": {
     "label": "none",
@@ -525,7 +525,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9987
+    "confidence": 0.9986
    }
   },
   {
@@ -533,7 +533,7 @@
    "text": "are these models as smart as chatgpt?",
    "topic": {
     "label": "models",
-    "confidence": 0.9962
+    "confidence": 0.9961
    },
    "use": {
     "label": "none",
@@ -561,7 +561,7 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9995
+    "confidence": 0.9994
    },
    "priority": {
     "label": "none",
@@ -585,7 +585,7 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9992
+    "confidence": 0.9993
    },
    "priority": {
     "label": "none",
@@ -605,15 +605,15 @@
    "text": "why not use only my mac",
    "topic": {
     "label": "why",
-    "confidence": 0.9959
+    "confidence": 0.9961
    },
    "use": {
     "label": "none",
-    "confidence": 0.9995
+    "confidence": 0.9993
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9983
+    "confidence": 0.998
    },
    "confirm": {
     "label": "none",
@@ -629,11 +629,11 @@
    "text": "run npm test",
    "topic": {
     "label": "run",
-    "confidence": 0.9953
+    "confidence": 0.9952
    },
    "use": {
     "label": "none",
-    "confidence": 0.9995
+    "confidence": 0.9996
    },
    "priority": {
     "label": "none",
@@ -701,15 +701,15 @@
    "text": "thanks",
    "topic": {
     "label": "thanks",
-    "confidence": 0.9842
+    "confidence": 0.9843
    },
    "use": {
     "label": "none",
-    "confidence": 0.9966
+    "confidence": 0.9967
    },
    "priority": {
     "label": "none",
-    "confidence": 0.996
+    "confidence": 0.9959
    },
    "confirm": {
     "label": "none",
@@ -773,7 +773,7 @@
    "text": "forget what i said",
    "topic": {
     "label": "reset",
-    "confidence": 0.9874
+    "confidence": 0.9868
    },
    "use": {
     "label": "none",
@@ -781,11 +781,11 @@
    },
    "priority": {
     "label": "none",
-    "confidence": 0.998
+    "confidence": 0.9982
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.998
+    "confidence": 0.9981
    },
    "size": {
     "label": "none",
@@ -868,16 +868,16 @@
    "asked": "",
    "text": "i had a fight with my friend today and i dont know what to do",
    "topic": {
-    "label": "setup",
-    "confidence": 0.9131
+    "label": "off_topic",
+    "confidence": 0.8933
    },
    "use": {
     "label": "none",
-    "confidence": 1.0
+    "confidence": 0.9999
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9996
+    "confidence": 0.9997
    },
    "confirm": {
     "label": "none",
@@ -892,24 +892,24 @@
    "asked": "",
    "text": "lorem ipsum dolor sit amet",
    "topic": {
-    "label": "need",
-    "confidence": 0.512
+    "label": "setup",
+    "confidence": 0.8661
    },
    "use": {
     "label": "none",
-    "confidence": 0.9979
+    "confidence": 0.9991
    },
    "priority": {
     "label": "none",
-    "confidence": 0.5563
+    "confidence": 0.6976
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9998
+    "confidence": 0.9995
    },
    "size": {
     "label": "none",
-    "confidence": 0.9925
+    "confidence": 0.984
    }
   },
   {
@@ -1013,7 +1013,7 @@
    "text": "actually start over",
    "topic": {
     "label": "reset",
-    "confidence": 0.989
+    "confidence": 0.9889
    },
    "use": {
     "label": "none",
@@ -1021,7 +1021,7 @@
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9975
+    "confidence": 0.9976
    },
    "confirm": {
     "label": "none",
@@ -1041,19 +1041,19 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9969
+    "confidence": 0.9967
    },
    "priority": {
     "label": "quality",
-    "confidence": 0.9967
+    "confidence": 0.9968
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9998
+    "confidence": 0.9997
    },
    "size": {
     "label": "none",
-    "confidence": 0.9994
+    "confidence": 0.9993
    }
   },
   {
@@ -1065,11 +1065,11 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9952
+    "confidence": 0.9951
    },
    "priority": {
     "label": "quality",
-    "confidence": 0.9976
+    "confidence": 0.9977
    },
    "confirm": {
     "label": "none",
@@ -1077,7 +1077,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9992
+    "confidence": 0.9991
    }
   },
   {
@@ -1113,11 +1113,11 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9947
+    "confidence": 0.9949
    },
    "priority": {
     "label": "many",
-    "confidence": 0.9821
+    "confidence": 0.9818
    },
    "confirm": {
     "label": "none",
@@ -1125,7 +1125,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9965
+    "confidence": 0.9966
    }
   },
   {
@@ -1213,7 +1213,7 @@
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9999
+    "confidence": 1.0
    },
    "confirm": {
     "label": "none",
@@ -1325,7 +1325,7 @@
    "text": "sounds good",
    "topic": {
     "label": "need",
-    "confidence": 0.9982
+    "confidence": 0.9984
    },
    "use": {
     "label": "none",
@@ -1333,15 +1333,15 @@
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9985
+    "confidence": 0.9984
    },
    "confirm": {
     "label": "yes",
-    "confidence": 0.9977
+    "confidence": 0.9976
    },
    "size": {
     "label": "none",
-    "confidence": 0.9995
+    "confidence": 0.9996
    }
   },
   {
@@ -1469,11 +1469,11 @@
    "text": "dont download that, its huge. got anything tiny?",
    "topic": {
     "label": "need",
-    "confidence": 0.9975
+    "confidence": 0.9976
    },
    "use": {
     "label": "none",
-    "confidence": 0.9955
+    "confidence": 0.9952
    },
    "priority": {
     "label": "none",
@@ -1481,11 +1481,11 @@
    },
    "confirm": {
     "label": "no",
-    "confidence": 0.9834
+    "confidence": 0.9819
    },
    "size": {
     "label": "smaller",
-    "confidence": 0.9807
+    "confidence": 0.9814
    }
   },
   {
@@ -1505,7 +1505,7 @@
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9972
+    "confidence": 0.9971
    },
    "size": {
     "label": "none",
@@ -1517,11 +1517,11 @@
    "text": "hermit that one is too heavy, give me a lighter one",
    "topic": {
     "label": "need",
-    "confidence": 0.9976
+    "confidence": 0.9977
    },
    "use": {
     "label": "none",
-    "confidence": 0.9952
+    "confidence": 0.9954
    },
    "priority": {
     "label": "none",
@@ -1533,7 +1533,7 @@
    },
    "size": {
     "label": "smaller",
-    "confidence": 0.9847
+    "confidence": 0.984
    }
   },
   {
@@ -1545,19 +1545,19 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9985
+    "confidence": 0.9984
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9944
+    "confidence": 0.9952
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9977
+    "confidence": 0.9978
    },
    "size": {
     "label": "bigger",
-    "confidence": 0.9902
+    "confidence": 0.9899
    }
   },
   {
@@ -1589,15 +1589,15 @@
    "text": "i am building a discord bot that lots of members will talk to together",
    "topic": {
     "label": "need",
-    "confidence": 0.9943
+    "confidence": 0.9941
    },
    "use": {
     "label": "chat",
-    "confidence": 0.9497
+    "confidence": 0.95
    },
    "priority": {
     "label": "many",
-    "confidence": 0.9946
+    "confidence": 0.9948
    },
    "confirm": {
     "label": "none",
@@ -1605,7 +1605,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9969
+    "confidence": 0.9966
    }
   },
   {
@@ -1613,15 +1613,15 @@
    "text": "general chat, and no preference about speed",
    "topic": {
     "label": "need",
-    "confidence": 0.9963
+    "confidence": 0.9962
    },
    "use": {
     "label": "chat",
-    "confidence": 0.8388
+    "confidence": 0.8381
    },
    "priority": {
     "label": "any",
-    "confidence": 0.9046
+    "confidence": 0.905
    },
    "confirm": {
     "label": "none",
@@ -1629,7 +1629,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9951
+    "confidence": 0.9952
    }
   },
   {
@@ -1665,11 +1665,11 @@
    },
    "use": {
     "label": "writing",
-    "confidence": 0.9871
+    "confidence": 0.9881
    },
    "priority": {
     "label": "quality",
-    "confidence": 0.9945
+    "confidence": 0.9941
    },
    "confirm": {
     "label": "none",
@@ -1677,7 +1677,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9979
+    "confidence": 0.998
    }
   },
   {
@@ -1709,7 +1709,7 @@
    "text": "hermit thank you so much",
    "topic": {
     "label": "thanks",
-    "confidence": 0.9828
+    "confidence": 0.9826
    },
    "use": {
     "label": "none",
@@ -1717,7 +1717,7 @@
    },
    "priority": {
     "label": "none",
-    "confidence": 0.9967
+    "confidence": 0.9968
    },
    "confirm": {
     "label": "none",
@@ -1785,7 +1785,7 @@
    },
    "use": {
     "label": "writing",
-    "confidence": 0.9941
+    "confidence": 0.994
    },
    "priority": {
     "label": "none",
@@ -1857,19 +1857,19 @@
    },
    "use": {
     "label": "reasoning",
-    "confidence": 0.9932
+    "confidence": 0.9912
    },
    "priority": {
     "label": "quality",
-    "confidence": 0.9869
+    "confidence": 0.9852
    },
    "confirm": {
     "label": "none",
-    "confidence": 0.9982
+    "confidence": 0.9983
    },
    "size": {
     "label": "none",
-    "confidence": 0.9938
+    "confidence": 0.9933
    }
   },
   {
@@ -1881,11 +1881,11 @@
    },
    "use": {
     "label": "none",
-    "confidence": 0.9889
+    "confidence": 0.988
    },
    "priority": {
     "label": "many",
-    "confidence": 0.9879
+    "confidence": 0.9883
    },
    "confirm": {
     "label": "none",
@@ -1893,7 +1893,7 @@
    },
    "size": {
     "label": "none",
-    "confidence": 0.9921
+    "confidence": 0.9918
    }
   },
   {
@@ -1950,7 +1950,7 @@
     }
    ],
    "reply": "only studio 2",
-   "confidence": 0.9499,
+   "confidence": 0.9486,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -2023,7 +2023,7 @@
     }
    ],
    "reply": "the dell and studoi pls",
-   "confidence": 0.9875,
+   "confidence": 0.9874,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -2206,7 +2206,7 @@
     }
    ],
    "reply": "you pick",
-   "confidence": 0.9128,
+   "confidence": 0.9134,
    "outcome": {
     "intent": "delegate"
    }
@@ -2272,7 +2272,7 @@
     }
    ],
    "reply": "all of them",
-   "confidence": 0.9626,
+   "confidence": 0.9621,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -2310,7 +2310,7 @@
     }
    ],
    "reply": "no reception-pc",
-   "confidence": 0.9627,
+   "confidence": 0.9629,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -2456,7 +2456,7 @@
     }
    ],
    "reply": "the one with the graphics card",
-   "confidence": 0.6222,
+   "confidence": 0.6192,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -2492,7 +2492,7 @@
     }
    ],
    "reply": "both desktops",
-   "confidence": 0.8912,
+   "confidence": 0.8899,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -2640,7 +2640,7 @@
     }
    ],
    "reply": "for this one, the mac",
-   "confidence": 0.5228,
+   "confidence": 0.5219,
    "outcome": {
     "intent": "clarify"
    }
