@@ -1,5 +1,6 @@
-//! What a reply means: one pass for a question with its own labels; for the computers, one
-//! for what is being asked and one for each computer.
+//! What a reply means: one pass for everything it says on its own (what it is about, the
+//! use, speed or quality, yes or no, smaller or bigger); for the computers, one more for
+//! what is being asked and one for each computer. Numbers are read by the app's code.
 
 use std::path::Path;
 
@@ -9,9 +10,17 @@ use serde::Serialize;
 use crate::link::{ambiguous, link, mark, Computer};
 use crate::model::Model;
 
-/// The questions as the model learned them; the app asks them in the same words.
-pub const USE: (&str, &str) = ("use", "What do you want the model to do?");
-pub const PRIORITY: (&str, &str) = ("priority", "Should answers come quickly, or be as good as possible?");
+/// What was just asked, in the words the model learned: "" for nothing, "use", "priority",
+/// "computers" or "confirm".
+pub fn question(asked: &str) -> &'static str {
+    match asked {
+        "use" => "What do you want the model to do?",
+        "priority" => "Should answers come quickly, or be as good as possible?",
+        "computers" => COMPUTERS,
+        "confirm" | "nav" => "Shall I apply this?",
+        _ => "What can I help with?",
+    }
+}
 pub const COMPUTERS: &str = "Which computers may I use?";
 
 /// Below these the model is asked nothing of: the person is asked again.
@@ -37,6 +46,22 @@ pub struct Choice {
     pub mentioned: bool,
 }
 
+/// Everything a reply says apart from which computers it means.
+#[derive(Debug, Clone, Serialize)]
+pub struct Understood {
+    /// "need", "setup", "why", "models", "run", "about", "greet", "thanks", "reset" or
+    /// "off_topic".
+    pub topic: Said,
+    /// "chat", "code", "writing", "reasoning", "docs", "any" (you pick) or "none" (not said).
+    pub r#use: Said,
+    /// "fast", "quality", "balanced", "many", "any" or "none".
+    pub priority: Said,
+    /// "yes", "no" or "none".
+    pub confirm: Said,
+    /// "smaller", "bigger" or "none".
+    pub size: Said,
+}
+
 pub struct Reader(Model);
 
 impl Reader {
@@ -44,9 +69,13 @@ impl Reader {
         Model::load(dir).map(Self)
     }
 
-    pub fn text(&mut self, head: &str, question: &str, reply: &str) -> Result<Said> {
-        let (label, confidence) = self.0.pick(head, question, reply)?;
-        Ok(Said { label, confidence, sure: confidence >= SURE_TEXT })
+    pub fn understand(&mut self, asked: &str, reply: &str) -> Result<Understood> {
+        let scores = self.0.scores(question(asked), reply)?;
+        let said = |head| -> Result<Said> {
+            let (label, confidence) = self.0.best(&scores, head)?;
+            Ok(Said { label, confidence, sure: confidence >= SURE_TEXT })
+        };
+        Ok(Understood { topic: said("topic")?, r#use: said("use")?, priority: said("priority")?, confirm: said("confirm")?, size: said("size")? })
     }
 
     pub fn computers(&mut self, reply: &str, computers: &[Computer]) -> Result<Choice> {

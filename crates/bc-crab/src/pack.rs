@@ -10,14 +10,14 @@ use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
 /// The model this version runs. The release workflow publishes it from the
-/// `crab-weights` branch.
+/// `crab-weights-v2` branch.
 pub const PACK: Pack = Pack {
-    version: "v1",
-    url: "https://github.com/Harshil089/Borrowed-Compute-releases/releases/download/crab-model-v1/crab-model-v1.tar.zst",
+    version: "v2",
+    url: "https://github.com/Harshil089/Borrowed-Compute-releases/releases/download/crab-model-v2/crab-model-v2.tar.zst",
     files: &[
-        ("model.onnx", "26f8ff8a7c7c14568d0eae1db98ee5ad46d3957234ceafec5f1990272f5ab6a7"),
+        ("model.onnx", "412f7699ad6709733e174996c6be3a4c94fa0fb7c06a03b8f75fe5d0b843d760"),
         ("tokenizer.json", "1856c502772b55bb5c454079dbc67eeed25f88f6f13a8ee3368c6166cee07dc0"),
-        ("labels.json", "314dc649a1b7f02a19ec812fb7ba39dc0233bbe21fbeb5fbc40a4105f64d842c"),
+        ("labels.json", "6613fb0172e266151a2b5ecef92edabd7317b556535abc90a094f80890b8d079"),
     ],
 };
 /// More than the archive or its files could be; anything longer is not them.

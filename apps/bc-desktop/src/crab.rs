@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use bc_crab::link::{link, Computer};
 use bc_crab::pack::PACK;
-use bc_crab::read::{Choice, Reader, Said, PRIORITY, USE};
+use bc_crab::read::{Choice, Reader, Understood};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, State};
 
@@ -77,34 +77,28 @@ pub fn crab_model(app: AppHandle, state: State<'_, AppState>, crab: State<'_, Cr
     started
 }
 
-/// What a typed reply means, as far as the model was asked.
-#[derive(Default, Serialize)]
+/// What a typed reply means.
+#[derive(Serialize)]
 pub struct Read {
-    r#use: Option<Said>,
-    priority: Option<Said>,
+    #[serde(flatten)]
+    said: Understood,
+    #[serde(skip_serializing_if = "Option::is_none")]
     computers: Option<Choice>,
 }
 
-/// `asked` is the question on screen: "use", "priority", "computers", or "" for a message
-/// that answers none, which is tried as each. `None` while the model is not ready.
+/// `asked` is the question on screen: "use", "priority", "computers", "confirm", or "".
+/// `None` while the model is not ready.
 #[tauri::command]
 pub async fn crab_read(asked: String, reply: String, computers: Vec<Computer>, crab: State<'_, CrabState>) -> CmdResult<Option<Read>> {
     let reader = crab.reader.clone();
     tokio::task::spawn_blocking(move || {
         let mut reader = reader.lock().unwrap();
         let Some(model) = reader.as_mut() else { return Ok(None) };
-        let mut read = Read::default();
+        let said = model.understand(&asked, &reply)?;
         // The computers are judged when asked about, or when a phrase of the reply means one.
-        if !computers.is_empty() && (asked == "computers" || !link(&reply, &computers).is_empty()) {
-            read.computers = Some(model.computers(&reply, &computers)?);
-        }
-        if asked == "use" || asked.is_empty() {
-            read.r#use = Some(model.text(USE.0, USE.1, &reply)?);
-        }
-        if asked == "priority" || asked.is_empty() {
-            read.priority = Some(model.text(PRIORITY.0, PRIORITY.1, &reply)?);
-        }
-        anyhow::Ok(Some(read))
+        let meant = !computers.is_empty() && (asked == "computers" || !link(&reply, &computers).is_empty());
+        let computers = if meant { Some(model.computers(&reply, &computers)?) } else { None };
+        anyhow::Ok(Some(Read { said, computers }))
     })
     .await
     .map_err(|e| e.to_string())?

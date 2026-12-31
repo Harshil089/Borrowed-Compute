@@ -46,11 +46,13 @@ fn answers_as_python_does() {
     let dir = std::env::var("BC_CRAB_MODEL").expect("BC_CRAB_MODEL names the model's folder");
     let mut reader = Reader::load(dir.as_ref()).unwrap();
     let (mut wrong, mut drift) = (Vec::new(), 0f32);
-    for case in cases("text_questions") {
-        let got = reader.text(text(&case["head"]), text(&case["question"]), text(&case["text"])).unwrap();
-        drift = drift.max((got.confidence - case["confidence"].as_f64().unwrap() as f32).abs());
-        if got.label != text(&case["label"]) {
-            wrong.push(format!("{}: {} not {}", case["text"], got.label, case["label"]));
+    for case in cases("understood") {
+        let got = serde_json::to_value(reader.understand(text(&case["asked"]), text(&case["text"])).unwrap()).unwrap();
+        for head in ["topic", "use", "priority", "confirm", "size"] {
+            drift = drift.max((got[head]["confidence"].as_f64().unwrap() - case[head]["confidence"].as_f64().unwrap()).abs() as f32);
+            if got[head]["label"] != case[head]["label"] {
+                wrong.push(format!("{} {head}: {} not {}", case["text"], got[head]["label"], case[head]["label"]));
+            }
         }
     }
     let full = cases("computers");
