@@ -97,11 +97,12 @@ async function suggestModel() {
     const take = others.filter((p) => !left.has(p.id) && p.online && p.row?.engine && !p.row.error);
     const first = a.matters === "good" ? 0 : a.matters === "fast" ? 2 : 1;
     for (const model of MODELS.slice(first)) {
-      const plan = await invoke("mesh_plan", { model: model.link, throughput: a.matters === "many", devices: take.map((p) => p.id), useAnyway: [] });
+      const plan = await invoke("mesh_plan", { model: model.link, throughput: a.matters === "many", devices: take.map((p) => p.id), useAnyway: window.meshCrab.snapshot().anyway });
       if (mine !== asked) return;
       if (!plan.pipelines.length) continue;
       const byHand = others.some((p) => left.has(p.id));
-      S.plan = { kind: "mesh", model, plan, throughput: a.matters === "many", ids: take.map((p) => p.id), byHand, left: others.filter((p) => left.has(p.id)).map((p) => p.name), me: pcs.find((p) => p.local).id };
+      const theirs = take.filter((p) => p.row.shared).map((p) => p.name);
+      S.plan = { kind: "mesh", model, plan, theirs, throughput: a.matters === "many", ids: take.map((p) => p.id), byHand, left: others.filter((p) => left.has(p.id)).map((p) => p.name), me: pcs.find((p) => p.local).id };
       S.phase = "proposal";
       return render();
     }
@@ -221,7 +222,7 @@ function changes() {
   const wiring = p.byHand ? "Manual" : "Interconnected";
   const line = p.plan.pipelines[0];
   const layers = p.plan.pipelines.flatMap((x) => x.stages).map((s) => `${s.device} ${s.end - s.start}`).join(" · ");
-  const out = [p.left.length ? `${p.left.join(", ")} left out.` : "", p.plan.unused.length ? `${p.plan.unused.join(", ")} would rest.` : ""].filter(Boolean).join(" ");
+  const out = [p.left.length ? `${p.left.join(", ")} left out.` : "", p.plan.unused.length ? `${p.plan.unused.join(", ")} would rest.` : "", p.theirs.length ? `Conversations pass through ${p.theirs.join(", ")}, which someone else owns.` : ""].filter(Boolean).join(" ");
   const goalSame = (now.goal === "throughput") === p.throughput, wiringSame = (now.wiring === "manual") === p.byHand;
   return `<dl class="crab-changes">
     ${row("Model", now.model, `${p.model.name}, ${p.plan.gb.toFixed(1)} GB`, "Nothing downloads until you press Start.")}
@@ -307,7 +308,7 @@ function render() {
   html += S.turns.map((t, i) => `${t.q ? bot(t.q) : ""}${t.a ? `<div class="m me">${esc(t.a)}</div>` : ""}${t.read ? `<div class="m read">Read as: ${esc(t.read)}<button class="link" data-unread="${i}">Not what I meant</button></div>` : ""}`).join("");
   let now = "";
   if (S.phase === "working") now = `<div class="m bot"><span class="spinner"></span> ${S.answers.start === "run" ? "Looking at the project…" : "Measuring your computers…"}</div>`;
-  else if (S.phase === "problem") now = `<div class="${S.problem.bad ? "banner bad" : "m bot"}">${esc(S.problem.text)}</div>${chips(S.problem.choices)}`;
+  else if (S.phase === "problem") now = `${S.say ? bot(S.say) : ""}<div class="${S.problem.bad ? "banner bad" : "m bot"}">${esc(S.problem.text)}</div>${chips(S.problem.choices)}`;
   else if (S.phase === "proposal") now = `${S.say ? bot(S.say) : ""}${bot(S.plan.kind === "run" ? S.plan.why : "This is what would change.")}${changes()}<div class="crab-choices">${S.plan.kind === "run" && S.plan.was === S.plan.name ? "" : '<button class="primary" data-act="apply">Apply</button>'}<button data-act="restart">Start over</button></div>`;
   else if (S.say) now = `${bot(S.say)}${S.say.startsWith("Did you mean") ? chips(S.choices) : `${bot(question(S.at).q)}${chips(S.choices || question(S.at).c)}`}`;
   else now = `${bot(question(S.at).q)}${chips(question(S.at).c)}`;
@@ -369,5 +370,15 @@ document.addEventListener("keydown", (e) => {
     close();
   }
 });
+// A request waiting for the person is never left under the chat. A tool call that asks is
+// a step gaining the `asks` class; a pairing request is a new row under This device.
+const ASKS = ".a-step.asks, [data-request]";
+const waiting = new MutationObserver((changes) => {
+  const asks = changes.some((c) => c.type === "attributes"
+    ? c.target.matches(".a-step.asks") && !/\basks\b/.test(c.oldValue || "")
+    : [...c.addedNodes].some((n) => n.nodeType === 1 && (n.matches(ASKS) || n.querySelector(ASKS))));
+  if (asks) close();
+});
+for (const id of ["agent-log", "requests"]) waiting.observe($(id), { childList: true, subtree: true, attributes: true, attributeFilter: ["class"], attributeOldValue: true });
 window.motion.addCommands(() => [{ group: "Actions", label: "Chat with the crab", icon: "i-agent", sub: `${window.motion.mod}J`, run: open }]);
 })();
