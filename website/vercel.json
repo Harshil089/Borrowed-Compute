@@ -61,7 +61,7 @@
         }
       ],
       "destination": "https://getsidle.vercel.app/:path",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/download/windows",
