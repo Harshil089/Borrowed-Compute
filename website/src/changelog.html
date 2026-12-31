@@ -4,23 +4,36 @@ description: Every release of Sidle for Apple Silicon Mac and 64-bit Windows, ne
 nav: changelog
 -->
 <main id="main">
-  <section class="page-head">
+  <section class="page-head cl-head">
     <div class="wrap">
+      <p class="eyebrow"><span class="dot live" aria-hidden="true"></span>Release ledger · Automatic signed updates</p>
       <h1 class="display">What's new</h1>
       <p class="lede">Every release, for Mac and for Windows, newest first. The app updates itself, so there is nothing to download again.</p>
-      <div class="segmented" role="group" aria-label="Show releases for">
-        <span class="seg-pill" aria-hidden="true"></span>
-        <button type="button" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-filter="agent" aria-pressed="false">Mac</button>
-        <button type="button" data-filter="client" aria-pressed="false">Windows</button>
+      <div class="cl-toolbar">
+        <div class="segmented" role="group" aria-label="Show releases for">
+          <span class="seg-pill" aria-hidden="true"></span>
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="agent" aria-pressed="false">Mac</button>
+          <button type="button" data-filter="client" aria-pressed="false">Windows</button>
+        </div>
+        <div class="cl-meta" aria-live="polite">
+          <span class="cl-count" data-cl-count>Mac &amp; Windows · Signed releases</span>
+        </div>
       </div>
     </div>
   </section>
-  <section class="section tight">
+  <section class="section tight cl-section">
     <div class="wrap">
-      <ol class="timeline" id="timeline" aria-live="polite">
-        <li class="timeline-empty"><span class="dot live"></span>Loading releases…</li>
-      </ol>
+      <h2 class="sr-only">Release history</h2>
+      <div class="cl-ledger">
+        <div class="cl-ledger-head" aria-hidden="true">
+          <span>Released</span>
+          <span>Version &amp; changes</span>
+        </div>
+        <ol class="timeline" id="timeline" aria-live="polite">
+          <li class="timeline-empty"><span class="dot live"></span>Loading releases…</li>
+        </ol>
+      </div>
     </div>
   </section>
 </main>

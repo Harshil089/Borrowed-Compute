@@ -107,13 +107,23 @@
     const day = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     const unavailable = `<li class="timeline-empty">Release history is unavailable right now. Try again in a minute.</li>`;
     const PLAIN = "Fixes and improvements.";
+    const countEl = $("[data-cl-count]");
+    const updateCount = (n, only) => {
+      if (!countEl) return;
+      const scope = only === "agent" ? "Mac" : only === "client" ? "Windows" : "Mac & Windows";
+      countEl.textContent = `${n} ${scope} release${n === 1 ? "" : "s"}`;
+    };
     let drawReleases = (only) => {
+      let visible = 0;
       $$(".rel", timeline).forEach((li) => {
         const apps = ($(".rel-head span", li)?.textContent || "").toLowerCase();
         const show = only === "all" || (only === "agent" && apps.includes("mac")) || (only === "client" && apps.includes("windows"));
         li.hidden = !show;
+        if (show) visible++;
       });
+      updateCount(visible, only);
     };
+    if (timeline) drawReleases("all");
     fetch("/api/releases")
       .then((r) => r.json())
       .then(({ releases = [] }) => {
@@ -148,6 +158,7 @@
             </div>
           </li>`;
           }).join("");
+          updateCount(rows.length, only);
         };
         drawReleases("all");
       })
@@ -371,7 +382,7 @@
 
   // ---- Purposeful scroll-reveal for sections & ledger blocks ----
   if (!reduced && "IntersectionObserver" in window) {
-    const targets = $$(".section:not(.hero) .head, .plans, .qa, .dl, .callout, .principles, .status, .doc section");
+    const targets = $$(".section:not(.hero) .head, .plans, .qa, .dl, .callout, .principles, .about-principles, .status, .cl-ledger, .doc section");
     const vh = window.innerHeight || 900;
     const io = new IntersectionObserver((entries) => {
       for (const e of entries) {
