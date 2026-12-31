@@ -259,3 +259,12 @@ test("counts are read, and questions and downloads are not hardware", () => {
     assert.equal(hw(line, { asked: "priority" }), null, line);
   }
 });
+
+test("machines are counted however they are listed", () => {
+  const list = (t) => read(t, {}).hw?.list;
+  for (const [line, want] of [["three old laptops, 8gb", [8, 8, 8]], ["2x macbook 18gb", [18, 18]], ["two windows 8gb", [8, 8]], ["mac + win 16gb", [16, 16]], ["two threadripper boxes 128gb", [128, 128]], ["2 macs, sixteen each", [16, 16]], ["my ram is actually 32 not 16", [32]]]) {
+    assert.deepEqual(list(line), want, line);
+  }
+  assert.equal(read("three computers, 1 mac 2 windows", {}).hw.count, 3);
+  for (const line of ["y do u need 2 computers", "if two computers share the model can others read my prompt"]) assert.equal(read(line, {}).hw, undefined, line);
+});

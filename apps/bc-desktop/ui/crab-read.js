@@ -8,10 +8,17 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, twelve: 12 };
 const MACHINE = "(?:workstations?|imacs?|machines?|computers?|laptops?|desktops?|pcs?|macs?|macbooks?|devices?|nodes?|boxes|box|rigs?|systems?|servers?|mac ?minis?|mac ?studios?|minis?|towers?)";
 
+// A word that may stand between a number and the machines: "3 old laptops", "2 windows".
+const KIND_OF = "(?:(?!(?:gb|gigs?|g|b|gigabytes?|ram|of|each|and|or)\\b)[a-z][a-z-]* )?";
+const SIZES = { sixteen: 16, "twenty four": 24, "thirty two": 32, "forty eight": 48, "sixty four": 64, "ninety six": 96 };
+
 function clean(text) {
   return String(text)
     .toLowerCase()
     .replace(/[’]/g, "'")
+    .replace(/\b(sixteen|twenty[ -]four|thirty[ -]two|forty[ -]eight|sixty[ -]four|ninety[ -]six)\b/g, (w) => String(SIZES[w.replace("-", " ")]))
+    // "2x macbook"
+    .replace(/\b(\d{1,2}) ?x (?=[a-z])/g, "$1 ")
     .replace(/\ba (?:couple|pair)(?: of)?\b/g, "2")
     .replace(/\bone\b(?!\s+(?:of (?:those|these|them)|is|that))|\b(?:two|three|four|five|six|seven|eight|nine|ten|twelve)\b/g, (w) => String(WORDS[w]))
     .replace(/\bthis 1\b/g, "this one")
@@ -37,7 +44,7 @@ function memories(t) {
       || /\b(?:rtx|gtx) ?\d{3,4}(?: ?ti)?\s*(?:\(|with |at )?\s*$/.test(before);
     // "2x24gb", "2 machines of 24gb", "two 16 gig laptops".
     const counted = before.match(new RegExp(`(?:^|[^\\d.])(\\d{1,2})\\s*(?:x|×|\\*)\\s*$`))
-      || before.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of |the )*(?:${MACHINE})?\\s*(?:(?:of|with|having|each|at|that have|which have|are|have)\\s+)*(?:a |an )?$`))
+      || before.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of |the )*${KIND_OF}(?:${MACHINE}|windows)?\\s*(?:(?:of|with|having|each|at|that have|which have|are|have)\\s+)*(?:a |an )?$`))
       || before.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+$`));
     const count = counted ? Math.min(16, Number(counted[1])) : 0;
     if (gb >= 2 && gb <= 1024) out.push({ gb, count, vram });
@@ -69,14 +76,21 @@ function hardware(t, known, asked, paired) {
   const gpu = found.some((m) => m.vram) || /\b(rtx|gtx|nvidia|graphics card|vram|cuda)\b/.test(said);
   const vram = found.find((m) => m.vram)?.gb;
   // Why something is so, or whether it must be, says nothing of what they have.
-  if (/^(?:(?:wait|but|and|so)[ ,]+)*(?:why|how come|what'?s the (?:logic|reason|point))\b|^(?:do|does) both\b.*\bneed\b|^how (?:can|do) i add\b/.test(said)) return null;
-  const n = said.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of (?:these |those |my )?|such |new |windows |apple |gaming )*${MACHINE}\\b`)) || said.match(/\b(\d{1,2}) of (?:them|these|those)\b/);
+  if (/^(?:(?:wait|but|and|so|hermit)[ ,]+)*(?:why|y do|how come|what'?s the (?:logic|reason|point))\b|^(?:do|does) both\b.*\bneed\b|^how (?:can|do) i add\b|^if\b.*\bcan (?:others|they|someone|anyone)\b/.test(said)) return null;
+  const n = said.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of (?:these |those |my )?|such )*${KIND_OF}${MACHINE}\\b`)) || said.match(/\b(\d{1,2}) of (?:them|these|those)\b/);
   // "both" counts only when it is plainly about computers: "both are fine" is not.
   const both = /\bboth\b/.test(said) && (found.length > 0 || asked === "ram" || asked === "count" || new RegExp(`\\bboth (?:of )?(?:my |the )?${MACHINE}\\b|\\bboth (?:have|has|got)\\b`).test(said));
   let count = n ? Math.min(16, Number(n[1])) : both ? 2 : 0;
   // "a mac and a windows pc", "2 macs and 1 windows".
-  const each = [...said.matchAll(new RegExp(`\\b(\\d{1,2}|an?) (?:(?:windows|apple|gaming|old|new) )?(?:${MACHINE}|windows)\\b`, "g"))];
-  if (each.length > 1) count = Math.min(16, each.reduce((sum, m) => sum + (Number(m[1]) || 1), 0));
+  const each = [...said.matchAll(new RegExp(`\\b(\\d{1,2}|an?) ${KIND_OF}(?:${MACHINE}|windows)\\b`, "g"))];
+  if (each.length > 1) {
+    const n = each.map((m) => Number(m[1]) || 1);
+    const rest = n.slice(1).reduce((a, b) => a + b, 0);
+    // "3 computers, 1 mac 2 windows" says the total and then what they are.
+    count = Math.min(16, rest === n[0] && n.length > 2 ? n[0] : n[0] + rest);
+  }
+  const OS = "(?:mac(?:book)?|pc|win(?:dows)?|laptop|desktop)";
+  if (count < 2 && found.length < 2 && new RegExp(`\\b${OS}(?: box| pc| laptop)? (?:and|n|&|\\+) (?:(?:a|an|my) )?(?:windows )?${OS}\\b`).test(said)) count = 2;
   if (!count) {
     const pointing = paired && /\bthis\b/.test(said);
     const single = !pointing && /\b(?:only|just) (?:this|my|1|a|single|the 1)(?: single)? (?:computer|laptop|machine|mac|pc)\b|\bonly single (?:computer|laptop|machine)\b|\bthe only (?:computer|laptop|machine)\b|^(?:(?:i|me) (?:have|got) )?(?:an? )?(?:imac|mac ?book|mac ?mini|laptop|desktop|pc)[.!]*$|\b(?:i have|i've got|me have) an? (?:imac|mac ?book|mac ?mini|laptop|desktop|pc)\b(?!.*\b(?:and|plus|also)\b)/.test(said);
@@ -101,10 +115,10 @@ function hardware(t, known, asked, paired) {
   } else {
     // Sizes with no unit, where nothing else could be meant.
     const bare = said.match(/^(?:(?:no|actually|sorry|i meant|make (?:it|that)|it's|its|they're|they are|each|about|around|just)[ ,]+)*(\d{1,4})(?: ?(?:each|ram|of ram|memory))?[.!]?$/)
-      || said.match(/(\d{1,4})\s*(?:of )?(?:ram|memory)\b/) || (/\beach\b/.test(said) ? said.match(/(\d{1,4}) each/) : null);
+      || said.match(/(\d{1,4})\s*(?:of )?(?:ram|memory)\b/) || said.match(/\b(?:ram|memory) (?:is |are )?(?:(?:actually|just|only|about|around) )*(\d{1,4})\b/) || (/\beach\b/.test(said) ? said.match(/(\d{1,4}) each/) : null);
     const value = bare ? Number(bare[1]) : 0;
     if (asked === "count" && value >= 1 && value <= 16) count = value;
-    else if (value >= 4 && value <= 1024 && (asked === "ram" || asked === "confirm" || have)) list = Array(count || have?.length || known?.count || 1).fill(value);
+    else if (value >= 4 && value <= 1024 && (asked === "ram" || asked === "confirm" || have || /\b(ram|memory)\b/.test(said) || count && /\beach\b/.test(said))) list = Array(count || have?.length || known?.count || 1).fill(value);
     else if (count && have) list = count <= have.length ? have.slice(0, count) : [...have, ...Array(count - have.length).fill(have[have.length - 1])];
     else {
       // "actually make it 3", "add 1 more".
@@ -246,7 +260,7 @@ function read(text, { computers = [], known = null, asked = "" } = {}) {
     else if (/\bwhat (?:happens|does) .*\b(?:yes|apply)\b/.test(t)) out.topic = "after";
     else if (/\bis (?:it|that) (?:any )?good\b|\bgood enough\b/.test(t)) out.topic = "why";
     else if (/\bwho are you\b|\bwhat are you\b|\bwhat (?:can|do) you\b|\byour name\b|^help[.!?]*$|\bare you (?:a |an )?(?:bot|ai|human|real)\b/.test(t)) out.topic = "about";
-    else if (/\b(privacy|private|offline|without internet|need (?:the )?internet|my data|data (?:sent|leave|go)|leaves? (?:my|this) computer|send\w* (?:anything|data|it) (?:anywhere|online)|is it safe|secure)\b/.test(t)) out.topic = "privacy";
+    else if (/\b(read my (?:prompts?|chats?|messages?)|privacy|private|offline|without internet|need (?:the )?internet|my data|data (?:sent|leave|go)|leaves? (?:my|this) computer|send\w* (?:anything|data|it) (?:anywhere|online)|is it safe|secure)\b/.test(t)) out.topic = "privacy";
     else if (/\b(share|friend'?s?|guest|invite|someone else'?s?|coworker|colleague)\b/.test(t)) out.topic = "share";
     else if (/\b(stop|kill|shut ?down|turn off)\b.*\b(model|it|serving|server)\b|^stop[.!]*$|\b(start|launch|pair|connect|approve)\b (?:it|them|that|the model)\b(?: (?:for me|now))?[.!]*$|\bfor me\b.*\b(start|pair|approve|stop)\b|\b(start|pair|approve|stop)\b.*\bfor me\b/.test(t)) out.topic = "act";
     else if (/\bhow (?:fast|quick|slow)\b|tokens? (?:per|a|\/) ?s(?:ec\w*)?\b|\bwhat speed\b/.test(t)) out.topic = "speed";
