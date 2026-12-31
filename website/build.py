@@ -117,6 +117,68 @@ def _changelog_timeline_html() -> str | None:
     return None
 
 
+def structured_data(slug: str, meta: dict[str, str], body: str, url: str) -> str:
+    """Return a <script type="application/ld+json"> block for pages with Schema.org metadata."""
+    org_id = f"{SITE}/#organization"
+    org = {
+        "@type": "Organization",
+        "@id": org_id,
+        "name": "Sidle",
+        "url": SITE,
+        "logo": f"{SITE}/img/icon.png",
+        "sameAs": ["https://github.com/Harshil089/Sidle"],
+    }
+    if slug == "index":
+        payload = {
+            "@context": "https://schema.org",
+            "@graph": [
+                org,
+                {
+                    "@type": "SoftwareApplication",
+                    "name": "Sidle",
+                    "url": SITE,
+                    "description": meta["description"],
+                    "applicationCategory": "DeveloperApplication",
+                    "operatingSystem": "macOS (Apple Silicon), Windows 10, Windows 11",
+                    "downloadUrl": f"{SITE}/download",
+                    "softwareHelp": {"@type": "CreativeWork", "url": f"{SITE}/how-it-works"},
+                    "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+                    "publisher": {"@id": org_id},
+                },
+            ],
+        }
+    elif slug == "pricing":
+        faqs = re.findall(r"<details><summary>(.*?)</summary><p>(.*?)</p></details>", body, re.S)
+        payload = {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": [
+                {
+                    "@type": "Question",
+                    "name": q.strip(),
+                    "acceptedAnswer": {"@type": "Answer", "text": a.strip()},
+                }
+                for q, a in faqs
+            ],
+        }
+    elif slug == "how-it-works":
+        payload = {
+            "@context": "https://schema.org",
+            "@type": "TechArticle",
+            "headline": meta["title"],
+            "description": meta["description"],
+            "url": url,
+            "image": f"{SITE}/img/card.png",
+            "mainEntityOfPage": {"@type": "WebPage", "@id": url},
+            "publisher": org,
+        }
+    else:
+        return ""
+    raw = json.dumps(payload, ensure_ascii=False, indent=2).replace("</", "<\\/")
+    indented = "\n".join("  " + line if line else "" for line in raw.splitlines())
+    return f'  <script type="application/ld+json">\n{indented}\n  </script>\n'
+
+
 for src in sorted((HERE / "src").glob("*.html")):
     text = src.read_text()
     meta = dict(re.findall(r"^(\w+): (.*)$", text.split("-->")[0], re.M))
@@ -130,6 +192,7 @@ for src in sorted((HERE / "src").glob("*.html")):
     header = part("header.html").replace(f'data-nav="{meta["nav"]}"', 'aria-current="page"')
     robots = '  <meta name="robots" content="noindex">\n' if slug == "404" else ""
     canonical = "" if slug == "404" else f'  <link rel="canonical" href="{url}">\n'
+    json_ld = structured_data(slug, meta, body, url)
     page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -145,7 +208,7 @@ for src in sorted((HERE / "src").glob("*.html")):
   <meta property="og:url" content="{url}">
   <meta property="og:image" content="{SITE}/img/card.png">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{json_ld}  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/img/icon.png">
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <script src="/theme.js"></script>
