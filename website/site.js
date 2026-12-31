@@ -119,7 +119,8 @@
           if (when) when.textContent = day(rel.date);
         }
         if (!timeline) return;
-        if (!releases.length) { timeline.innerHTML = unavailable; return; }
+        const hasPrerendered = () => !!$(".rel", timeline);
+        if (!releases.length) { if (!hasPrerendered()) timeline.innerHTML = unavailable; return; }
         drawReleases = (only) => {
           const rows = [];
           for (const r of releases) {
@@ -144,7 +145,7 @@
         };
         drawReleases("all");
       })
-      .catch(() => { if (timeline) timeline.innerHTML = unavailable; });
+      .catch(() => { if (timeline && !$(".rel", timeline)) timeline.innerHTML = unavailable; });
     const seg = $(".segmented");
     if (seg) {
       const segPill = $(".seg-pill", seg);
