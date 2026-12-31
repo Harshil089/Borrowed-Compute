@@ -3,17 +3,73 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pricing · Sidle</title>
-  <meta name="description" content="Sidle is free. It runs on computers you already own, so there is no compute to bill.">
+  <title>Pricing · Sidle is free on every Mac and PC you own</title>
+  <meta name="description" content="Sidle is free with no trial, card or usage limits. Run builds, dev servers, Mesh and the Agent across all the Macs and PCs you already own.">
   <link rel="canonical" href="https://getsidle.vercel.app/pricing">
   <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pricing · Sidle">
-  <meta property="og:description" content="Sidle is free. It runs on computers you already own, so there is no compute to bill.">
+  <meta property="og:title" content="Pricing · Sidle is free on every Mac and PC you own">
+  <meta property="og:description" content="Sidle is free with no trial, card or usage limits. Run builds, dev servers, Mesh and the Agent across all the Macs and PCs you already own.">
   <meta property="og:url" content="https://getsidle.vercel.app/pricing">
   <meta property="og:image" content="https://getsidle.vercel.app/img/card.png">
   <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is it really free?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The work runs on your own computers and the connection goes between your own devices, so there is no compute or storage for us to pay for and pass on."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Do I need an account?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "You sign in with GitHub on each computer so they can find each other. One of your computers keeps the sign-in itself; there is no separate Sidle account to create."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Does it use a relay?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Connections go direct when the network allows. On strict networks they fall back to a public relay that forwards encrypted traffic it cannot read."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What happens to my code on the other computer?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "It is unpacked into a fresh workspace, run in a sandbox, and deleted with every downloaded dependency when the job ends."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which computers work?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Macs with Apple Silicon, and PCs with 64-bit Windows 10 or 11."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Will there be paid plans?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Pricing for teams is not decided. Nothing is planned that would take away what personal use does today."
+        }
+      }
+    ]
+  }
+  </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="/img/icon.png">
   <link rel="preload" href="/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
