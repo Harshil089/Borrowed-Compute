@@ -107,7 +107,13 @@
     const day = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     const unavailable = `<li class="timeline-empty">Release history is unavailable right now. Try again in a minute.</li>`;
     const PLAIN = "Fixes and improvements.";
-    let drawReleases = () => {};
+    let drawReleases = (only) => {
+      $$(".rel", timeline).forEach((li) => {
+        const apps = ($(".rel-head span", li)?.textContent || "").toLowerCase();
+        const show = only === "all" || (only === "agent" && apps.includes("mac")) || (only === "client" && apps.includes("windows"));
+        li.hidden = !show;
+      });
+    };
     fetch("/api/releases")
       .then((r) => r.json())
       .then(({ releases = [] }) => {
@@ -329,5 +335,55 @@
 
     replayBtn?.addEventListener("click", playFlow);
     if (reduced) setSettled(); else playFlow();
+  }
+
+  // ---- Smooth <details> FAQ accordions (preserves native DOM & no-JS behaviour) ----
+  if (!reduced) {
+    $$(".qa details").forEach((det) => {
+      const summary = $("summary", det);
+      const body = summary?.nextElementSibling;
+      if (!summary || !body) return;
+      let anim = null;
+      summary.addEventListener("click", (e) => {
+        e.preventDefault();
+        anim?.cancel();
+        if (det.open) {
+          const h = body.offsetHeight;
+          body.style.overflow = "hidden";
+          anim = body.animate(
+            [{ height: `${h}px`, opacity: 1, paddingBottom: "22px" }, { height: "0px", opacity: 0, paddingBottom: "0px" }],
+            { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          );
+          anim.onfinish = () => { det.open = false; body.style.cssText = ""; anim = null; };
+        } else {
+          det.open = true;
+          const h = body.offsetHeight;
+          body.style.overflow = "hidden";
+          anim = body.animate(
+            [{ height: "0px", opacity: 0, paddingBottom: "0px" }, { height: `${h}px`, opacity: 1, paddingBottom: "22px" }],
+            { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          );
+          anim.onfinish = () => { body.style.cssText = ""; anim = null; };
+        }
+      });
+    });
+  }
+
+  // ---- Purposeful scroll-reveal for sections & ledger blocks ----
+  if (!reduced && "IntersectionObserver" in window) {
+    const targets = $$(".section:not(.hero) .head, .plans, .qa, .dl, .callout, .principles, .status, .doc section");
+    const vh = window.innerHeight || 900;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.dataset.reveal = "in";
+        io.unobserve(e.target);
+      }
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+    targets.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < vh * 0.92) el.dataset.reveal = "in";
+      else { el.dataset.reveal = ""; io.observe(el); }
+    });
   }
 })();
