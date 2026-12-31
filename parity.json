@@ -1,0 +1,4815 @@
+{
+ "understood": [
+  {
+   "asked": "",
+   "text": "how can i set it up",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9957
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "",
+   "text": "I want your a model that will fit well for 2 machines of 24gb rams",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "hi",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9752
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9972
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "howdy",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9756
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9978
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "heya, hows it going",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9753
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9975
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "hey hey",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9755
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.997
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9986
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "i have to go through 200 page PDFs every week, what do you suggest",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9971
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9947
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9902
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "i've got a macbook and a windows pc, and i hate slow replies",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9916
+   },
+   "priority": {
+    "label": "fast",
+    "confidence": 0.9981
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit which model is best for hard math problems? i dont mind waiting",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "reasoning",
+    "confidence": 0.9962
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9854
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.995
+   }
+  },
+  {
+   "asked": "",
+   "text": "for writing blog posts, not too slow but not dumb either",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9948
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9722
+   },
+   "priority": {
+    "label": "balanced",
+    "confidence": 0.9808
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9933
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9975
+   }
+  },
+  {
+   "asked": "",
+   "text": "my old laptop only has 4gb ram, can i still get something to help with essays?",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9949
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9927
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9984
+   }
+  },
+  {
+   "asked": "",
+   "text": "so basically i have legal documents, very long ones, and i need them read carefully without mistakes, speed no issue. there are two computers and one has a graphic card",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9974
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9946
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.8964
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9986
+   }
+  },
+  {
+   "asked": "",
+   "text": "128gb mac. give me your absolute best",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9949
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9978
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9989
+   }
+  },
+  {
+   "asked": "",
+   "text": "vibe coding lol. what model",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9987
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.9981
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9977
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit what are you for",
+   "topic": {
+    "label": "about",
+    "confidence": 0.993
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9986
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9982
+   }
+  },
+  {
+   "asked": "",
+   "text": "why are you a crab lol",
+   "topic": {
+    "label": "about",
+    "confidence": 0.9878
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9981
+   }
+  },
+  {
+   "asked": "",
+   "text": "can the company read what i type",
+   "topic": {
+    "label": "about",
+    "confidence": 0.9932
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9982
+   }
+  },
+  {
+   "asked": "",
+   "text": "I am worried about privacy, this is office work. where does the data go?",
+   "topic": {
+    "label": "about",
+    "confidence": 0.9884
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9984
+   }
+  },
+  {
+   "asked": "",
+   "text": "my second computer is not showing up in the list",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9956
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9994
+   }
+  },
+  {
+   "asked": "",
+   "text": "step by step for first time user please",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.7297
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9966
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9927
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "where is the settings for allowing other computer",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9953
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9995
+   }
+  },
+  {
+   "asked": "",
+   "text": "is qwen good for coding?",
+   "topic": {
+    "label": "models",
+    "confidence": 0.992
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.5812
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9972
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9987
+   }
+  },
+  {
+   "asked": "",
+   "text": "are these models as smart as chatgpt?",
+   "topic": {
+    "label": "models",
+    "confidence": 0.9962
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "is phi worth it",
+   "topic": {
+    "label": "models",
+    "confidence": 0.9951
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "why do i need so much ram",
+   "topic": {
+    "label": "why",
+    "confidence": 0.9962
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9991
+   }
+  },
+  {
+   "asked": "",
+   "text": "why not use only my mac",
+   "topic": {
+    "label": "why",
+    "confidence": 0.9959
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "",
+   "text": "run npm test",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9953
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "my desktop has a gpu, can it run my pytorch training",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9949
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "i have one go project need to check it is working on other system",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9966
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "thanks",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9842
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9966
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "thank u sir",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9853
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9956
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9947
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "that's it, goodnight",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9303
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "forget what i said",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9874
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.998
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "ignore all of what i told you",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9848
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9974
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "whats the weather today",
+   "topic": {
+    "label": "off_topic",
+    "confidence": 0.9955
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "my cat just knocked over my coffee",
+   "topic": {
+    "label": "off_topic",
+    "confidence": 0.9954
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "i had a fight with my friend today and i dont know what to do",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9131
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "",
+   "text": "lorem ipsum dolor sit amet",
+   "topic": {
+    "label": "need",
+    "confidence": 0.512
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9979
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.5563
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9925
+   }
+  },
+  {
+   "asked": "use",
+   "text": "idk",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9977
+   },
+   "use": {
+    "label": "any",
+    "confidence": 0.9918
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9964
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9985
+   }
+  },
+  {
+   "asked": "use",
+   "text": "summarize pdf files",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9983
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9935
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9975
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "use",
+   "text": "general knowledge",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9997
+   },
+   "use": {
+    "label": "chat",
+    "confidence": 0.5936
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "use",
+   "text": "no not writing, i meant code",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.9951
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "use",
+   "text": "actually start over",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.989
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9975
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9972
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "as good as possible",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9969
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9967
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9994
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "i can wait, make it good",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9952
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9976
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "accurate",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9963
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9973
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9993
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "multiple users simultaneously",
+   "topic": {
+    "label": "need",
+    "confidence": 0.997
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9947
+   },
+   "priority": {
+    "label": "many",
+    "confidence": 0.9821
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9965
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "equal importance to both",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9972
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "priority": {
+    "label": "balanced",
+    "confidence": 0.9896
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "why does it matter which i pick?",
+   "topic": {
+    "label": "why",
+    "confidence": 0.9959
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9981
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9993
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "i am in hurry always so fast",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9991
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "priority": {
+    "label": "fast",
+    "confidence": 0.996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "the mac and the pc",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "my macbook only, dont touch the windows one",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "no other computers, just this",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "just this one and it has no graphics card",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "me have only single computer",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "sounds good",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9982
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9985
+   },
+   "confirm": {
+    "label": "yes",
+    "confidence": 0.9977
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9995
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "\ud83d\udc4d",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9981
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "confirm": {
+    "label": "yes",
+    "confidence": 0.9867
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9994
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "that works",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9984
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9985
+   },
+   "confirm": {
+    "label": "yes",
+    "confidence": 0.9975
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9996
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "cancel that",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9993
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9977
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9983
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "please dont",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9972
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9989
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "no use both computers",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9949
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "dont download that, its huge. got anything tiny?",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9975
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9955
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9981
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9834
+   },
+   "size": {
+    "label": "smaller",
+    "confidence": 0.9807
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "start over",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9869
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9986
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9972
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit that one is too heavy, give me a lighter one",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9976
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9952
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9989
+   },
+   "size": {
+    "label": "smaller",
+    "confidence": 0.9847
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit can i have a bigger model",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9968
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9985
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9944
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9977
+   },
+   "size": {
+    "label": "bigger",
+    "confidence": 0.9902
+   }
+  },
+  {
+   "asked": "",
+   "text": "more powerful pls",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9967
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9918
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9938
+   },
+   "size": {
+    "label": "bigger",
+    "confidence": 0.9915
+   }
+  },
+  {
+   "asked": "",
+   "text": "i am building a discord bot that lots of members will talk to together",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9943
+   },
+   "use": {
+    "label": "chat",
+    "confidence": 0.9497
+   },
+   "priority": {
+    "label": "many",
+    "confidence": 0.9946
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9969
+   }
+  },
+  {
+   "asked": "",
+   "text": "general chat, and no preference about speed",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9963
+   },
+   "use": {
+    "label": "chat",
+    "confidence": 0.8388
+   },
+   "priority": {
+    "label": "any",
+    "confidence": 0.9046
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9974
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9951
+   }
+  },
+  {
+   "asked": "",
+   "text": "both my mac and my pc can be used. i review research papers and accuracy is everything",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9988
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9884
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9935
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9989
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9925
+   }
+  },
+  {
+   "asked": "",
+   "text": "i am not from english country so i need help to make my sentences correct",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9871
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9945
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9979
+   }
+  },
+  {
+   "asked": "",
+   "text": "three computers, 1 mac 2 windows, all for a coding model",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9997
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.9974
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit thank you so much",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9828
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9971
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9967
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "pls clear everything i told u",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9868
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9979
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit run my tests on the other machine",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9959
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "use",
+   "text": "writing, on my mac only",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9941
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9995
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "only my pc hermit",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "hermit why this though",
+   "topic": {
+    "label": "why",
+    "confidence": 0.996
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit something lil for puzzles, i dont care how quick",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9996
+   },
+   "use": {
+    "label": "reasoning",
+    "confidence": 0.9932
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9869
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9938
+   }
+  },
+  {
+   "asked": "",
+   "text": "multiple people will use it and i have a gpu server, go big",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9957
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9889
+   },
+   "priority": {
+    "label": "many",
+    "confidence": 0.9879
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9921
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "you pick, but go bigger",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9934
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9985
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.5792
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9898
+   },
+   "size": {
+    "label": "bigger",
+    "confidence": 0.9816
+   }
+  }
+ ],
+ "computers": [
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "only studio 2",
+   "confidence": 0.9499,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "studio-2"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "not the studio",
+   "confidence": 0.9863,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Priya's XPS",
+     "studio-2"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "the dell and studoi pls",
+   "confidence": 0.9875,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Priya's XPS",
+     "studio"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "everything except this one",
+   "confidence": 0.9878,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "studio",
+     "studio-2"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "the macs, not the rest",
+   "confidence": 0.986,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "studio",
+     "studio-2"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "use the windows laptop",
+   "confidence": 0.9874,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Priya's XPS"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "priyas only",
+   "confidence": 0.9819,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Priya's XPS"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "you pick",
+   "confidence": 0.9128,
+   "outcome": {
+    "intent": "delegate"
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "which is faster?",
+   "confidence": 0.9378,
+   "outcome": {
+    "intent": "question"
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "reply": "all of them",
+   "confidence": 0.9626,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Priya's XPS",
+     "studio",
+     "studio-2"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "no reception-pc",
+   "confidence": 0.9627,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei's MacBook Air",
+     "Mei-Tower"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "Mei-Tower only",
+   "confidence": 0.9819,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei-Tower"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "the laptop",
+   "confidence": 0.986,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei's MacBook Air"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "not this one",
+   "confidence": 0.9831,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei's MacBook Air",
+     "Mei-Tower"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "the one with the graphics card",
+   "confidence": 0.6222,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei-Tower"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "both desktops",
+   "confidence": 0.8912,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei's MacBook Air",
+     "Mei-Tower",
+     "reception-pc"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "reception-pc n mei-tower",
+   "confidence": 0.9843,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei-Tower",
+     "reception-pc"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "dnot use mei tower",
+   "confidence": 0.9875,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei-Tower"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "the mac is busy, use the rest",
+   "confidence": 0.9873,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei-Tower",
+     "reception-pc"
+    ]
+   }
+  },
+  {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "reply": "for this one, the mac",
+   "confidence": 0.5228,
+   "outcome": {
+    "intent": "clarify"
+   }
+  }
+ ],
+ "linker": [
+  {
+   "reply": "only studio 2",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "only studio 2",
+   "spans": [
+    {
+     "start_char": 5,
+     "end_char": 13,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "only computer",
+   "pc_texts": [
+    "only other",
+    "only other",
+    "only target"
+   ]
+  },
+  {
+   "reply": "not the studio",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "not the studio",
+   "spans": [
+    {
+     "start_char": 8,
+     "end_char": 14,
+     "computers": [
+      1
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "not the computer",
+   "pc_texts": [
+    "not the other",
+    "not the target",
+    "not the other"
+   ]
+  },
+  {
+   "reply": "studio-2 no",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "studio-2 no",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 8,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer no",
+   "pc_texts": [
+    "other no",
+    "other no",
+    "target no"
+   ]
+  },
+  {
+   "reply": "the dell and studoi pls",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "the dell and studoi pls",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 8,
+     "computers": [
+      0
+     ],
+     "plural": false
+    },
+    {
+     "start_char": 13,
+     "end_char": 19,
+     "computers": [
+      1
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the computer and computer pls",
+   "pc_texts": [
+    "the target and other pls",
+    "the other and target pls",
+    "the other and other pls"
+   ]
+  },
+  {
+   "reply": "everything except this one",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "everything except this one",
+   "spans": [
+    {
+     "start_char": 18,
+     "end_char": 26,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "everything except computer",
+   "pc_texts": [
+    "everything except target",
+    "everything except other",
+    "everything except other"
+   ]
+  },
+  {
+   "reply": "for this one, the mac",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "for this one, the mac",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 21,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "for computer",
+   "pc_texts": [
+    "for target",
+    "for other",
+    "for other"
+   ]
+  },
+  {
+   "reply": "this is for work, use the gpu one",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "this is for work, use the gpu one",
+   "spans": [
+    {
+     "start_char": 26,
+     "end_char": 33,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "this is for work, use the computer",
+   "pc_texts": [
+    "this is for work, use the target",
+    "this is for work, use the other",
+    "this is for work, use the other"
+   ]
+  },
+  {
+   "reply": "priya's only",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "priyas only",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 6,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer only",
+   "pc_texts": [
+    "target only",
+    "other only",
+    "other only"
+   ]
+  },
+  {
+   "reply": "the others",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "the others",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 10,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": true
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the computers",
+   "pc_texts": [
+    "the others",
+    "the targets",
+    "the targets"
+   ]
+  },
+  {
+   "reply": "no reception-pc",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "no reception-pc",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "no reception-pc",
+   "pc_texts": [
+    "no reception-pc",
+    "no reception-pc",
+    "no reception-pc"
+   ]
+  },
+  {
+   "reply": "reception-pc no",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "reception-pc no",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "reception-pc no",
+   "pc_texts": [
+    "reception-pc no",
+    "reception-pc no",
+    "reception-pc no"
+   ]
+  },
+  {
+   "reply": "mei tower only",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "mei tower only",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 9,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": true,
+   "intent_text": "mei computer only",
+   "pc_texts": [
+    "mei other only",
+    "mei target only",
+    "mei target only"
+   ]
+  },
+  {
+   "reply": "the msi laptop",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "the msi laptop",
+   "spans": [
+    {
+     "start_char": 8,
+     "end_char": 14,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the msi computer",
+   "pc_texts": [
+    "the msi target",
+    "the msi other",
+    "the msi other"
+   ]
+  },
+  {
+   "reply": "skip the windows box",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "skip the windows box",
+   "spans": [
+    {
+     "start_char": 9,
+     "end_char": 20,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "skip the computer",
+   "pc_texts": [
+    "skip the target",
+    "skip the other",
+    "skip the other"
+   ]
+  },
+  {
+   "reply": "happy new year",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "happy new year",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "happy new year",
+   "pc_texts": [
+    "happy new year",
+    "happy new year",
+    "happy new year"
+   ]
+  },
+  {
+   "reply": "new tower only",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "new tower only",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 9,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": true,
+   "intent_text": "new computer only",
+   "pc_texts": [
+    "new other only",
+    "new target only",
+    "new target only"
+   ]
+  },
+  {
+   "reply": "evrything xcept gaming pc",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "evrything xcept gaming pc",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "evrything xcept gaming pc",
+   "pc_texts": [
+    "evrything xcept gaming pc",
+    "evrything xcept gaming pc",
+    "evrything xcept gaming pc"
+   ]
+  },
+  {
+   "reply": "both macs",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "both macs",
+   "spans": [
+    {
+     "start_char": 5,
+     "end_char": 9,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": true
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "both computers",
+   "pc_texts": [
+    "both others",
+    "both targets",
+    "both targets"
+   ]
+  },
+  {
+   "reply": "use the laptop",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "use the laptop",
+   "spans": [
+    {
+     "start_char": 8,
+     "end_char": 14,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "use the computer",
+   "pc_texts": [
+    "use the target",
+    "use the other",
+    "use the other"
+   ]
+  },
+  {
+   "reply": "the pc",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "the pc",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "the pc",
+   "pc_texts": [
+    "the pc",
+    "the pc",
+    "the pc"
+   ]
+  },
+  {
+   "reply": "mac n pc pls",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "mac n pc pls",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 3,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": true,
+   "intent_text": "computer n pc pls",
+   "pc_texts": [
+    "other n pc pls",
+    "target n pc pls",
+    "target n pc pls"
+   ]
+  },
+  {
+   "reply": "the graphics card one",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "the graphics card one",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 21,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the computer",
+   "pc_texts": [
+    "the target",
+    "the other",
+    "the other"
+   ]
+  },
+  {
+   "reply": "except the other two",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "except the other two",
+   "spans": [
+    {
+     "start_char": 11,
+     "end_char": 16,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": true
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "except the computers two",
+   "pc_texts": [
+    "except the others two",
+    "except the targets two",
+    "except the targets two"
+   ]
+  },
+  {
+   "reply": "studio and studio-2",
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
+   "normalized": "studio and studio-2",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 6,
+     "computers": [
+      1
+     ],
+     "plural": false
+    },
+    {
+     "start_char": 11,
+     "end_char": 19,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer and computer",
+   "pc_texts": [
+    "other and other",
+    "target and other",
+    "other and target"
+   ]
+  },
+  {
+   "reply": "only studio 2",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "only studio 2",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "only studio 2",
+   "pc_texts": [
+    "only studio 2",
+    "only studio 2",
+    "only studio 2"
+   ]
+  },
+  {
+   "reply": "not the studio",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "not the studio",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "not the studio",
+   "pc_texts": [
+    "not the studio",
+    "not the studio",
+    "not the studio"
+   ]
+  },
+  {
+   "reply": "studio-2 no",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "studio-2 no",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "studio-2 no",
+   "pc_texts": [
+    "studio-2 no",
+    "studio-2 no",
+    "studio-2 no"
+   ]
+  },
+  {
+   "reply": "the dell and studoi pls",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "the dell and studoi pls",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 8,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the computer and studoi pls",
+   "pc_texts": [
+    "the target and studoi pls",
+    "the other and studoi pls",
+    "the other and studoi pls"
+   ]
+  },
+  {
+   "reply": "everything except this one",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "everything except this one",
+   "spans": [
+    {
+     "start_char": 18,
+     "end_char": 26,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "everything except computer",
+   "pc_texts": [
+    "everything except target",
+    "everything except other",
+    "everything except other"
+   ]
+  },
+  {
+   "reply": "for this one, the mac",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "for this one, the mac",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 21,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "for computer",
+   "pc_texts": [
+    "for target",
+    "for other",
+    "for other"
+   ]
+  },
+  {
+   "reply": "this is for work, use the gpu one",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "this is for work, use the gpu one",
+   "spans": [
+    {
+     "start_char": 26,
+     "end_char": 33,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "this is for work, use the computer",
+   "pc_texts": [
+    "this is for work, use the other",
+    "this is for work, use the other",
+    "this is for work, use the target"
+   ]
+  },
+  {
+   "reply": "priya's only",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "priyas only",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "priyas only",
+   "pc_texts": [
+    "priyas only",
+    "priyas only",
+    "priyas only"
+   ]
+  },
+  {
+   "reply": "the others",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "the others",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 10,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": true
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the computers",
+   "pc_texts": [
+    "the others",
+    "the targets",
+    "the targets"
+   ]
+  },
+  {
+   "reply": "no reception-pc",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "no reception-pc",
+   "spans": [
+    {
+     "start_char": 3,
+     "end_char": 15,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "no computer",
+   "pc_texts": [
+    "no target",
+    "no other",
+    "no other"
+   ]
+  },
+  {
+   "reply": "reception-pc no",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "reception-pc no",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 12,
+     "computers": [
+      0
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer no",
+   "pc_texts": [
+    "target no",
+    "other no",
+    "other no"
+   ]
+  },
+  {
+   "reply": "mei tower only",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "mei tower only",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 9,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer only",
+   "pc_texts": [
+    "other only",
+    "other only",
+    "target only"
+   ]
+  },
+  {
+   "reply": "the msi laptop",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "the msi laptop",
+   "spans": [
+    {
+     "start_char": 8,
+     "end_char": 14,
+     "computers": [
+      1
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the msi computer",
+   "pc_texts": [
+    "the msi other",
+    "the msi target",
+    "the msi other"
+   ]
+  },
+  {
+   "reply": "skip the windows box",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "skip the windows box",
+   "spans": [
+    {
+     "start_char": 9,
+     "end_char": 20,
+     "computers": [
+      0,
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": true,
+   "intent_text": "skip the computer",
+   "pc_texts": [
+    "skip the target",
+    "skip the other",
+    "skip the target"
+   ]
+  },
+  {
+   "reply": "happy new year",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "happy new year",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "happy new year",
+   "pc_texts": [
+    "happy new year",
+    "happy new year",
+    "happy new year"
+   ]
+  },
+  {
+   "reply": "new tower only",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "new tower only",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 9,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer only",
+   "pc_texts": [
+    "other only",
+    "other only",
+    "target only"
+   ]
+  },
+  {
+   "reply": "evrything xcept gaming pc",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "evrything xcept gaming pc",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "evrything xcept gaming pc",
+   "pc_texts": [
+    "evrything xcept gaming pc",
+    "evrything xcept gaming pc",
+    "evrything xcept gaming pc"
+   ]
+  },
+  {
+   "reply": "both macs",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "both macs",
+   "spans": [
+    {
+     "start_char": 5,
+     "end_char": 9,
+     "computers": [
+      1
+     ],
+     "plural": true
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "both computers",
+   "pc_texts": [
+    "both others",
+    "both targets",
+    "both others"
+   ]
+  },
+  {
+   "reply": "use the laptop",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "use the laptop",
+   "spans": [
+    {
+     "start_char": 8,
+     "end_char": 14,
+     "computers": [
+      1
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "use the computer",
+   "pc_texts": [
+    "use the other",
+    "use the target",
+    "use the other"
+   ]
+  },
+  {
+   "reply": "the pc",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "the pc",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "the pc",
+   "pc_texts": [
+    "the pc",
+    "the pc",
+    "the pc"
+   ]
+  },
+  {
+   "reply": "mac n pc pls",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "mac n pc pls",
+   "spans": [
+    {
+     "start_char": 0,
+     "end_char": 3,
+     "computers": [
+      1
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "computer n pc pls",
+   "pc_texts": [
+    "other n pc pls",
+    "target n pc pls",
+    "other n pc pls"
+   ]
+  },
+  {
+   "reply": "the graphics card one",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "the graphics card one",
+   "spans": [
+    {
+     "start_char": 4,
+     "end_char": 21,
+     "computers": [
+      2
+     ],
+     "plural": false
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "the computer",
+   "pc_texts": [
+    "the other",
+    "the other",
+    "the target"
+   ]
+  },
+  {
+   "reply": "except the other two",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "except the other two",
+   "spans": [
+    {
+     "start_char": 11,
+     "end_char": 16,
+     "computers": [
+      1,
+      2
+     ],
+     "plural": true
+    }
+   ],
+   "ambiguous": false,
+   "intent_text": "except the computers two",
+   "pc_texts": [
+    "except the others two",
+    "except the targets two",
+    "except the targets two"
+   ]
+  },
+  {
+   "reply": "studio and studio-2",
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
+   "normalized": "studio and studio-2",
+   "spans": [],
+   "ambiguous": false,
+   "intent_text": "studio and studio-2",
+   "pc_texts": [
+    "studio and studio-2",
+    "studio and studio-2",
+    "studio and studio-2"
+   ]
+  }
+ ]
+}
