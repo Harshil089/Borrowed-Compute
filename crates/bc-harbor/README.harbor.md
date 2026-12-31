@@ -24,6 +24,15 @@ With the `harbor` feature (`cargo build -p bc-cli --features harbor`):
 - `sidle harbor probe <slug> <host> --port <n>` — runs the category's probes over HTTP/1.1
   and prints the confirmations; the run's cassette lands in a scratch evidence directory.
 
+## Desktop (private build)
+
+Public `bc-desktop` releases compile without Harbor (`default = []`). To build the
+desktop app locally with Harbor enabled in the Agent page:
+
+- Run in dev: `cargo run -p bc-desktop --features harbor-tools`
+- Release binary: `cargo build -p bc-desktop --release --features harbor-tools`
+- Tauri bundle (inside `apps/bc-desktop`): `npx @tauri-apps/cli@2.12.4 build --features harbor-tools`
+
 ## PART 3 — transport layer
 
 Every category rides the `Transport` trait (`name` / `round_trip`); `run_job` propagates
