@@ -11,6 +11,7 @@
 mod lend;
 mod logs;
 mod agent;
+mod crab;
 mod mesh;
 mod reader;
 #[cfg(target_os = "macos")]
@@ -1094,6 +1095,7 @@ fn main() {
         .manage(AppState { home: home.clone(), job: StdMutex::new(None), forwarding: StdMutex::new(None), forwards: Arc::default(), nearby: Arc::default() })
         .manage(lend)
         .manage(mesh::MeshState::default())
+        .manage(crab::CrabState::default())
         .manage(agent::AgentState::default())
         .setup(move |app| {
             // The app's version comes from tauri.conf.json, which CI sets for each release;
@@ -1189,6 +1191,8 @@ fn main() {
             join_mac,
             leave_mac,
             nearby_devices,
+            crab::crab_model,
+            crab::crab_read,
             mesh::mesh_devices,
             mesh::mesh_plan,
             mesh::mesh_status,

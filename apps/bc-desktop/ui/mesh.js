@@ -789,6 +789,36 @@ $("hf-connect").addEventListener("click", async () => {
   }
 });
 
+// What the crab (crab.js) may ask of this page: what is here, and filling in its choices.
+// Nothing in it starts or stops a model.
+window.meshCrab = {
+  snapshot: () => ({
+    pcs: pcs.map((p) => ({ ...p, face: faces[p.id] })), locked: locked(), model: link(), goal, wiring, anyway: [...anyway],
+    cables: cables.map((c) => [...c]),
+  }),
+  // Measures now, unless a measurement is already under way, which it waits for.
+  async measure() {
+    if (checking) {
+      while (checking) await new Promise((done) => setTimeout(done, 100));
+    } else await check();
+  },
+  set(to) {
+    if (locked()) return;
+    if (held) letGo();
+    goal = to.goal;
+    document.querySelectorAll("[data-goal]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.goal === goal)));
+    cables = to.cables.map((c) => [...c]);
+    save("mesh-cables", cables);
+    setWiring(to.wiring);
+    wires = [];
+    plan = null;
+    box.value = to.model;
+    closeModels();
+    keep();
+    renderDesk();
+  },
+};
+
 // The last link is kept, so opening the app again does not mean finding it again.
 try { box.value = localStorage.getItem("mesh-link") || ""; } catch {}
 invoke("hf_account").then((name) => { account = name; renderAccount(); }).catch(() => {});

@@ -1,0 +1,26 @@
+[package]
+name = "bc-crab"
+description = "The crab's small text model: fetched on first use, checked, and run on the CPU."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+zstd.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "rt", "time"] }
+hex.workspace = true
+# ONNX Runtime, linked into the program; its build script fetches the library. Kept at one
+# exact version, since a release candidate may change under a looser one.
+ort = { version = "=2.0.0-rc.12", default-features = false, features = ["std", "download-binaries", "tls-rustls", "api-24"] }
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt-multi-thread"] }

@@ -370,6 +370,16 @@ async function selectMac(name) {
   if (switchedSystem && folder()) setFolder(folder());
 }
 
+// What the crab (crab.js) may ask of the run page: what could run this, and selecting one.
+window.runCrab = {
+  snapshot: () => ({
+    folder: folder(),
+    selected: selectedMac,
+    macs: allMacs().map((m) => ({ name: m.name, kind: m.kind, online: m.online, nearby: isNearby(m.endpoint_id), paired: pairingFor(m)?.status === "approved" })),
+  }),
+  select: (name) => selectMac(name),
+};
+
 // ---- Services ----
 
 let services = [];

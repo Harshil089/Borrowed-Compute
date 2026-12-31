@@ -1,0 +1,42 @@
+/* The crab: a round button in the bottom right corner and the chat that pops up over the
+   page. Nothing under it moves. */
+.crab-px { display: block; flex: none; width: 20px; height: 15px; fill: currentColor; shape-rendering: crispEdges; }
+.crab-icon { position: fixed; right: 18px; bottom: 18px; z-index: 18; width: 48px; height: 48px; padding: 0; border-radius: 50%; color: var(--on-accent); background: var(--accent); box-shadow: var(--shadow-lg); }
+.crab-icon:hover:not(:disabled) { background: var(--accent-hover); }
+.crab-icon:focus-visible { border-radius: 50%; box-shadow: var(--focus), var(--shadow-lg); }
+.crab-icon .crab-px { width: 32px; height: 24px; }
+/* Room under every page, so the icon never sits on the last button. */
+.main .main-scroll { padding-bottom: 84px; }
+
+.crab-chat { position: fixed; right: 18px; bottom: 78px; z-index: 18; width: min(368px, calc(100% - 36px)); height: min(580px, calc(100% - 96px)); display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); transform-origin: 100% 100%; animation: crab-in 0.22s var(--ease); }
+@keyframes crab-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+.crab-head { display: flex; align-items: center; gap: 10px; padding: 11px 10px 11px 16px; border-bottom: 1px solid var(--border); }
+.crab-head .heading { flex: 1; }
+.crab-log { position: relative; flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 14px 14px 16px; }
+.crab-log .now { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.crab-log .m, .crab-log .banner, .crab-log .now { flex: none; }
+.crab-log .m, .crab-log .banner { max-width: 90%; padding: 8px 11px; border-radius: 12px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.crab-log .m.bot, .crab-log .banner { align-self: flex-start; border-bottom-left-radius: 4px; }
+.crab-log .m.bot { background: var(--fill-2); color: var(--ink); }
+.crab-log .m.bot .spinner { display: inline-block; vertical-align: -2px; margin-right: 4px; }
+.crab-log .m.me { align-self: flex-end; background: var(--accent); color: var(--on-accent); border-bottom-right-radius: 4px; }
+.crab-log .m.read { align-self: flex-end; padding: 0 2px; font-size: 11.5px; color: var(--ink-3); text-align: right; }
+.crab-log .m.read .link { margin-left: 6px; font-size: 11.5px; }
+.crab-choices { display: flex; flex-wrap: wrap; gap: 6px; }
+.crab-choices button { padding: 7px 11px; font-size: 12.5px; white-space: normal; text-align: left; }
+.crab-changes { align-self: stretch; margin: 0; border-top: 1px solid var(--border); }
+.crab-change { display: grid; grid-template-columns: 82px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.crab-change dt { color: var(--ink-3); }
+.crab-change dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.crab-change dd s { display: block; color: var(--ink-3); }
+.crab-change dd small { display: block; font-size: 12px; color: var(--ink-3); }
+.crab-change.same dd { color: var(--ink-3); }
+.crab-foot { padding: 12px 14px; border-top: 1px solid var(--border); background: var(--subtle); }
+.crab-foot form { display: flex; gap: 8px; }
+.crab-foot input { min-width: 0; }
+.crab-foot p { margin-top: 7px; font-size: 11.5px; color: var(--ink-3); }
+.crab-note { position: fixed; right: 76px; bottom: 24px; z-index: 18; max-width: calc(100% - 94px); display: flex; align-items: center; gap: 10px; padding: 9px 13px; font-size: 12.5px; background: var(--surface); border-radius: 12px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); animation: crab-in 0.22s var(--ease); }
+/* An open conversation's Send button sits in that corner. */
+.agent[data-view="chat"] .agent-compose { padding-right: max(var(--gutter), 80px); }
+/* What a suggestion would change, marked where it is. */
+.will-change { outline: 1.5px dashed var(--ink-3); outline-offset: 4px; border-radius: var(--radius-sm); }

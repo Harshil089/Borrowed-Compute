@@ -5,6 +5,7 @@ members = [
     "crates/bc-net",
     "crates/bc-mesh",
     "crates/bc-infer",
+    "crates/bc-crab",
     "apps/bc-agent",
     "apps/bc-cli",
     "apps/bc-cloud",
@@ -27,6 +28,7 @@ bc-proto = { path = "crates/bc-proto" }
 bc-net = { path = "crates/bc-net" }
 bc-mesh = { path = "crates/bc-mesh" }
 bc-infer = { path = "crates/bc-infer" }
+bc-crab = { path = "crates/bc-crab" }
 bc-auth = { path = "crates/bc-auth" }
 bc-secrets = { path = "crates/bc-secrets" }
 bc-agent = { path = "apps/bc-agent" }
