@@ -161,6 +161,67 @@ kbd { font: 500 11px/1 var(--mono); color: var(--ink-3); padding: 3px 6px; borde
 .bar.open .menu-btn span { transform: translateY(0) rotate(45deg); }
 .bar.open .menu-btn span::before { transform: translateY(-6px) rotate(-90deg); }
 
+/* ---- Layered Mesh Bus & Node Trace parallax background ---- */
+main, .foot { position: relative; z-index: 1; }
+.mesh-bg {
+  --mesh-ink: #101116;
+  --mesh-amber: #f5a524;
+  --mesh-bus: 0.08;
+  --mesh-tick: 0.16;
+  --mesh-elbow: 0.14;
+  --mesh-label: 0.24;
+  --mesh-trace-ink: 0.18;
+  --mesh-trace-amber: 0.34;
+  --mesh-dot: 0.62;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+}
+:root[data-theme="dark"] .mesh-bg {
+  --mesh-ink: #f2f2f4;
+  --mesh-bus: 0.095;
+  --mesh-tick: 0.18;
+  --mesh-elbow: 0.16;
+  --mesh-label: 0.26;
+  --mesh-trace-ink: 0.2;
+  --mesh-trace-amber: 0.38;
+  --mesh-dot: 0.7;
+}
+.mesh-plane {
+  position: absolute;
+  top: 0;
+  left: -32px;
+  right: -32px;
+  will-change: transform;
+  transform: translate3d(0, 0, 0);
+}
+.mesh-far { height: 2200px; }
+.mesh-mid { height: 2800px; }
+.mesh-near { height: 3400px; }
+.mesh-svg { width: 100%; height: 100%; display: block; }
+.mesh-svg path, .mesh-svg circle, .mesh-svg rect { fill: none; vector-effect: non-scaling-stroke; }
+.bus-lines path { stroke: var(--mesh-ink); stroke-opacity: var(--mesh-bus); stroke-width: 1px; }
+.bus-ticks path { stroke: var(--mesh-ink); stroke-opacity: var(--mesh-tick); stroke-width: 1px; }
+.bus-coords text, .mid-labels text {
+  fill: var(--mesh-ink);
+  fill-opacity: var(--mesh-label);
+  font: 500 10.5px/1 var(--mono);
+  letter-spacing: 0.06em;
+}
+.mid-elbows path { stroke: var(--mesh-ink); stroke-opacity: var(--mesh-elbow); stroke-width: 1.2px; stroke-linecap: square; }
+.mid-nodes circle, .mid-nodes rect { fill: var(--bg); stroke: var(--mesh-ink); stroke-opacity: var(--mesh-label); stroke-width: 1.25px; }
+.trace-ink path { stroke: var(--mesh-ink); stroke-opacity: var(--mesh-trace-ink); stroke-width: 1.4px; stroke-linecap: round; stroke-linejoin: round; }
+.trace-amber path { stroke: var(--mesh-amber); stroke-opacity: var(--mesh-trace-amber); stroke-width: 1.5px; stroke-linecap: round; stroke-linejoin: round; }
+.trace-dots circle { fill: var(--mesh-amber); fill-opacity: var(--mesh-dot); stroke: none; }
+.still .mesh-plane { transform: none !important; will-change: auto; }
+@media (prefers-reduced-motion: reduce) { .mesh-plane { transform: none !important; will-change: auto; } }
+@media (max-width: 860px) {
+  .mesh-bg { --mesh-bus: 0.06; --mesh-elbow: 0.1; --mesh-label: 0.16; --mesh-trace-ink: 0.12; --mesh-trace-amber: 0.25; }
+}
+
 /* ---- Sections ---- */
 .section { padding: 112px 0; }
 .section.tight { padding: 56px 0 88px; }
