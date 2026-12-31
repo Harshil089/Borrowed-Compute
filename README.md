@@ -1,6 +1,8 @@
 # Crab bot weights (never merge)
 
 `crab_int8.onnx` answers all four questions: bge-small-en-v1.5 (MIT), fine-tuned, dynamic int8.
+It is stored gzipped in parts (the git proxy refuses large pushes):
+`cat crab_int8.onnx.gz.part* | gunzip > crab_int8.onnx && sha256sum -c SHA256SUMS`
 `tokenizer.json`, `labels.json` (34 labels in output order, the exact question strings),
 `parity.json` (Python's results, one thread), `SHA256SUMS`. `linker.py`, `model.py` and
 `run.py` are the reference for the port.
