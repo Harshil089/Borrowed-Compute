@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pricing · Sidle is free on every Mac and PC you own</title>
-  <meta name="description" content="Sidle is free with no trial, card or usage limits. Run builds, dev servers, Mesh and the Agent across all the Macs and PCs you already own.">
+  <title>Pricing · Sidle</title>
+  <meta name="description" content="Sidle is free. It runs on computers you already own, so there is no compute to bill.">
   <link rel="canonical" href="https://getsidle.vercel.app/pricing">
   <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Pricing · Sidle is free on every Mac and PC you own">
-  <meta property="og:description" content="Sidle is free with no trial, card or usage limits. Run builds, dev servers, Mesh and the Agent across all the Macs and PCs you already own.">
+  <meta property="og:title" content="Pricing · Sidle">
+  <meta property="og:description" content="Sidle is free. It runs on computers you already own, so there is no compute to bill.">
   <meta property="og:url" content="https://getsidle.vercel.app/pricing">
   <meta property="og:image" content="https://getsidle.vercel.app/img/card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -149,43 +149,95 @@
 </header>
 
 <main id="main">
-  <section class="page-head center">
-    <div class="wrap">
+  <section class="hero mesh-hero pricing-hero">
+    <div class="wrap mesh-hero-copy">
+      <p class="eyebrow"><span class="dot live" aria-hidden="true"></span>Pricing · $0 Personal</p>
       <h1 class="display">Free. The silicon is already yours.</h1>
-      <p class="lede">Sidle runs your jobs on computers you own, over a connection between your own devices. There are no servers to rent, so there is nothing to meter.</p>
+      <p class="lede">Sidle pools your own Macs and PCs into a local LLM mesh and runs your agent and jobs on hardware you already own. There are no cloud GPUs to rent, so there is nothing to meter.</p>
     </div>
-  </section>
 
-  <section class="section tight">
-    <div class="wrap plans">
-      <div class="plan main">
-        <div class="plan-top">
-          <span class="plan-name">Personal</span>
-          <div class="price"><b>$0</b><span>No trial, no card, no usage limits.</span></div>
+    <div class="wrap pricing-wrap">
+      <div class="pricing-ledger">
+        <div class="pricing-summary">
+          <div class="pricing-figure">
+            <span class="plan-name">Personal</span>
+            <div class="pricing-price">
+              <b>$0</b>
+              <span>No trial, no card, no token or device limits.</span>
+            </div>
+          </div>
+          <div class="pricing-cta">
+            <a class="btn primary big" href="/download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Mac &amp; Windows</a>
+            <a class="arrow-link" href="/how-it-works">How it works <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+          </div>
         </div>
-        <ul class="ticks">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>The app for Mac and Windows, with Mesh and the Agent</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>All your Macs and PCs, in any direction, as many as you like on one account</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Live output, timings and measured CPU, cores and memory for every run</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Dev servers that stay up, with their ports at your localhost</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Sandboxed jobs, encrypted connections, signed automatic updates</span></li>
-        </ul>
-        <div class="plan-foot">
-          <a class="btn primary big" href="/download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download the app</a>
-          <a class="arrow-link" href="/how-it-works">How it works <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+
+        <div class="pricing-columns">
+          <section class="pricing-col is-included" aria-labelledby="pricing-personal-heading">
+            <div class="pricing-col-head">
+              <h2 class="h3" id="pricing-personal-heading">Included in Personal</h2>
+              <span class="chip"><span class="dot ok" aria-hidden="true"></span>Available now</span>
+            </div>
+            <dl class="pricing-rows">
+              <div class="pricing-row">
+                <dt>Local LLM Mesh</dt>
+                <dd>Pool Apple Silicon (Metal), NVIDIA (CUDA), and system RAM over an OpenAI-compatible <code>localhost</code> endpoint.</dd>
+              </div>
+              <div class="pricing-row">
+                <dt>Tool-verified Agent</dt>
+                <dd>Inspects code, runs tests in a sandbox, and verifies tool output with Ask-before-edits or Full autonomy modes.</dd>
+              </div>
+              <div class="pricing-row">
+                <dt>Unlimited devices</dt>
+                <dd>Pair all your Macs and Windows PCs in any direction on one GitHub sign-in.</dd>
+              </div>
+              <div class="pricing-row">
+                <dt>Remote runs &amp; ports</dt>
+                <dd>Live output, measured CPU, cores, and memory for every run, plus dev servers forwarded to your <code>localhost</code>.</dd>
+              </div>
+              <div class="pricing-row">
+                <dt>Sandboxed &amp; encrypted</dt>
+                <dd>Direct encrypted connections (with public relay fallback), sandboxed workspaces, and signed automatic updates.</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="pricing-col is-future" aria-labelledby="pricing-teams-heading">
+            <div class="pricing-col-head">
+              <h2 class="h3" id="pricing-teams-heading">Teams &amp; shared hardware</h2>
+              <span class="chip">Not built yet</span>
+            </div>
+            <dl class="pricing-rows">
+              <div class="pricing-row">
+                <dt>Shared team pools</dt>
+                <dd>Sharing a pool of computers across multiple team accounts.</dd>
+              </div>
+              <div class="pricing-row">
+                <dt>Admin &amp; audit logs</dt>
+                <dd>Central access controls and organization-wide audit history.</dd>
+              </div>
+              <div class="pricing-row">
+                <dt>Billing of any kind</dt>
+                <dd>Today one person pairs their own devices and can invite guests to use a computer they share.</dd>
+              </div>
+            </dl>
+          </section>
         </div>
-      </div>
-      <div class="plan">
-        <div class="plan-top">
-          <span class="plan-name">Teams</span>
-          <div class="price"><b class="small">Not built yet</b></div>
-        </div>
-        <ul class="ticks off">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span>Shared computers across a team's accounts</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span>Admin controls and audit history</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-x"/></svg><span>Billing of any kind</span></li>
-        </ul>
-        <div class="plan-foot"><p>Today one person pairs their own devices, and can invite others to use a computer they share.</p></div>
+
+        <dl class="pricing-why">
+          <div>
+            <dt><span>01</span>Compute</dt>
+            <dd>Runs on your Apple Silicon, NVIDIA GPUs, and system RAM—never rented cloud instances.</dd>
+          </div>
+          <div>
+            <dt><span>02</span>Storage</dt>
+            <dd>Conversations, notes, and logs stay on your own computer.</dd>
+          </div>
+          <div>
+            <dt><span>03</span>Network</dt>
+            <dd>Connects directly between your devices, falling back to an encrypted relay only when needed.</dd>
+          </div>
+        </dl>
       </div>
     </div>
   </section>
@@ -211,9 +263,9 @@
         <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
         <p>Run builds, tests and scripts on your other computers, Mac or PC, and lend yours to them.</p>
       </div>
-      <nav aria-label="Product"><h4>Product</h4><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
-      <nav aria-label="Learn"><h4>Learn</h4><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
-      <nav aria-label="Project"><h4>Project</h4><a href="/about">About</a><a href="/changelog">What's new</a></nav>
+      <nav aria-label="Product"><h2 class="foot-h">Product</h2><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
+      <nav aria-label="Learn"><h2 class="foot-h">Learn</h2><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
+      <nav aria-label="Project"><h2 class="foot-h">Project</h2><a href="/about">About</a><a href="/changelog">What's new</a></nav>
     </div>
     <div class="foot-base"><span>Sidle was called Borrowed Compute until December 2026. Not affiliated with Apple or Microsoft.</span><span>Apple Silicon · Windows 10 and 11</span></div>
   </div>

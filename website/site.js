@@ -19,6 +19,33 @@
   $$("[data-mod]").forEach((k) => { k.textContent = isMac ? "⌘K" : "Ctrl K"; });
   $(`.dl-card[data-os="${os}"]`)?.classList.add("mine");
 
+  // ---- Download stage: OS switcher (keeps both platforms readable with or without JS) ----
+  const dlStage = $("[data-dl-stage]");
+  if (dlStage) {
+    const dlStatus = $("[data-dl-status]", dlStage);
+    const setOs = (targetOs) => {
+      const next = targetOs === "windows" ? "windows" : "mac";
+      dlStage.dataset.activeOs = next;
+      $$("[data-os-switch]", dlStage).forEach((btn) => {
+        const active = btn.dataset.osSwitch === next;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+      $$(".dl-panel", dlStage).forEach((panel) => {
+        panel.classList.toggle("is-active", panel.dataset.os === next);
+      });
+      if (dlStatus) {
+        dlStatus.textContent = next === "windows"
+          ? "Windows 10 or 11 (64-bit) · Sidle-setup.exe"
+          : "Apple Silicon Mac · Sidle.dmg";
+      }
+    };
+    setOs(os === "windows" ? "windows" : "mac");
+    $$("[data-os-switch]", dlStage).forEach((btn) => {
+      btn.addEventListener("click", () => setOs(btn.dataset.osSwitch));
+    });
+  }
+
   // ---- Theme: follows the system until you choose, then remembers ----
   // A click crossfades the page into the other theme; the keyboard switches instantly.
   function toggleTheme(instant) {
@@ -107,7 +134,23 @@
     const day = (d) => new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
     const unavailable = `<li class="timeline-empty">Release history is unavailable right now. Try again in a minute.</li>`;
     const PLAIN = "Fixes and improvements.";
-    let drawReleases = () => {};
+    const countEl = $("[data-cl-count]");
+    const updateCount = (n, only) => {
+      if (!countEl) return;
+      const scope = only === "agent" ? "Mac" : only === "client" ? "Windows" : "Mac & Windows";
+      countEl.textContent = `${n} ${scope} release${n === 1 ? "" : "s"}`;
+    };
+    let drawReleases = (only) => {
+      let visible = 0;
+      $$(".rel", timeline).forEach((li) => {
+        const apps = ($(".rel-head span", li)?.textContent || "").toLowerCase();
+        const show = only === "all" || (only === "agent" && apps.includes("mac")) || (only === "client" && apps.includes("windows"));
+        li.hidden = !show;
+        if (show) visible++;
+      });
+      updateCount(visible, only);
+    };
+    if (timeline) drawReleases("all");
     fetch("/api/releases")
       .then((r) => r.json())
       .then(({ releases = [] }) => {
@@ -142,6 +185,7 @@
             </div>
           </li>`;
           }).join("");
+          updateCount(rows.length, only);
         };
         drawReleases("all");
       })
@@ -243,51 +287,242 @@
     }
   });
 
-  // ---- Hero: one real run, carried across ----
-  // The figures are a real CPU-heavy Python benchmark's (61.0 s, 324.5 s of CPU, 5.3 cores,
-  // 618 MB). Its 61 seconds play back in about six. The cores are shaded the way the app
-  // shades them: light, yellow at medium load, red when heavy. The page arrives with the
-  // run finished, which is also all that reduced motion shows.
-  const stage = $("[data-replay]");
-  if (stage && !reduced) {
-    const RUN = 61.0, legs = $$(".legs li", stage), cores = $$("[data-cores] rect", stage);
-    const clock = $("[data-clock]", stage), busy = $("[data-busy]", stage);
-    const show = (step, leg) => {
-      stage.dataset.step = step;
-      legs.forEach((li, i) => { li.classList.toggle("done", i < leg); li.classList.toggle("now", i === leg); });
+  // ---- Hero: Live Mesh Constellation (Agent panel <-> localhost <-> Mesh nodes) ----
+  const constellation = $("[data-constellation]");
+  if (constellation) {
+    const statusEl = $("[data-constellation-status]", constellation);
+    const busLabel = $("[data-bus-label]", constellation);
+    const approvalPill = $("[data-approval-pill]", constellation);
+    const ledgerModel = $("[data-ledger-model]", constellation);
+    const replayBtn = $("[data-constellation-replay]");
+    const steps = $$(".ledger-step", constellation);
+    const layers = $$(".layer-block", constellation);
+    let timers = [];
+
+    const clearTimers = () => { timers.forEach((id) => clearTimeout(id)); timers = []; };
+    const setSettled = () => {
+      clearTimers();
+      constellation.dataset.phase = "verified";
+      if (statusEl) statusEl.textContent = "Tool-verified answer streamed to Agent";
+      if (busLabel) busLabel.textContent = "Prompt → Mesh layers → Verified answer";
+      steps.forEach((s) => { s.classList.remove("is-active"); s.classList.add("is-done"); });
+      layers.forEach((b, i) => { if (i < 20) b.classList.add("is-lit"); });
     };
-    const heat = (loads) => {
-      cores.forEach((c, i) => c.style.setProperty("--l", loads[i].toFixed(2)));
-      const avg = loads.reduce((a, b) => a + b, 0) / loads.length;
-      stage.dataset.heat = avg > 0.6 ? "high" : avg > 0.35 ? "mid" : "low";
-      busy.textContent = avg > 0.05 ? "running" : "idle";
+
+    const playFlow = () => {
+      if (reduced) { setSettled(); return; }
+      clearTimers();
+      constellation.dataset.phase = "prompt";
+      if (statusEl) statusEl.textContent = "Prompt leaving Agent panel…";
+      if (busLabel) busLabel.textContent = "Agent → localhost/v1";
+      steps.forEach((s) => s.classList.remove("is-active", "is-done"));
+      layers.forEach((b) => b.classList.remove("is-lit"));
+
+      timers.push(setTimeout(() => {
+        constellation.dataset.phase = "mesh";
+        steps[0]?.classList.add("is-active");
+        if (statusEl) statusEl.textContent = "Routing across Metal, CUDA & RAM fallback…";
+        if (busLabel) busLabel.textContent = "Serving layers via localhost";
+        layers.forEach((b, i) => {
+          if (i >= 20) return;
+          timers.push(setTimeout(() => b.classList.add("is-lit"), i * 55));
+        });
+      }, 650));
+
+      timers.push(setTimeout(() => {
+        constellation.dataset.phase = "tool";
+        steps[0]?.classList.remove("is-active");
+        steps[0]?.classList.add("is-done");
+        steps[1]?.classList.add("is-active");
+        if (statusEl) statusEl.textContent = "Running cargo test & verifying tool output…";
+        if (busLabel) busLabel.textContent = "Tool verification in progress";
+      }, 2100));
+
+      timers.push(setTimeout(() => {
+        constellation.dataset.phase = "verified";
+        steps[1]?.classList.remove("is-active");
+        steps[1]?.classList.add("is-done");
+        steps[2]?.classList.add("is-done");
+        if (statusEl) statusEl.textContent = "Tool-verified answer streamed to Agent";
+        if (busLabel) busLabel.textContent = "Prompt → Mesh layers → Verified answer";
+      }, 3400));
     };
-    const cold = () => heat(cores.map(() => 0));
-    // Spread around the run's real average of 5.3 of 8 cores, warming up at the start.
-    const loadsAt = (secs) => cores.map((_, i) => Math.min(1, secs / 9) * (i < 5 ? 0.9 : i === 5 ? 0.55 : 0.12) + Math.random() * 0.1);
-    // Each part of the trip: its name, the leg it lights, and how long it takes.
-    const TRIP = [["wait", 0, 700], ["pack", 0, 800], ["go", 1, 1600], ["run", 2, RUN * 100], ["back", 3, 1600], ["landed", 4, 9000]];
-    let at = TRIP.length - 1, t = 7000, last = 0, raf = 0, visible = false, lastHeat = 0;
-    show("landed", 4);
-    const tick = (now) => {
-      const dt = Math.min(64, now - last);
-      last = now; t += dt;
-      if (t > TRIP[at][2]) {
-        at = (at + 1) % TRIP.length; t = 0;
-        show(TRIP[at][0], TRIP[at][1]);
-        if (at === 0) clock.textContent = "0.0";
-        if (TRIP[at][0] === "back") { clock.textContent = RUN.toFixed(1); cold(); }
+
+    $$("[data-select-model]", constellation).forEach((btn) => btn.addEventListener("click", () => {
+      const model = btn.dataset.selectModel;
+      $$("[data-select-model]", constellation).forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      constellation.dataset.model = model;
+      if (ledgerModel) ledgerModel.textContent = model === "llama3" ? "Llama 3 · 0.5B–405B-class" : "Qwen 3.6 · 0.5B–405B-class";
+      playFlow();
+    }));
+
+    $$("[data-select-approval]", constellation).forEach((btn) => btn.addEventListener("click", () => {
+      const mode = btn.dataset.selectApproval;
+      $$("[data-select-approval]", constellation).forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      constellation.dataset.approval = mode;
+      if (approvalPill) approvalPill.textContent = mode === "auto" ? "Mode: Full autonomy" : "Mode: Ask before edits";
+    }));
+
+    replayBtn?.addEventListener("click", playFlow);
+    if (reduced) setSettled(); else playFlow();
+  }
+
+  // ---- Smooth <details> FAQ accordions (preserves native DOM & no-JS behaviour) ----
+  if (!reduced) {
+    $$(".qa details").forEach((det) => {
+      const summary = $("summary", det);
+      const body = summary?.nextElementSibling;
+      if (!summary || !body) return;
+      let anim = null;
+      summary.addEventListener("click", (e) => {
+        e.preventDefault();
+        anim?.cancel();
+        if (det.open) {
+          const h = body.offsetHeight;
+          body.style.overflow = "hidden";
+          anim = body.animate(
+            [{ height: `${h}px`, opacity: 1, paddingBottom: "22px" }, { height: "0px", opacity: 0, paddingBottom: "0px" }],
+            { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          );
+          anim.onfinish = () => { det.open = false; body.style.cssText = ""; anim = null; };
+        } else {
+          det.open = true;
+          const h = body.offsetHeight;
+          body.style.overflow = "hidden";
+          anim = body.animate(
+            [{ height: "0px", opacity: 0, paddingBottom: "0px" }, { height: `${h}px`, opacity: 1, paddingBottom: "22px" }],
+            { duration: 260, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+          );
+          anim.onfinish = () => { body.style.cssText = ""; anim = null; };
+        }
+      });
+    });
+  }
+
+  // ---- How it works (.how-*) interactive diagrams & CLI filter ----
+  const howFlow = $("[data-how-flow]");
+  if (howFlow) {
+    const flowStatus = $("[data-how-flow-status]", howFlow);
+    const wireLabel = $("[data-how-wire-label]", howFlow);
+    const phaseText = {
+      pack: ["01 · Packing project & restoring +x / LF", "Preparing bundle"],
+      send: ["02 · Streaming over QUIC E2EE tunnel", "QUIC · E2EE"],
+      sandbox: ["03 · Running in isolated workspace", "Live stdout/stderr"],
+      clean: ["04 · Workspace & dependencies deleted", "Exit code + 1 MB log"]
+    };
+    let flowTimers = [];
+    const setPhase = (phase) => {
+      howFlow.dataset.phase = phase;
+      const [st, wl] = phaseText[phase] || phaseText.sandbox;
+      if (flowStatus) flowStatus.textContent = st;
+      if (wireLabel) wireLabel.textContent = wl;
+      $$("[data-flow-phase]", howFlow).forEach((b) => {
+        const on = b.dataset.flowPhase === phase;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    };
+    $$("[data-flow-phase]", howFlow).forEach((b) => b.addEventListener("click", () => {
+      flowTimers.forEach(clearTimeout);
+      setPhase(b.dataset.flowPhase);
+    }));
+    $("[data-how-flow-replay]", howFlow)?.addEventListener("click", () => {
+      flowTimers.forEach(clearTimeout);
+      if (reduced) { setPhase("clean"); return; }
+      ["pack", "send", "sandbox", "clean"].forEach((p, idx) => {
+        flowTimers.push(setTimeout(() => setPhase(p), idx * 900));
+      });
+    });
+  }
+
+  const howPorts = $("[data-how-ports]");
+  if (howPorts) {
+    const remote = $("[data-port-remote]", howPorts);
+    const local = $("[data-port-local]", howPorts);
+    $$("[data-port]", howPorts).forEach((b) => b.addEventListener("click", () => {
+      $$("[data-port]", howPorts).forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      if (remote) remote.textContent = `127.0.0.1:${b.dataset.port} (${b.dataset.portLabel})`;
+      if (local) local.textContent = `http://localhost:${b.dataset.port}`;
+    }));
+  }
+
+  const howMesh = $("[data-how-mesh]");
+  if (howMesh) {
+    const presets = {
+      local: { local: "Layers 1–32 (fits here)", cuda: "Standby", ram: "Standby", lit: [8, 0, 0], note: "8B fits on this computer alone—never touches the network." },
+      split: { local: "Layers 1–18", cuda: "Layers 19–32", ram: "Standby", lit: [8, 8, 0], note: "32B split across Metal and CUDA. Values cross between computers exactly; layers stay in memory only." },
+      ram: { local: "Layers 1–28", cuda: "Layers 29–56", ram: "Layers 57–80 (RAM)", lit: [8, 8, 6], note: "70B+ spills overflow layers into system RAM automatically; dropped 2 min after stop." }
+    };
+    const lLocal = $('[data-mesh-layers="local"]', howMesh);
+    const lCuda = $('[data-mesh-layers="cuda"]', howMesh);
+    const lRam = $('[data-mesh-layers="ram"]', howMesh);
+    const note = $("[data-how-mesh-note]", howMesh);
+    const paintNode = (name, count, isRam) => {
+      const blocks = $$(`[data-mesh-node="${name}"] .layer-block`, howMesh);
+      blocks.forEach((el, i) => {
+        el.classList.toggle("is-lit", i < count);
+        el.classList.toggle("is-ram", isRam && i < count);
+      });
+    };
+    $$("[data-mesh-preset]", howMesh).forEach((b) => b.addEventListener("click", () => {
+      const p = presets[b.dataset.meshPreset];
+      if (!p) return;
+      $$("[data-mesh-preset]", howMesh).forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      if (lLocal) lLocal.textContent = p.local;
+      if (lCuda) lCuda.textContent = p.cuda;
+      if (lRam) lRam.textContent = p.ram;
+      if (note) note.textContent = p.note;
+      paintNode("local", p.lit[0], false);
+      paintNode("cuda", p.lit[1], false);
+      paintNode("ram", p.lit[2], true);
+    }));
+  }
+
+  const howCli = $("[data-how-cli]");
+  if (howCli) {
+    const rows = $$("[data-cli-cat]", howCli);
+    $$("[data-cli-filter]", howCli).forEach((b) => b.addEventListener("click", () => {
+      const f = b.dataset.cliFilter;
+      $$("[data-cli-filter]", howCli).forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      rows.forEach((r) => { r.hidden = f !== "all" && r.dataset.cliCat !== f; });
+    }));
+  }
+
+  // ---- Purposeful scroll-reveal for sections & ledger blocks ----
+  if (!reduced && "IntersectionObserver" in window) {
+    const targets = $$(".section:not(.hero) .head, .plans, .pricing-ledger, .qa, .dl, .dl-stage, .callout, .principles, .about-principles, .status, .cl-ledger, .doc section");
+    const vh = window.innerHeight || 900;
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        e.target.dataset.reveal = "in";
+        io.unobserve(e.target);
       }
-      if (TRIP[at][0] === "run") {
-        const secs = Math.min(RUN, t / 100);
-        clock.textContent = secs.toFixed(1);
-        if (now - lastHeat > 420) { lastHeat = now; heat(loadsAt(secs)); }
-      }
-      raf = visible ? requestAnimationFrame(tick) : 0;
-    };
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
-    }, { threshold: 0.3 }).observe(stage);
-  } else if (stage) $$(".legs li", stage).forEach((li) => li.classList.add("done"));
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.04 });
+    targets.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < vh * 0.92) el.dataset.reveal = "in";
+      else { el.dataset.reveal = ""; io.observe(el); }
+    });
+  }
 })();

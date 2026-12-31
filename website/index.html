@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sidle: run your code on your other computer, Mac or PC</title>
-  <meta name="description" content="Sidle runs builds, tests and scripts on another Mac or PC you own. Output streams live, dev servers open at localhost, and nothing stays behind.">
+  <title>Sidle — Local LLM Mesh & AI Agent for Mac & Windows</title>
+  <meta name="description" content="Pool your Mac (Apple Silicon · Metal) and Windows PC (NVIDIA · CUDA) into one local LLM mesh powering Sidle's AI agent over an OpenAI-compatible localhost endpoint.">
   <link rel="canonical" href="https://getsidle.vercel.app/">
   <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Sidle: run your code on your other computer, Mac or PC">
-  <meta property="og:description" content="Sidle runs builds, tests and scripts on another Mac or PC you own. Output streams live, dev servers open at localhost, and nothing stays behind.">
+  <meta property="og:title" content="Sidle — Local LLM Mesh & AI Agent for Mac & Windows">
+  <meta property="og:description" content="Pool your Mac (Apple Silicon · Metal) and Windows PC (NVIDIA · CUDA) into one local LLM mesh powering Sidle's AI agent over an OpenAI-compatible localhost endpoint.">
   <meta property="og:url" content="https://getsidle.vercel.app/">
   <meta property="og:image" content="https://getsidle.vercel.app/img/card.png">
   <meta name="twitter:card" content="summary_large_image">
@@ -32,7 +32,7 @@
         "@type": "SoftwareApplication",
         "name": "Sidle",
         "url": "https://getsidle.vercel.app",
-        "description": "Sidle runs builds, tests and scripts on another Mac or PC you own. Output streams live, dev servers open at localhost, and nothing stays behind.",
+        "description": "Pool your Mac (Apple Silicon · Metal) and Windows PC (NVIDIA · CUDA) into one local LLM mesh powering Sidle's AI agent over an OpenAI-compatible localhost endpoint.",
         "applicationCategory": "DeveloperApplication",
         "operatingSystem": "macOS (Apple Silicon), Windows 10, Windows 11",
         "downloadUrl": "https://getsidle.vercel.app/download",
@@ -131,96 +131,234 @@
 </header>
 
 <main id="main">
-  <section class="hero">
-    <div class="wrap hero-copy">
-      <h1 class="display">Send the work<br>sideways.</h1>
-      <div class="hero-side">
-        <p class="lede">Sidle runs your builds, tests and scripts on another computer you own, Mac or PC. Output comes back as it prints, and nothing from your project stays behind.</p>
-        <div class="actions">
-          <a class="btn primary big" href="/download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for free</a>
-          <a class="btn ghost big" href="/how-it-works">How it works <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
-        </div>
+  <section class="hero mesh-hero">
+    <div class="wrap mesh-hero-copy">
+      <p class="eyebrow"><span class="dot live" aria-hidden="true"></span>Local LLM Mesh · Mac &amp; Windows</p>
+      <h1 class="display">One local LLM mesh.<br>Your AI agent across Mac &amp; Windows.</h1>
+      <p class="lede">Pool the computers you already own into a single local model—splitting layers across Apple Silicon Metal, NVIDIA CUDA, and system RAM—and serve Sidle’s tool-verified AI agent over <code>localhost</code>.</p>
+      <div class="actions">
+        <a class="btn primary big" href="/download"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg>Download for Mac &amp; Windows</a>
+        <button class="btn ghost big" type="button" data-constellation-replay>Replay Mesh → Agent flow <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
       </div>
     </div>
 
     <figure class="wrap stage-wrap">
-      <div class="tile stage" data-replay data-step="landed" data-heat="low" role="img" aria-label="A hermit crab carries a job from this computer to one called studio, waits while it runs there for 61.0 seconds, and brings the output back. The run used 324.5 seconds of CPU time across 5.3 cores and 618 MB of memory.">
-        <div class="clock" aria-hidden="true"><b data-clock>61.0</b><small>s</small></div>
-        <div class="floor" aria-hidden="true">
-          <svg class="comp comp-from" viewBox="0 0 280 180">
-            <rect class="k-case" x="34" y="6" width="212" height="142" rx="16"/><rect class="k-screen" x="44" y="16" width="192" height="122" rx="8"/>
-            <path class="k-prompt" d="m84 58 22 19-22 19M122 98h36"/><path class="k-done" d="m104 78 24 24 48-52"/>
-            <rect class="k-case" x="6" y="150" width="268" height="24" rx="12"/><rect class="k-notch" x="112" y="150" width="56" height="8" rx="4"/>
-          </svg>
-          <div class="walker"><div class="flip"><svg class="load" viewBox="0 0 64 52"><path class="load-folder" d="M4 12a6 6 0 0 1 6-6h14l7 8h23a6 6 0 0 1 6 6v22a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z"/><path class="load-out" d="M10 2h44a6 6 0 0 1 6 6v36a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6V8a6 6 0 0 1 6-6z"/><path class="load-lines" d="M15 16h22M15 26h34M15 36h28"/></svg><svg class="crab" viewBox="150 180 724 660" aria-hidden="true">
-  <g class="c-legs c-legs-a"><path d="M392 724L344 806"/><path d="M632 724L680 806"/></g>
-  <g class="c-legs c-legs-b"><path d="M464 744L446 824"/><path d="M560 744L578 824"/></g>
-  <g class="c-body">
-    <g class="c-claw c-claw-l"><path class="c-arm" d="M352 660H300A62 62 0 0 1 238 598V580"/><circle class="c-flesh" cx="238" cy="536" r="82"/><path class="c-notch" d="M238 548L206 430H300z"/></g>
-    <g class="c-claw c-claw-r"><path class="c-arm" d="M672 660H724A62 62 0 0 0 786 598V580"/><circle class="c-flesh" cx="786" cy="536" r="82"/><path class="c-notch" d="M786 548L818 430H724z"/></g>
-    <rect class="c-flesh" x="308" y="548" width="408" height="206" rx="100"/>
-    <g class="c-shell"><rect class="c-white" x="304" y="196" width="416" height="410" rx="136"/><path class="c-line" d="M402 492V376A78 78 0 0 1 480 298H544A78 78 0 0 1 622 376V428A78 78 0 0 1 544 506H512"/><rect class="c-core" x="464" y="358" width="96" height="96" rx="28"/></g>
-    <g class="c-dark"><circle cx="436" cy="650" r="34"/><circle cx="588" cy="650" r="34"/></g>
-    <g class="c-white c-pupils"><circle cx="448" cy="638" r="11"/><circle cx="600" cy="638" r="11"/></g>
-  </g>
-</svg></div></div>
-          <svg class="comp comp-to" viewBox="0 0 280 180">
-            <rect class="k-case" x="4" y="0" width="196" height="136" rx="16"/><rect class="k-screen" x="14" y="10" width="176" height="116" rx="8"/>
-            <g data-cores><rect x="28" y="26" width="32" height="38" rx="7"/><rect x="67" y="26" width="32" height="38" rx="7"/><rect x="106" y="26" width="32" height="38" rx="7"/><rect x="145" y="26" width="32" height="38" rx="7"/><rect x="28" y="72" width="32" height="38" rx="7"/><rect x="67" y="72" width="32" height="38" rx="7"/><rect x="106" y="72" width="32" height="38" rx="7"/><rect x="145" y="72" width="32" height="38" rx="7"/></g>
-            <rect class="k-case" x="88" y="134" width="28" height="30"/><rect class="k-case" x="56" y="160" width="92" height="14" rx="7"/>
-            <rect class="k-case" x="212" y="60" width="64" height="114" rx="12"/><path class="k-vent" d="M226 80h36M226 92h36"/><circle class="k-led" cx="258" cy="158" r="4"/>
-          </svg>
+      <div class="constellation-stage" data-constellation data-phase="verified" data-model="qwen3.6" data-approval="ask">
+        <div class="stage-bar">
+          <div class="stage-meta">
+            <span class="pill-tag"><span class="dot live" aria-hidden="true"></span><code>http://127.0.0.1:11434/v1</code> · OpenAI-compatible</span>
+            <span class="stage-status" data-constellation-status aria-live="polite">Tool-verified answer streamed to Agent</span>
+          </div>
+          <div class="stage-controls" role="group" aria-label="Constellation model and approval controls">
+            <div class="seg" role="group" aria-label="Model family">
+              <button class="seg-btn is-active" type="button" data-select-model="qwen3.6" aria-pressed="true">Qwen 3.6</button>
+              <button class="seg-btn" type="button" data-select-model="llama3" aria-pressed="false">Llama 3</button>
+            </div>
+            <div class="seg" role="group" aria-label="Approval mode">
+              <button class="seg-btn is-active" type="button" data-select-approval="ask" aria-pressed="true">Ask before edits</button>
+              <button class="seg-btn" type="button" data-select-approval="auto" aria-pressed="false">Full autonomy</button>
+            </div>
+          </div>
         </div>
-        <div class="under" aria-hidden="true">
-          <div class="under-from"><span>This computer</span><code>python3 heavy_benchmark.py</code></div>
-          <ol class="legs"><li>Pack</li><li>Upload</li><li>Run</li><li>Return</li></ol>
-          <div class="under-to"><span>studio</span><b data-busy>idle</b></div>
+
+        <div class="constellation-grid">
+          <article class="panel-card agent-card" aria-label="Agent panel">
+            <div class="panel-head">
+              <div class="panel-title">
+                <span class="node-badge">Agent panel</span>
+                <span class="mono-sub">Local work log</span>
+              </div>
+              <span class="mode-badge" data-approval-pill>Mode: Ask before edits</span>
+            </div>
+
+            <div class="prompt-box">
+              <span class="prompt-label">Task prompt</span>
+              <p class="prompt-text">Check failing tests in <code>api/auth.rs</code>, run <code>cargo test</code> in sandbox, and explain the root cause.</p>
+            </div>
+
+            <ol class="agent-ledger">
+              <li class="ledger-step is-done">
+                <span class="step-state" aria-hidden="true"></span>
+                <div>
+                  <strong>Routed to Mesh</strong>
+                  <p>Dispatched via <code>localhost</code> OpenAI endpoint (<span data-ledger-model>Qwen 3.6 · 0.5B–405B-class</span>)</p>
+                </div>
+              </li>
+              <li class="ledger-step is-done">
+                <span class="step-state" aria-hidden="true"></span>
+                <div>
+                  <strong>Ran <code>cargo test</code> in sandbox</strong>
+                  <p>Inspected <code>api/auth.rs</code> · verified exit status from tool output</p>
+                </div>
+              </li>
+              <li class="ledger-step is-done">
+                <span class="step-state" aria-hidden="true"></span>
+                <div>
+                  <strong>Tool-verified answer</strong>
+                  <p>Token expiry check used <code>&lt;</code> instead of <code>&lt;=</code> on boundary timestamp. Logs saved locally.</p>
+                </div>
+              </li>
+            </ol>
+
+            <div class="agent-foot">
+              <span>Conversations, notes &amp; logs stay on this computer</span>
+            </div>
+          </article>
+
+          <div class="bus-column" aria-hidden="true">
+            <div class="bus-endpoint">
+              <span class="bus-tag"><code>localhost</code> endpoint</span>
+              <span class="bus-sub">Unified model</span>
+            </div>
+            <svg class="bus-svg" viewBox="0 0 180 280" fill="none">
+              <path class="wire" d="M12 88 C68 88, 56 54, 168 54" />
+              <path class="wire" d="M12 140 C78 140, 82 140, 168 140" />
+              <path class="wire" d="M12 192 C68 192, 56 226, 168 226" />
+              <circle class="pulse pulse-1" cx="12" cy="88" r="4.5" />
+              <circle class="pulse pulse-2" cx="12" cy="140" r="4.5" />
+              <circle class="pulse pulse-3" cx="12" cy="192" r="4.5" />
+            </svg>
+            <div class="bus-flow-label" data-bus-label>
+              <span>Prompt → Mesh layers → Verified answer</span>
+            </div>
+          </div>
+
+          <div class="nodes-column" aria-label="Mesh topology nodes">
+            <article class="node-card is-active">
+              <div class="node-head">
+                <div>
+                  <h3>Mac Studio / MacBook</h3>
+                  <p class="node-spec">Apple Silicon · <strong>Metal</strong></p>
+                </div>
+                <span class="plug-pill">Plugged in</span>
+              </div>
+              <div class="layer-strip" aria-label="Metal layers">
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+              </div>
+              <div class="node-foot">
+                <span>Layers 1–18 · Unified GPU</span>
+                <span class="node-role">Metal active</span>
+              </div>
+            </article>
+
+            <article class="node-card is-active">
+              <div class="node-head">
+                <div>
+                  <h3>Windows 11 Workstation</h3>
+                  <p class="node-spec">NVIDIA GPU · <strong>CUDA</strong></p>
+                </div>
+                <span class="plug-pill">Plugged in</span>
+              </div>
+              <div class="layer-strip" aria-label="CUDA layers">
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+                <span class="layer-block is-lit"></span>
+              </div>
+              <div class="node-foot">
+                <span>Layers 19–32 · Dedicated VRAM</span>
+                <span class="node-role">CUDA active</span>
+              </div>
+            </article>
+
+            <article class="node-card is-active">
+              <div class="node-head">
+                <div>
+                  <h3>Overflow &amp; RAM Fallback</h3>
+                  <p class="node-spec">System memory · <strong>Automatic</strong></p>
+                </div>
+                <span class="plug-pill subtle">Standby / Spill</span>
+              </div>
+              <div class="layer-strip" aria-label="RAM fallback layers">
+                <span class="layer-block is-lit is-ram"></span>
+                <span class="layer-block is-lit is-ram"></span>
+                <span class="layer-block is-lit is-ram"></span>
+                <span class="layer-block is-lit is-ram"></span>
+                <span class="layer-block"></span>
+                <span class="layer-block"></span>
+                <span class="layer-block"></span>
+                <span class="layer-block"></span>
+              </div>
+              <div class="node-foot">
+                <span>Layers 33–36 · Holds what doesn’t fit GPU</span>
+                <span class="node-role">RAM fallback</span>
+              </div>
+            </article>
+          </div>
         </div>
-        <dl class="figs" aria-hidden="true"><div><dt>CPU time</dt><dd>324.5<small>s</small></dd></div><div><dt>Cores busy</dt><dd>5.3</dd></div><div><dt>Peak memory</dt><dd>618<small>MB</small></dd></div></dl>
       </div>
-      <figcaption>One real run of a CPU-heavy Python benchmark, replayed ten times faster. The figures are the operating system's own count for the job.</figcaption>
+      <figcaption>Interactive Mesh Topology: a prompt leaves the Agent panel, lights up Metal, CUDA, and RAM fallback layers across your computers, and streams a tool-verified answer back via <code>localhost</code>.</figcaption>
     </figure>
   </section>
 
-  <section class="section" aria-labelledby="shell-title">
+  <section class="section" id="mesh" aria-labelledby="mesh-title">
     <div class="wrap">
-      <h2 class="h2 wide" id="shell-title">A hermit crab lives in a borrowed shell. <span class="soft">So does your code.</span></h2>
-      <ol class="moves">
-        <li>
-          <div class="tile pic pic-in" aria-hidden="true"><svg class="shell-alone" viewBox="290 180 444 440"><use href="#shell"/></svg><svg class="bare" viewBox="150 420 724 420"><use href="#bare-crab"/></svg></div>
-          <h3>It moves in</h3>
-          <p>Your project and one command travel over an encrypted connection into a fresh workspace on the other computer.</p>
-        </li>
-        <li>
-          <div class="tile pic pic-at" aria-hidden="true"><svg class="crab" viewBox="150 180 724 660" aria-hidden="true">
-  <g class="c-legs c-legs-a"><path d="M392 724L344 806"/><path d="M632 724L680 806"/></g>
-  <g class="c-legs c-legs-b"><path d="M464 744L446 824"/><path d="M560 744L578 824"/></g>
-  <g class="c-body">
-    <g class="c-claw c-claw-l"><path class="c-arm" d="M352 660H300A62 62 0 0 1 238 598V580"/><circle class="c-flesh" cx="238" cy="536" r="82"/><path class="c-notch" d="M238 548L206 430H300z"/></g>
-    <g class="c-claw c-claw-r"><path class="c-arm" d="M672 660H724A62 62 0 0 0 786 598V580"/><circle class="c-flesh" cx="786" cy="536" r="82"/><path class="c-notch" d="M786 548L818 430H724z"/></g>
-    <rect class="c-flesh" x="308" y="548" width="408" height="206" rx="100"/>
-    <g class="c-shell"><rect class="c-white" x="304" y="196" width="416" height="410" rx="136"/><path class="c-line" d="M402 492V376A78 78 0 0 1 480 298H544A78 78 0 0 1 622 376V428A78 78 0 0 1 544 506H512"/><rect class="c-core" x="464" y="358" width="96" height="96" rx="28"/></g>
-    <g class="c-dark"><circle cx="436" cy="650" r="34"/><circle cx="588" cy="650" r="34"/></g>
-    <g class="c-white c-pupils"><circle cx="448" cy="638" r="11"/><circle cx="600" cy="638" r="11"/></g>
-  </g>
-</svg></div>
-          <h3>It gets to work</h3>
-          <p>The job runs with that computer's own tools, chip and memory. You see each line the moment it prints.</p>
-        </li>
-        <li>
-          <div class="tile pic pic-out" aria-hidden="true"><svg class="bare" viewBox="150 420 724 420"><use href="#bare-crab"/></svg><svg class="shell-alone" viewBox="290 180 444 440"><use href="#shell"/></svg></div>
-          <h3>It leaves nothing</h3>
-          <p>When the job ends, the workspace and everything it downloaded are deleted. The shell is empty again.</p>
-        </li>
-      </ol>
+      <div class="head split">
+        <h2 class="h2" id="mesh-title">One model, across every computer you own.</h2>
+        <p class="lede">Mesh splits a language model over your computers, each holding only its own layers in memory. They connect themselves, or you drag the plugs. Together they run a model none of them could hold alone.</p>
+      </div>
+      <figure class="shot" data-os-frame>
+        <div class="win"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <img class="on-light" src="/img/mesh-light.webp" width="2080" height="1400" loading="lazy" alt="The Mesh page: pixel-drawn computers joined by cables, with a model's layers split over them">
+          <img class="on-dark" src="/img/mesh-dark.webp" width="2080" height="1400" loading="lazy" alt="The Mesh page: pixel-drawn computers joined by cables, with a model's layers split over them">
+        </div>
+        <figcaption>The Mesh page in Sidle, with example computers.</figcaption>
+      </figure>
+      <div class="search">
+        <div>
+          <h3>Find and load models from Hugging Face</h3>
+          <p>Search Hugging Face directly from the Mesh page or paste a model link. Only models Sidle can run are listed, each with its size before you download.</p>
+        </div>
+        <div class="search-pic">
+          <img class="on-light" src="/img/search-light.webp" width="982" height="376" loading="lazy" alt="The model box with qwen3 8b typed in it, and a list of matching models with their sizes and downloads">
+          <img class="on-dark" src="/img/search-dark.webp" width="982" height="376" loading="lazy" alt="The model box with qwen3 8b typed in it, and a list of matching models with their sizes and downloads">
+        </div>
+      </div>
+      <dl class="facts">
+        <div><dt>Models</dt><dd>Llama 3, Qwen 2.5, 3, 3.5 and 3.6, from 0.5B parameters to 405B-class.</dd></div>
+        <div><dt>Graphics cards</dt><dd>Apple Silicon Metal on a Mac and NVIDIA CUDA on Windows 10/11, used automatically. System RAM takes the layers that don’t fit.</dd></div>
+        <div><dt>OpenAI-compatible API</dt><dd>Any app that speaks the OpenAI API can use the pooled model at an address on your <code>localhost</code>.</dd></div>
+      </dl>
     </div>
   </section>
 
-  <section class="section" aria-labelledby="back-title">
+  <section class="section agent-section" id="agent" aria-labelledby="agent-title">
+    <div class="wrap agent-grid">
+      <div class="agent-copy">
+        <h2 class="h2" id="agent-title">An agent that works for you, at home.</h2>
+        <p class="lede">Give it a folder and a task. It reads, edits, runs commands on any of your computers, and shows every step it took.</p>
+        <ul class="ticks">
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>It runs on your own Mesh model. Conversations, notes and logs stay on this computer.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Configurable approval modes let you choose how much it may do, from asking before every change to full autonomy.</span></li>
+          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Every answer is tool-verified against what the tools actually returned before you see it.</span></li>
+        </ul>
+      </div>
+      <figure class="shot bleed">
+        <div class="win"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
+          <img class="on-light" src="/img/agent-light.webp" width="2080" height="1400" loading="lazy" alt="The Agent page: a conversation written as a work log, with the file it read and what it found">
+          <img class="on-dark" src="/img/agent-dark.webp" width="2080" height="1400" loading="lazy" alt="The Agent page: a conversation written as a work log, with the file it read and what it found">
+        </div>
+        <figcaption>An example conversation in the Agent panel.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section" id="back" aria-labelledby="back-title">
     <div class="wrap">
       <div class="head split">
-        <h2 class="h2" id="back-title">It feels like it ran right here.</h2>
-        <p class="lede">You stay in your own folder, on the computer in front of you. Mac to PC, PC to Mac, or two of the same.</p>
+        <h2 class="h2" id="back-title">Remote builds &amp; dev servers feel right here.</h2>
+        <p class="lede">Run builds, tests, and dev servers in Node, Python, Rust, Go, and plain HTML across your Mac and Windows PC—and open remote servers at your own <code>localhost</code>.</p>
       </div>
       <div class="pair">
         <div>
@@ -235,7 +373,7 @@ vite building for production...
 <span class="ok">✓ built</span></pre>
           </div>
           <h3>Fixes the obvious, then tries again</h3>
-          <p>Sidle knows Node, Python, Rust, Go and plain HTML. Build output and dependencies never upload; when a command needs them, they are installed over there first. After a missing module or command, it fixes the cause and runs once more.</p>
+          <p>Sidle knows Node, Python, Rust, Go and plain HTML. Build output and dependencies never upload; when a command needs them, they are installed over there first.</p>
         </div>
         <div>
           <div class="panel ports">
@@ -250,69 +388,17 @@ vite building for production...
     </div>
   </section>
 
-  <section class="section" id="mesh" aria-labelledby="mesh-title">
-    <div class="wrap">
-      <div class="head split">
-        <h2 class="h2" id="mesh-title">One model, across every computer you own.</h2>
-        <p class="lede">Mesh splits a language model over your computers, each holding only its own layers in memory. They connect themselves, or you drag the plugs. Together they run a model none of them could hold alone.</p>
-      </div>
-      <figure class="shot" data-os-frame>
-        <div class="win"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <img class="on-light" src="/img/mesh-light.webp" width="2080" height="1400" loading="lazy" alt="The Mesh page: five pixel-drawn computers joined by cables, with a model's 36 layers split over three of them">
-          <img class="on-dark" src="/img/mesh-dark.webp" width="2080" height="1400" loading="lazy" alt="The Mesh page: five pixel-drawn computers joined by cables, with a model's 36 layers split over three of them">
-        </div>
-        <figcaption>The app itself, with example computers.</figcaption>
-      </figure>
-      <div class="search">
-        <div>
-          <h3>Type a name to find a model</h3>
-          <p>Connect Hugging Face and search it from the Mesh page. Only models Sidle can run are listed, each with its size. Already have a link? Paste it.</p>
-        </div>
-        <div class="search-pic">
-          <img class="on-light" src="/img/search-light.webp" width="982" height="376" loading="lazy" alt="The model box with qwen3 8b typed in it, and a list of matching models with their sizes and downloads">
-          <img class="on-dark" src="/img/search-dark.webp" width="982" height="376" loading="lazy" alt="The model box with qwen3 8b typed in it, and a list of matching models with their sizes and downloads">
-        </div>
-      </div>
-      <dl class="facts">
-        <div><dt>Models</dt><dd>Llama 3, Qwen 2.5, 3, 3.5 and 3.6, from half a billion parameters to 405B-class.</dd></div>
-        <div><dt>Graphics cards</dt><dd>Metal on a Mac and CUDA on an NVIDIA card, used by themselves. Memory takes the layers that don't fit.</dd></div>
-        <div><dt>Your own tools</dt><dd>Any app that speaks the OpenAI API can use the model, at an address on your <code>localhost</code>.</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <section class="section agent-section" id="agent" aria-labelledby="agent-title">
-    <div class="wrap agent-grid">
-      <div class="agent-copy">
-        <h2 class="h2" id="agent-title">An agent that works for you, at home.</h2>
-        <p class="lede">Give it a folder and a task. It reads, edits, runs commands on any of your computers, and shows every step it took.</p>
-        <ul class="ticks">
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>It runs on your own Mesh model. Conversations, notes and logs stay on this computer.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>You choose how much it may do, from asking before every change to doing it all.</span></li>
-          <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Every answer is checked against what the tools returned before you see it.</span></li>
-        </ul>
-      </div>
-      <figure class="shot bleed">
-        <div class="win"><span class="lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <img class="on-light" src="/img/agent-light.webp" width="2080" height="1400" loading="lazy" alt="The Agent page: a conversation written as a work log, with the file it read and what it found">
-          <img class="on-dark" src="/img/agent-dark.webp" width="2080" height="1400" loading="lazy" alt="The Agent page: a conversation written as a work log, with the file it read and what it found">
-        </div>
-        <figcaption>An example conversation in the app.</figcaption>
-      </figure>
-    </div>
-  </section>
-
   <section class="section" id="security" aria-labelledby="sealed-title">
     <div class="wrap">
       <div class="head split">
-        <h2 class="h2" id="sealed-title">A guest in the shell, not in the house.</h2>
-        <p class="lede">A job is your code plus every package it installs, so the lending computer trusts none of it. Each one is walled off in the macOS sandbox on a Mac, or an AppContainer on a PC.</p>
+        <h2 class="h2" id="sealed-title">Sandboxed in Seatbelt &amp; AppContainer, with zero residue.</h2>
+        <p class="lede">Every remote job is walled off in the macOS Seatbelt sandbox on a Mac, or an AppContainer on Windows. When the job ends, the workspace is deleted completely.</p>
       </div>
       <div class="reach">
         <div>
           <h3>A job can use</h3>
           <ul>
-            <li>Its own workspace</li>
+            <li>Its own throwaway workspace</li>
             <li>Your toolchains, read only<small>Homebrew, rustup, nvm, pyenv, Xcode, Scoop</small></li>
             <li>The internet, for downloads</li>
             <li>Servers it starts itself</li>
@@ -322,35 +408,13 @@ vite building for production...
           <h3>A job cannot touch</h3>
           <ul>
             <li>The rest of your home folder<small>Documents, .ssh, .aws</small></li>
-            <li>Clipboard, keychain and other apps' settings</li>
+            <li>Clipboard, keychain and other apps’ settings</li>
             <li>Your ssh agent and local databases<small>PostgreSQL, Redis, Docker, Ollama</small></li>
             <li>Your other apps</li>
           </ul>
         </div>
       </div>
-      <p class="after">Only your own devices and people you invite can ask to run jobs, and nothing runs until you type the code their screen shows. Connections are encrypted end to end. <a href="/how-it-works#security">Read the full security model</a>.</p>
-    </div>
-  </section>
-
-  <section class="section" aria-labelledby="steps-title">
-    <div class="wrap">
-      <div class="head"><h2 class="h2" id="steps-title">Set up once. After that, just press Run.</h2></div>
-      <ol class="steps">
-        <li><h3>Install</h3><p>The same app on every Mac and PC. It keeps itself up to date.</p></li>
-        <li><h3>Sign in</h3><p>With one GitHub account. One of your computers keeps the sign-in, so there is no server.</p></li>
-        <li><h3>Pair</h3><p>The computer asking shows a code. Type it on the one that lends.</p></li>
-        <li><h3>Run</h3><p>Choose a folder, type a command or pick a suggestion, and press Run.</p></li>
-      </ol>
-      <div class="scroll-x"><table class="table versus">
-        <caption>How it differs from what you may use now</caption>
-        <thead><tr><td></td><th scope="col">Sidle</th><th scope="col">Remote desktop</th><th scope="col">SSH build box</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">What travels</th><td>Your project and one command, then the output</td><td>Video of the other screen</td><td>Your shell, key by key</td></tr>
-          <tr><th scope="row">Setting up</th><td>One app, sign in, match a code</td><td>Screen sharing and a second desktop to drive</td><td>Keys, an address, a VPN or port forward</td></tr>
-          <tr><th scope="row">Where you work</th><td>In your own folder, here</td><td>Inside the other computer</td><td>In a terminal over there</td></tr>
-          <tr><th scope="row">What stays behind</th><td>Nothing</td><td>Whatever you leave</td><td>Whatever the server keeps</td></tr>
-        </tbody>
-      </table></div>
+      <p class="after">Only your own devices and people you invite can ask to run jobs, and nothing runs until you approve their code. Connections are encrypted end to end. <a href="/how-it-works#security">Read the full security model</a>.</p>
     </div>
   </section>
 
@@ -358,13 +422,13 @@ vite building for production...
     <div class="wrap">
       <div class="tile closing">
         <div>
-          <h2 class="h2" id="close-title">Your other computer has room.</h2>
-          <p>Free for Mac and Windows. About ten minutes from install to your first run.</p>
+          <h2 class="h2" id="close-title">Put your computers to work together.</h2>
+          <p>Free for Mac and Windows. Install on each machine, connect your Mesh, and run your Agent locally.</p>
           <div class="actions">
             <a class="btn shell big" href="/download/mac"><svg class="icon" aria-hidden="true"><use href="#i-apple"/></svg>Download for Mac</a>
             <a class="btn shell big" href="/download/windows"><svg class="icon" aria-hidden="true"><use href="#i-windows"/></svg>Download for Windows</a>
           </div>
-          <small>Apple Silicon, or 64-bit Windows 10 and 11</small>
+          <small>Apple Silicon (Metal), or 64-bit Windows 10 and 11 (NVIDIA CUDA &amp; RAM fallback)</small>
         </div>
         <svg class="crab" viewBox="150 180 724 660" aria-hidden="true">
   <g class="c-legs c-legs-a"><path d="M392 724L344 806"/><path d="M632 724L680 806"/></g>
@@ -389,9 +453,9 @@ vite building for production...
         <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
         <p>Run builds, tests and scripts on your other computers, Mac or PC, and lend yours to them.</p>
       </div>
-      <nav aria-label="Product"><h4>Product</h4><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
-      <nav aria-label="Learn"><h4>Learn</h4><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
-      <nav aria-label="Project"><h4>Project</h4><a href="/about">About</a><a href="/changelog">What's new</a></nav>
+      <nav aria-label="Product"><h2 class="foot-h">Product</h2><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
+      <nav aria-label="Learn"><h2 class="foot-h">Learn</h2><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
+      <nav aria-label="Project"><h2 class="foot-h">Project</h2><a href="/about">About</a><a href="/changelog">What's new</a></nav>
     </div>
     <div class="foot-base"><span>Sidle was called Borrowed Compute until December 2026. Not affiliated with Apple or Microsoft.</span><span>Apple Silicon · Windows 10 and 11</span></div>
   </div>
