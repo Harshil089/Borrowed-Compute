@@ -86,7 +86,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 500; }
 p { margin: 0; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 :focus-visible { outline: none; box-shadow: var(--focus); border-radius: 8px; }
-.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .skip { position: fixed; left: 16px; top: 12px; transform: translateY(-72px); z-index: 100; padding: 10px 14px; border-radius: 10px; background: var(--accent); color: var(--on-accent); transition: transform 0.2s var(--ease); }
 .skip:focus { transform: none; }
@@ -109,11 +109,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .btn:active { transform: scale(0.98); }
 .btn.big { height: 46px; padding: 0 22px; font-size: 15px; border-radius: 12px; }
 .btn.primary { background: linear-gradient(180deg, color-mix(in oklch, var(--accent), #fff 9%), var(--accent)); color: var(--on-accent); box-shadow: 0 0 0 1px var(--accent), 0 1px 2px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16); }
-.btn.primary:hover { background: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent-hover), 0 4px 12px -4px rgba(16, 17, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2); transform: translateY(-1px); }
-.btn.primary:active { transform: translateY(0) scale(0.98); }
+.btn.primary:hover { background: var(--accent-hover); box-shadow: 0 0 0 1px var(--accent-hover), 0 4px 12px -4px rgba(16, 17, 22, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
 .btn.ghost { background: var(--surface); box-shadow: inset 0 0 0 1px var(--border-strong), var(--hl); }
-.btn.ghost:hover { background: var(--subtle); box-shadow: inset 0 0 0 1px var(--ink-3), var(--hl); transform: translateY(-1px); }
-.btn.ghost:active { transform: translateY(0) scale(0.98); }
+.btn.ghost:hover { background: var(--subtle); box-shadow: inset 0 0 0 1px var(--ink-3), 0 2px 8px -3px rgba(16, 17, 22, 0.12), var(--hl); }
 .btn .icon { width: 17px; height: 17px; }
 .btn.ghost .icon[aria-hidden]:last-child, .arrow-link .icon { transition: transform 0.25s var(--ease); }
 .btn.ghost:hover .icon:last-child, .arrow-link:hover .icon { transform: translateX(3px); }
