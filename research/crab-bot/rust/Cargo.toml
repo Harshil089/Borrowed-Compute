@@ -1,0 +1,12 @@
+[package]
+name = "botbench"
+version = "0.1.0"
+edition = "2021"
+[dependencies]
+ort = "=2.0.0-rc.12"
+tokenizers = { version = "0.21", default-features = false, features = ["onig"] }
+[profile.release]
+strip = true
+lto = "thin"
+[features]
+[workspace]
