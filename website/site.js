@@ -369,6 +369,107 @@
     });
   }
 
+  // ---- How it works (.how-*) interactive diagrams & CLI filter ----
+  const howFlow = $("[data-how-flow]");
+  if (howFlow) {
+    const flowStatus = $("[data-how-flow-status]", howFlow);
+    const wireLabel = $("[data-how-wire-label]", howFlow);
+    const phaseText = {
+      pack: ["01 · Packing project & restoring +x / LF", "Preparing bundle"],
+      send: ["02 · Streaming over QUIC E2EE tunnel", "QUIC · E2EE"],
+      sandbox: ["03 · Running in isolated workspace", "Live stdout/stderr"],
+      clean: ["04 · Workspace & dependencies deleted", "Exit code + 1 MB log"]
+    };
+    let flowTimers = [];
+    const setPhase = (phase) => {
+      howFlow.dataset.phase = phase;
+      const [st, wl] = phaseText[phase] || phaseText.sandbox;
+      if (flowStatus) flowStatus.textContent = st;
+      if (wireLabel) wireLabel.textContent = wl;
+      $$("[data-flow-phase]", howFlow).forEach((b) => {
+        const on = b.dataset.flowPhase === phase;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    };
+    $$("[data-flow-phase]", howFlow).forEach((b) => b.addEventListener("click", () => {
+      flowTimers.forEach(clearTimeout);
+      setPhase(b.dataset.flowPhase);
+    }));
+    $("[data-how-flow-replay]", howFlow)?.addEventListener("click", () => {
+      flowTimers.forEach(clearTimeout);
+      if (reduced) { setPhase("clean"); return; }
+      ["pack", "send", "sandbox", "clean"].forEach((p, idx) => {
+        flowTimers.push(setTimeout(() => setPhase(p), idx * 900));
+      });
+    });
+  }
+
+  const howPorts = $("[data-how-ports]");
+  if (howPorts) {
+    const remote = $("[data-port-remote]", howPorts);
+    const local = $("[data-port-local]", howPorts);
+    $$("[data-port]", howPorts).forEach((b) => b.addEventListener("click", () => {
+      $$("[data-port]", howPorts).forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      if (remote) remote.textContent = `127.0.0.1:${b.dataset.port} (${b.dataset.portLabel})`;
+      if (local) local.textContent = `http://localhost:${b.dataset.port}`;
+    }));
+  }
+
+  const howMesh = $("[data-how-mesh]");
+  if (howMesh) {
+    const presets = {
+      local: { local: "Layers 1–32 (fits here)", cuda: "Standby", ram: "Standby", lit: [8, 0, 0], note: "8B fits on this computer alone—never touches the network." },
+      split: { local: "Layers 1–18", cuda: "Layers 19–32", ram: "Standby", lit: [8, 8, 0], note: "32B split across Metal and CUDA. Values cross between computers exactly; layers stay in memory only." },
+      ram: { local: "Layers 1–28", cuda: "Layers 29–56", ram: "Layers 57–80 (RAM)", lit: [8, 8, 6], note: "70B+ spills overflow layers into system RAM automatically; dropped 2 min after stop." }
+    };
+    const lLocal = $('[data-mesh-layers="local"]', howMesh);
+    const lCuda = $('[data-mesh-layers="cuda"]', howMesh);
+    const lRam = $('[data-mesh-layers="ram"]', howMesh);
+    const note = $("[data-how-mesh-note]", howMesh);
+    const paintNode = (name, count, isRam) => {
+      const blocks = $$(`[data-mesh-node="${name}"] .layer-block`, howMesh);
+      blocks.forEach((el, i) => {
+        el.classList.toggle("is-lit", i < count);
+        el.classList.toggle("is-ram", isRam && i < count);
+      });
+    };
+    $$("[data-mesh-preset]", howMesh).forEach((b) => b.addEventListener("click", () => {
+      const p = presets[b.dataset.meshPreset];
+      if (!p) return;
+      $$("[data-mesh-preset]", howMesh).forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      if (lLocal) lLocal.textContent = p.local;
+      if (lCuda) lCuda.textContent = p.cuda;
+      if (lRam) lRam.textContent = p.ram;
+      if (note) note.textContent = p.note;
+      paintNode("local", p.lit[0], false);
+      paintNode("cuda", p.lit[1], false);
+      paintNode("ram", p.lit[2], true);
+    }));
+  }
+
+  const howCli = $("[data-how-cli]");
+  if (howCli) {
+    const rows = $$("[data-cli-cat]", howCli);
+    $$("[data-cli-filter]", howCli).forEach((b) => b.addEventListener("click", () => {
+      const f = b.dataset.cliFilter;
+      $$("[data-cli-filter]", howCli).forEach((x) => {
+        const on = x === b;
+        x.classList.toggle("is-active", on);
+        x.setAttribute("aria-pressed", String(on));
+      });
+      rows.forEach((r) => { r.hidden = f !== "all" && r.dataset.cliCat !== f; });
+    }));
+  }
+
   // ---- Purposeful scroll-reveal for sections & ledger blocks ----
   if (!reduced && "IntersectionObserver" in window) {
     const targets = $$(".section:not(.hero) .head, .plans, .qa, .dl, .callout, .principles, .status, .doc section");

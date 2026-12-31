@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>How Sidle works · Setup, remote jobs, Mesh & security</title>
+  <title>How it works · Sidle</title>
   <meta name="description" content="Set up Sidle in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.">
   <link rel="canonical" href="https://getsidle.vercel.app/how-it-works">
   <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="How Sidle works · Setup, remote jobs, Mesh & security">
+  <meta property="og:title" content="How it works · Sidle">
   <meta property="og:description" content="Set up Sidle in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.">
   <meta property="og:url" content="https://getsidle.vercel.app/how-it-works">
   <meta property="og:image" content="https://getsidle.vercel.app/img/card.png">
@@ -18,7 +18,7 @@
   {
     "@context": "https://schema.org",
     "@type": "TechArticle",
-    "headline": "How Sidle works · Setup, remote jobs, Mesh & security",
+    "headline": "How it works · Sidle",
     "description": "Set up Sidle in four steps, run jobs and dev servers on another computer of yours, Mac or PC, and see exactly what the sandbox allows.",
     "url": "https://getsidle.vercel.app/how-it-works",
     "image": "https://getsidle.vercel.app/img/card.png",
@@ -117,10 +117,17 @@
 </header>
 
 <main id="main">
-  <section class="page-head">
+  <section class="page-head how-head">
     <div class="wrap">
+      <p class="how-eyebrow"><span class="dot live" aria-hidden="true"></span>Architecture &amp; Reference · Mac &amp; Windows</p>
       <h1 class="display">How it works</h1>
       <p class="lede">Everything from the first install to a dev server running on another computer of yours at this one's localhost. About ten minutes the first time, a single click every time after.</p>
+      <dl class="how-meta-bar">
+        <div><dt>Setup</dt><dd>4 steps · ~10 min</dd></div>
+        <div><dt>Transport</dt><dd>QUIC · E2EE</dd></div>
+        <div><dt>Sandbox</dt><dd>Seatbelt &amp; AppContainer</dd></div>
+        <div><dt>Mesh API</dt><dd><code>127.0.0.1:8484/v1</code></dd></div>
+      </dl>
     </div>
   </section>
 
@@ -142,66 +149,118 @@
       <a href="#troubleshooting">Troubleshooting</a>
     </nav>
 
-    <article class="doc">
+    <article class="doc how-doc">
       <section id="overview">
         <h2>Overview</h2>
         <p>Sidle is one app, the same on a Mac and a PC. Pick a computer under <strong>Run on</strong>, choose a project folder, type a command and watch the output while it runs there. <strong>This device</strong> is for lending this computer to your others: turn it on or off, approve requests and see what ran. It works in every direction: PC to Mac, Mac to PC, Mac to Mac and PC to PC.</p>
         <p>For every run, your computer packs the project and sends it with the command over an encrypted connection. The computer that lends runs it with its own native toolchain in a fresh, sandboxed workspace. Output streams back as it is printed. When the job ends, the workspace and every dependency it downloaded are deleted. No program built on one system ever runs on the other, and nothing from your project stays behind.</p>
-        <div class="strip">
-          <div><span class="num">1</span><b>Install</b><span>The app on each computer.</span></div>
-          <div><span class="num">2</span><b>Sign in</b><span>Same account on each.</span></div>
-          <div><span class="num">3</span><b>Pair</b><span>Match a code once.</span></div>
-          <div><span class="num">4</span><b>Run</b><span>Folder, command, Run.</span></div>
+
+        <div class="how-steps-ledger" role="list" aria-label="Four steps to run">
+          <div class="how-step-cell" role="listitem"><span class="how-idx">01</span><b>Install</b><span>The app on each computer.</span></div>
+          <div class="how-step-cell" role="listitem"><span class="how-idx">02</span><b>Sign in</b><span>Same account on each.</span></div>
+          <div class="how-step-cell" role="listitem"><span class="how-idx">03</span><b>Pair</b><span>Match a code once.</span></div>
+          <div class="how-step-cell" role="listitem"><span class="how-idx">04</span><b>Run</b><span>Folder, command, Run.</span></div>
+        </div>
+
+        <div class="how-diagram" data-how-flow data-phase="sandbox">
+          <div class="how-diagram-bar">
+            <div class="how-diagram-title">
+              <span class="dot live" aria-hidden="true"></span>
+              <span>Job lifecycle</span>
+              <span class="how-diagram-status" data-how-flow-status aria-live="polite">03 · Running in isolated workspace</span>
+            </div>
+            <div class="how-diagram-controls">
+              <div class="seg" role="group" aria-label="Job lifecycle phase">
+                <button class="seg-btn" type="button" data-flow-phase="pack" aria-pressed="false">01 Pack</button>
+                <button class="seg-btn" type="button" data-flow-phase="send" aria-pressed="false">02 Encrypt</button>
+                <button class="seg-btn is-active" type="button" data-flow-phase="sandbox" aria-pressed="true">03 Sandbox</button>
+                <button class="seg-btn" type="button" data-flow-phase="clean" aria-pressed="false">04 Clean</button>
+              </div>
+              <button class="btn ghost how-replay-btn" type="button" data-how-flow-replay>Replay</button>
+            </div>
+          </div>
+          <div class="how-flow-grid">
+            <div class="how-flow-node" data-flow-node="pack">
+              <span class="how-mono-tag">This computer</span>
+              <h3>Pack &amp; normalize</h3>
+              <p>Skips <code>node_modules</code>, <code>.venv</code>, <code>target</code>. Restores <code>+x</code> and LF line endings from Windows.</p>
+            </div>
+            <div class="how-flow-wire" aria-hidden="true">
+              <span class="how-wire-line"></span>
+              <span class="how-wire-label" data-how-wire-label>QUIC · E2EE</span>
+            </div>
+            <div class="how-flow-node" data-flow-node="sandbox">
+              <span class="how-mono-tag">Lending computer</span>
+              <h3>Sandbox &amp; stream</h3>
+              <p>Runs with native toolchain inside Seatbelt or AppContainer. Streams stdout/stderr live; deletes workspace on exit.</p>
+            </div>
+          </div>
         </div>
       </section>
 
       <section id="setup">
         <h2>Set up</h2>
-        <h3>On the first computer</h3>
-        <ol>
-          <li>Download the app: <a href="/download/mac">Sidle.dmg</a> for a Mac (drag it to Applications), <a href="/download/windows">Sidle-setup.exe</a> for a PC.</li>
-          <li>The first time, macOS blocks the app because it is not notarized yet: open System Settings, then Privacy &amp; Security, and click <strong>Open Anyway</strong>. On Windows, if SmartScreen warns, choose More info, then Run anyway; Windows then asks once to let the app set up its sandbox and firewall rule.</li>
-          <li>Sign in with GitHub, and choose <strong>Keep the account on this device</strong>. This computer now hosts your account: there is no separate server.</li>
-          <li>Under This device, turn on <strong>Lend this device</strong> if your other computers should run jobs here. It is on by default on a Mac.</li>
-        </ol>
-        <h3>On each other computer</h3>
-        <ol>
-          <li>Install the same app and open it.</li>
-          <li>When it asks where your account lives, pick the first computer from the list of devices on this network, or paste the code it shows in Settings, under Paired devices. Then sign in with the <strong>same account</strong>.</li>
-          <li>Click <strong>Pair</strong> next to the computer you want to run on. Your screen shows an eight-character code.</li>
-          <li>On that computer, type the code into the request and click Approve.</li>
-        </ol>
+        <div class="how-split-ledger">
+          <div class="how-ledger-col">
+            <h3>On the first computer</h3>
+            <ol class="how-num-list">
+              <li>Download the app: <a href="/download/mac">Sidle.dmg</a> for a Mac (drag it to Applications), <a href="/download/windows">Sidle-setup.exe</a> for a PC.</li>
+              <li>The first time, macOS blocks the app because it is not notarized yet: open System Settings, then Privacy &amp; Security, and click <strong>Open Anyway</strong>. On Windows, if SmartScreen warns, choose More info, then Run anyway; Windows then asks once to let the app set up its sandbox and firewall rule.</li>
+              <li>Sign in with GitHub, and choose <strong>Keep the account on this device</strong>. This computer now hosts your account: there is no separate server.</li>
+              <li>Under This device, turn on <strong>Lend this device</strong> if your other computers should run jobs here. It is on by default on a Mac.</li>
+            </ol>
+          </div>
+          <div class="how-ledger-col">
+            <h3>On each other computer</h3>
+            <ol class="how-num-list">
+              <li>Install the same app and open it.</li>
+              <li>When it asks where your account lives, pick the first computer from the list of devices on this network, or paste the code it shows in Settings, under Paired devices. Then sign in with the <strong>same account</strong>.</li>
+              <li>Click <strong>Pair</strong> next to the computer you want to run on. Your screen shows an eight-character code.</li>
+              <li>On that computer, type the code into the request and click Approve.</li>
+            </ol>
+          </div>
+        </div>
         <p class="note"><b>Why a code</b>Pairing codes are a secret between the computer asking and the person at the one lending. They expire after ten minutes, and three wrong tries delete the request.</p>
       </section>
 
       <section id="run">
         <h2>Run a job</h2>
         <p>Choose a computer under Run on, choose a project folder, then type a command or pick one of the suggestions for that folder. Press <strong>Run</strong>.</p>
-        <ul>
-          <li>Your project is packed and uploaded. <code>node_modules</code>, <code>.venv</code>, <code>target</code> and other build output are left out.</li>
-          <li>Suggestions and fixes are written for the computer that runs them: <code>sh</code> and <code>.venv/bin</code> on a Mac, <code>cmd</code> and <code>.venv\Scripts</code> on a PC.</li>
-          <li>If the command needs what was left out, it installs dependencies or builds first. After a failure caused by a missing module, command or build file, it fixes the cause and runs once more.</li>
-          <li>Files from Windows are fixed while packing: scripts get their executable bit and LF line endings back. Binaries and other text files are sent unchanged.</li>
-          <li>When it ends you see the exit code, timings (connect, upload, first output, total, direct or relay) and what the job used: CPU time, cores and peak memory.</li>
+        <ul class="how-ledger">
+          <li><strong>Clean upload</strong><span>Your project is packed and uploaded. <code>node_modules</code>, <code>.venv</code>, <code>target</code> and other build output are left out.</span></li>
+          <li><strong>Native suggestions</strong><span>Suggestions and fixes are written for the computer that runs them: <code>sh</code> and <code>.venv/bin</code> on a Mac, <code>cmd</code> and <code>.venv\Scripts</code> on a PC.</span></li>
+          <li><strong>Auto-recovery</strong><span>If the command needs what was left out, it installs dependencies or builds first. After a failure caused by a missing module, command or build file, it fixes the cause and runs once more.</span></li>
+          <li><strong>Cross-OS normalization</strong><span>Files from Windows are fixed while packing: scripts get their executable bit and LF line endings back. Binaries and other text files are sent unchanged.</span></li>
+          <li><strong>Run telemetry</strong><span>When it ends you see the exit code, timings (connect, upload, first output, total, direct or relay) and what the job used: CPU time, cores and peak memory.</span></li>
         </ul>
         <p>Each run's output is saved on your computer. The lending computer keeps the command, result, usage and the last 1 MB of output for each job in its log.</p>
         <h3>Recognized projects</h3>
-        <table class="table">
-          <thead><tr><th>Project</th><th>Suggests</th></tr></thead>
-          <tbody>
-            <tr><td>Node</td><td>Scripts from <code>package.json</code>, such as build, test and dev, with npm, pnpm, yarn or bun</td></tr>
-            <tr><td>Python</td><td>Your entry script, pytest, with a virtual environment made where it runs</td></tr>
-            <tr><td>Rust</td><td><code>cargo build</code>, <code>cargo test</code>, <code>cargo run</code></td></tr>
-            <tr><td>Go</td><td><code>go build</code>, <code>go test ./...</code></td></tr>
-            <tr><td>Swift, Xcode</td><td>Builds and tests, on a Mac</td></tr>
-            <tr><td>HTML</td><td>Serve the folder and open it on your computer</td></tr>
-          </tbody>
-        </table>
+        <div class="how-table-wrap">
+          <table class="table">
+            <thead><tr><th>Project</th><th>Suggests</th></tr></thead>
+            <tbody>
+              <tr><td>Node</td><td>Scripts from <code>package.json</code>, such as build, test and dev, with npm, pnpm, yarn or bun</td></tr>
+              <tr><td>Python</td><td>Your entry script, pytest, with a virtual environment made where it runs</td></tr>
+              <tr><td>Rust</td><td><code>cargo build</code>, <code>cargo test</code>, <code>cargo run</code></td></tr>
+              <tr><td>Go</td><td><code>go build</code>, <code>go test ./...</code></td></tr>
+              <tr><td>Swift, Xcode</td><td>Builds and tests, on a Mac</td></tr>
+              <tr><td>HTML</td><td>Serve the folder and open it on your computer</td></tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section id="bc-toml">
         <h2>bc.toml</h2>
         <p>A <code>bc.toml</code> in your project folder always wins over detection. Commands are lists of arguments, never shell strings, and unknown keys are errors so a typo never silently does nothing.</p>
+        <div class="how-code-block">
+          <div class="how-code-head">
+            <span><code>bc.toml</code></span>
+            <div class="how-code-actions">
+              <span class="how-mono-tag">TOML · v1</span>
+              <button type="button" data-copy='version = 1&#10;&#10;[job]&#10;argv = ["cargo", "test", "--workspace"]&#10;workdir = "."&#10;timeout = "20m"&#10;service = false&#10;&#10;[job.env]&#10;RUST_LOG = "info"&#10;&#10;[files]&#10;exclude = ["data/raw"]'>Copy</button>
+            </div>
+          </div>
 <pre class="code"><span class="c"># bc.toml</span>
 <span class="k">version</span> = 1
 
@@ -216,44 +275,126 @@ RUST_LOG = "info"
 
 [<span class="k">files</span>]
 <span class="k">exclude</span> = ["data/raw"]</pre>
+        </div>
       </section>
 
       <section id="servers">
         <h2>Dev servers</h2>
         <p>Tick <strong>Keep running</strong>, which is ticked for you for dev, start and serve scripts, and the server stays up on the lending computer until you press Stop. It survives your computer disconnecting, and the lending computer stays awake while it runs.</p>
         <p>Every port the server listens on opens at the same address on your computer, so a Vite server on the other computer's port 5173 is at <code>http://localhost:5173</code> on yours. Only the server's own ports are forwarded, never anything else on the lending computer. Ports reconnect quietly when the network drops.</p>
+
+        <div class="how-diagram how-port-bridge" data-how-ports>
+          <div class="how-diagram-bar">
+            <div class="how-diagram-title">
+              <span class="dot live" aria-hidden="true"></span>
+              <span>Port forwarding</span>
+              <span class="how-diagram-status">Only server ports · Auto-reconnect</span>
+            </div>
+            <div class="seg" role="group" aria-label="Sample dev server port">
+              <button class="seg-btn is-active" type="button" data-port="5173" data-port-label="Vite" aria-pressed="true">:5173 Vite</button>
+              <button class="seg-btn" type="button" data-port="3000" data-port-label="Next.js" aria-pressed="false">:3000 Next</button>
+              <button class="seg-btn" type="button" data-port="8080" data-port-label="API" aria-pressed="false">:8080 API</button>
+            </div>
+          </div>
+          <div class="how-port-row">
+            <div class="how-port-end">
+              <span class="how-mono-tag">Lending computer</span>
+              <code data-port-remote>127.0.0.1:5173 (Vite)</code>
+            </div>
+            <div class="how-port-tunnel" aria-hidden="true">
+              <span class="how-wire-line"></span>
+              <span class="how-wire-label">QUIC tunnel</span>
+            </div>
+            <div class="how-port-end">
+              <span class="how-mono-tag">This computer</span>
+              <code class="how-port-local" data-port-local>http://localhost:5173</code>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section id="guests">
         <h2>Sharing</h2>
         <p>You can let people on other accounts run jobs on one of your computers, one invite per person. A guest needs no account of their own.</p>
-        <h3>If someone invited you</h3>
-        <ol>
-          <li>Install <a href="/download">Sidle</a>.</li>
-          <li>Open it and choose <strong>Use a shared device</strong>, or Join shared once you are signed in.</li>
-          <li>Paste the whole invite, starting with <code>bc-invite:</code>, and click Join.</li>
-          <li>Your screen shows a code. Read it to the person who invited you; they type it on their computer.</li>
-          <li>Once they approve, their computer appears in your list, marked as shared. Run on it like any other.</li>
-        </ol>
-        <h3>If you are sharing your computer</h3>
-        <ol>
-          <li>In Settings, under Sharing, turn on <strong>Share this device</strong>.</li>
-          <li>Type the person's name and click Invite, then copy the message and send it by chat or email. It is shown only once.</li>
-          <li>When their request arrives, type the code their screen shows and click Approve.</li>
-        </ol>
+        <div class="how-split-ledger">
+          <div class="how-ledger-col">
+            <h3>If someone invited you</h3>
+            <ol class="how-num-list">
+              <li>Install <a href="/download">Sidle</a>.</li>
+              <li>Open it and choose <strong>Use a shared device</strong>, or Join shared once you are signed in.</li>
+              <li>Paste the whole invite, starting with <code>bc-invite:</code>, and click Join.</li>
+              <li>Your screen shows a code. Read it to the person who invited you; they type it on their computer.</li>
+              <li>Once they approve, their computer appears in your list, marked as shared. Run on it like any other.</li>
+            </ol>
+          </div>
+          <div class="how-ledger-col">
+            <h3>If you are sharing your computer</h3>
+            <ol class="how-num-list">
+              <li>In Settings, under Sharing, turn on <strong>Share this device</strong>.</li>
+              <li>Type the person's name and click Invite, then copy the message and send it by chat or email. It is shown only once.</li>
+              <li>When their request arrives, type the code their screen shows and click Approve.</li>
+            </ol>
+          </div>
+        </div>
         <p class="note"><b>Limits</b>Each invite works once, within seven days. Three wrong codes cancel the request. Guests run in the same sandbox as your own jobs, with less network access, the same limits per device, and see only their own servers. Turning sharing off, or removing a guest, stops their servers at once.</p>
       </section>
 
       <section id="mesh">
         <h2>Mesh</h2>
         <p>The <strong>Mesh</strong> page runs one language model across your paired computers at once, with no cloud. Click <strong>Connect Hugging Face</strong>, then type a name such as <code>qwen3 8b</code> and pick a model from the list, which shows only the ones Sidle can run. You can also paste a model's link, connected or not. Sidle keeps measuring every computer and link while the page is open, and gives each computer that helps its own range of layers. This computer always takes the first ones, so a model that fits here never touches the network.</p>
-        <ul>
-          <li><strong>Connections.</strong> Your computers stand on a desk, drawn with their maker's mark. Set to Interconnected, they plug themselves in, in the order the planner runs them. Set to Manual, you drag a plug from one to another, and the split is worked out again each time.</li>
-          <li><strong>Models.</strong> Llama 3, Qwen 2.5, Qwen 3, Qwen 3.5 and 3.6 (mixtures of experts included) in GGUF, from Qwen 2.5 0.5B to Hermes 3 405B, run by Sidle's own engine. Any https address of a <code>.gguf</code> file works too.</li>
-          <li><strong>GPUs.</strong> Metal on a Mac and CUDA on an NVIDIA card are used automatically. A card takes the layers that fit; memory takes the rest.</li>
-          <li><strong>Exact.</strong> Values cross between computers exactly, so a split model writes what the whole model writes. A small draft model guesses ahead where that pays.</li>
-          <li><strong>Memory only.</strong> Each computer downloads only its own layers, straight into memory, never to disk, and drops them two minutes after the model stops. The context is capped at what the devices can hold.</li>
-          <li><strong>Your own tools.</strong> Serve the model at an OpenAI-compatible address, <code>http://127.0.0.1:8484/v1</code>, with tool calls.</li>
+
+        <div class="how-diagram" data-how-mesh data-mesh-preset="split">
+          <div class="how-diagram-bar">
+            <div class="how-diagram-title">
+              <span class="dot live" aria-hidden="true"></span>
+              <span>Layer planner</span>
+              <code class="how-mono-tag">http://127.0.0.1:8484/v1</code>
+            </div>
+            <div class="seg" role="group" aria-label="Model size preset">
+              <button class="seg-btn" type="button" data-mesh-preset="local" aria-pressed="false">8B · Local fit</button>
+              <button class="seg-btn is-active" type="button" data-mesh-preset="split" aria-pressed="true">32B · Metal + CUDA</button>
+              <button class="seg-btn" type="button" data-mesh-preset="ram" aria-pressed="false">70B+ · + RAM spill</button>
+            </div>
+          </div>
+          <div class="how-mesh-nodes">
+            <div class="how-mesh-node" data-mesh-node="local">
+              <div class="how-mesh-head">
+                <strong>This computer · Metal</strong>
+                <span data-mesh-layers="local">Layers 1–18</span>
+              </div>
+              <div class="layer-strip" aria-hidden="true">
+                <span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span>
+              </div>
+            </div>
+            <div class="how-mesh-node" data-mesh-node="cuda">
+              <div class="how-mesh-head">
+                <strong>Workstation · CUDA</strong>
+                <span data-mesh-layers="cuda">Layers 19–32</span>
+              </div>
+              <div class="layer-strip" aria-hidden="true">
+                <span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span><span class="layer-block is-lit"></span>
+              </div>
+            </div>
+            <div class="how-mesh-node" data-mesh-node="ram">
+              <div class="how-mesh-head">
+                <strong>System RAM fallback</strong>
+                <span data-mesh-layers="ram">Standby</span>
+              </div>
+              <div class="layer-strip" aria-hidden="true">
+                <span class="layer-block"></span><span class="layer-block"></span><span class="layer-block"></span><span class="layer-block"></span><span class="layer-block"></span><span class="layer-block"></span><span class="layer-block"></span><span class="layer-block"></span>
+              </div>
+            </div>
+          </div>
+          <p class="how-diagram-foot" data-how-mesh-note>32B split across Metal and CUDA. Values cross between computers exactly; layers stay in memory only.</p>
+        </div>
+
+        <ul class="how-ledger">
+          <li><strong>Connections</strong><span>Your computers stand on a desk, drawn with their maker's mark. Set to Interconnected, they plug themselves in, in the order the planner runs them. Set to Manual, you drag a plug from one to another, and the split is worked out again each time.</span></li>
+          <li><strong>Models</strong><span>Llama 3, Qwen 2.5, Qwen 3, Qwen 3.5 and 3.6 (mixtures of experts included) in GGUF, from Qwen 2.5 0.5B to Hermes 3 405B, run by Sidle's own engine. Any https address of a <code>.gguf</code> file works too.</span></li>
+          <li><strong>GPUs</strong><span>Metal on a Mac and CUDA on an NVIDIA card are used automatically. A card takes the layers that fit; memory takes the rest.</span></li>
+          <li><strong>Exact</strong><span>Values cross between computers exactly, so a split model writes what the whole model writes. A small draft model guesses ahead where that pays.</span></li>
+          <li><strong>Memory only</strong><span>Each computer downloads only its own layers, straight into memory, never to disk, and drops them two minutes after the model stops. The context is capped at what the devices can hold.</span></li>
+          <li><strong>Your own tools</strong><span>Serve the model at an OpenAI-compatible address, <code>http://127.0.0.1:8484/v1</code>, with tool calls.</span></li>
         </ul>
         <p class="note"><b>Shared computers</b>A computer someone shared with you can join your Mesh only if its owner turns on <strong>Let guests use this device in their Mesh</strong> in its Settings, under Sharing. It is off by default, because the computers in a mesh see the conversation passing through them.</p>
       </section>
@@ -261,12 +402,20 @@ RUST_LOG = "info"
       <section id="agent">
         <h2>Agent</h2>
         <p>The <strong>Agent</strong> page is a conversation with the Mesh page's model that can use tools. Attach a folder and it can read, search and edit files inside it, and nowhere else. It runs commands on a packed copy, in this computer's job sandbox or on a paired computer, never on the folder itself.</p>
-        <ul>
-          <li><strong>Web.</strong> It searches the web and reads public https pages only, never this computer or your home network. Ask for news and it searches with your own words and reads the top results.</li>
-          <li><strong>Reminders and memory.</strong> "Remind me at 5" becomes a notification. Past conversations come back only when you refer to them, and notes you ask it to keep stay on this computer.</li>
-          <li><strong>Modes.</strong> Manual asks before anything but reading. Accept edits runs file edits and notes and asks for commands and web pages. Auto runs everything. Plan reads and searches, refuses changes and answers with a numbered plan.</li>
-          <li><strong>Checked answers.</strong> Small models are made dependable by the harness: it picks the tool, fills in and checks every call, and checks each answer against what the tools returned. An answer that still fails says what is unconfirmed.</li>
-          <li><strong>Yours to extend.</strong> Add MCP servers and skills, or set a model server that writes the answer when the checks still fail.</li>
+
+        <h3>Approval modes</h3>
+        <div class="how-modes-ledger" role="list">
+          <div class="how-mode-row" role="listitem"><span class="how-mono-tag">Manual</span><span>Asks before anything but reading.</span></div>
+          <div class="how-mode-row" role="listitem"><span class="how-mono-tag">Accept edits</span><span>Runs file edits and notes; asks for commands and web pages.</span></div>
+          <div class="how-mode-row" role="listitem"><span class="how-mono-tag">Auto</span><span>Runs everything within the attached folder and sandbox.</span></div>
+          <div class="how-mode-row" role="listitem"><span class="how-mono-tag">Plan</span><span>Reads and searches, refuses changes, and answers with a numbered plan.</span></div>
+        </div>
+
+        <ul class="how-ledger">
+          <li><strong>Web</strong><span>It searches the web and reads public https pages only, never this computer or your home network. Ask for news and it searches with your own words and reads the top results.</span></li>
+          <li><strong>Reminders and memory</strong><span>"Remind me at 5" becomes a notification. Past conversations come back only when you refer to them, and notes you ask it to keep stay on this computer.</span></li>
+          <li><strong>Checked answers</strong><span>Small models are made dependable by the harness: it picks the tool, fills in and checks every call, and checks each answer against what the tools returned. An answer that still fails says what is unconfirmed.</span></li>
+          <li><strong>Yours to extend</strong><span>Add MCP servers and skills, or set a model server that writes the answer when the checks still fail.</span></li>
         </ul>
         <p>Conversations, run logs, notes, skills and settings stay on the computer that runs them. <code>sidle agent list</code> and <code>sidle agent log</code> show them from the command line.</p>
       </section>
@@ -274,36 +423,68 @@ RUST_LOG = "info"
       <section id="cli">
         <h2>Command line</h2>
         <p>The <code>sidle</code> command sends jobs and runs models like the app does, and shares its device identity on a PC, so pairing once covers both. It is not part of the download yet: it is built from the <a href="https://github.com/Harshil089/Sidle">source</a> with <code>cargo install --path apps/bc-cli</code>. Before Sidle it was called <code>bc</code>.</p>
-<pre class="code"><span class="k">sidle cloud</span> &lt;device code&gt;       <span class="c"># where your account lives</span>
-<span class="k">sidle login</span>
-<span class="k">sidle pair</span> studio               <span class="c"># shows a code; approve it on studio</span>
-<span class="k">sidle use</span> studio                <span class="c"># default computer for sidle run</span>
 
-<span class="k">sidle run</span> -- cargo test         <span class="c"># --timings, --relay-only</span>
-<span class="k">sidle run</span> --service -- npm run dev
-<span class="k">sidle services</span>                  <span class="c"># servers this device started</span>
-<span class="k">sidle attach</span> &lt;id&gt;               <span class="c"># watch one; Ctrl+C stops watching only</span>
-<span class="k">sidle forward</span>                   <span class="c"># forward their ports to localhost</span>
-<span class="k">sidle stop</span> &lt;id&gt;
-
-<span class="k">sidle mesh probe</span>                <span class="c"># measure your devices</span>
-<span class="k">sidle mesh plan</span> qwen3-8b        <span class="c"># where each layer would run</span>
-<span class="k">sidle mesh run</span> qwen3-8b "Hi"    <span class="c"># answer one prompt</span>
-<span class="k">sidle mesh serve</span> qwen3-8b       <span class="c"># OpenAI-compatible, port 8484</span>
-<span class="k">sidle agent list</span>                <span class="c"># the Agent page's conversations</span></pre>
+        <div class="how-cli-wrap" data-how-cli>
+          <div class="how-cli-bar">
+            <div class="seg" role="group" aria-label="Filter CLI commands">
+              <button class="seg-btn is-active" type="button" data-cli-filter="all" aria-pressed="true">All</button>
+              <button class="seg-btn" type="button" data-cli-filter="jobs" aria-pressed="false">Jobs &amp; Servers</button>
+              <button class="seg-btn" type="button" data-cli-filter="mesh" aria-pressed="false">Mesh &amp; Agent</button>
+            </div>
+          </div>
+          <ul class="how-cli-list">
+            <li data-cli-cat="jobs"><code>sidle cloud &lt;device code&gt;</code><span>Where your account lives</span><button type="button" data-copy="sidle cloud <device code>">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle login</code><span>Sign in with GitHub</span><button type="button" data-copy="sidle login">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle pair studio</code><span>Shows a code; approve it on studio</span><button type="button" data-copy="sidle pair studio">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle use studio</code><span>Default computer for sidle run</span><button type="button" data-copy="sidle use studio">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle run -- cargo test</code><span>Run a job (<code>--timings</code>, <code>--relay-only</code>)</span><button type="button" data-copy="sidle run -- cargo test">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle run --service -- npm run dev</code><span>Keep a dev server running</span><button type="button" data-copy="sidle run --service -- npm run dev">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle services</code><span>Servers this device started</span><button type="button" data-copy="sidle services">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle attach &lt;id&gt;</code><span>Watch one; Ctrl+C stops watching only</span><button type="button" data-copy="sidle attach <id>">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle forward</code><span>Forward their ports to localhost</span><button type="button" data-copy="sidle forward">Copy</button></li>
+            <li data-cli-cat="jobs"><code>sidle stop &lt;id&gt;</code><span>Stop a running server</span><button type="button" data-copy="sidle stop <id>">Copy</button></li>
+            <li data-cli-cat="mesh"><code>sidle mesh probe</code><span>Measure your devices</span><button type="button" data-copy="sidle mesh probe">Copy</button></li>
+            <li data-cli-cat="mesh"><code>sidle mesh plan qwen3-8b</code><span>Where each layer would run</span><button type="button" data-copy="sidle mesh plan qwen3-8b">Copy</button></li>
+            <li data-cli-cat="mesh"><code>sidle mesh run qwen3-8b "Hi"</code><span>Answer one prompt</span><button type="button" data-copy='sidle mesh run qwen3-8b "Hi"'>Copy</button></li>
+            <li data-cli-cat="mesh"><code>sidle mesh serve qwen3-8b</code><span>OpenAI-compatible, port 8484</span><button type="button" data-copy="sidle mesh serve qwen3-8b">Copy</button></li>
+            <li data-cli-cat="mesh"><code>sidle agent list</code><span>The Agent page's conversations</span><button type="button" data-copy="sidle agent list">Copy</button></li>
+          </ul>
+        </div>
       </section>
 
       <section id="security">
         <h2>Security</h2>
         <p>A job is your code plus every package it installs, so the lending computer treats it as untrusted.</p>
-        <ul>
-          <li><strong>Sandboxed on a Mac.</strong> Each job runs in a macOS sandbox. It can read and write its own workspace and read system folders and your toolchains (Homebrew, rustup, nvm, pyenv, Xcode). It cannot read the rest of your home folder, the clipboard, the keychain or other apps' settings, cannot open apps, and cannot reach your ssh agent or well-known local services such as PostgreSQL, Redis, Docker or Ollama.</li>
-          <li><strong>Sandboxed on a PC.</strong> Each job runs in its own Windows AppContainer inside a Job Object. It can read and write its own workspace and read Windows, Program Files and your toolchains (rustup, nvm, Scoop, per-user installs). It cannot read the rest of your profile, cannot reach services on the PC's own localhost, and every process it starts ends with it.</li>
-          <li><strong>Nothing stays.</strong> The workspace, including every downloaded dependency, is deleted when the job ends, and its processes are stopped. Each run starts from empty caches.</li>
-          <li><strong>Only your devices.</strong> Only devices signed in to your own account can ask to pair, and only after you approve a code. The built-in sign-in accepts only its owner's account.</li>
-          <li><strong>Limits.</strong> One device can run at most four jobs and keep eight servers at once, and refused devices are logged at most every ten minutes.</li>
-          <li><strong>Encrypted.</strong> Devices connect over QUIC with their own keys. When a direct path is not possible, a relay forwards traffic it cannot read.</li>
-          <li><strong>Secrets.</strong> Sign-in sessions and device keys live in the system keychain or Windows Credential Manager. GitHub tokens are used once at sign-in and dropped.</li>
+
+        <div class="how-sandbox-grid">
+          <div class="how-sandbox-col">
+            <h3>macOS · Seatbelt sandbox</h3>
+            <ul>
+              <li class="allow">Read &amp; write its own workspace</li>
+              <li class="allow">Read system folders &amp; toolchains (Homebrew, rustup, nvm, pyenv, Xcode)</li>
+              <li class="deny">Cannot read the rest of your home folder, clipboard, keychain, or other apps' settings</li>
+              <li class="deny">Cannot open apps or reach your ssh agent</li>
+              <li class="deny">Cannot reach PostgreSQL, Redis, Docker, or Ollama</li>
+            </ul>
+          </div>
+          <div class="how-sandbox-col">
+            <h3>Windows · AppContainer + Job Object</h3>
+            <ul>
+              <li class="allow">Read &amp; write its own workspace</li>
+              <li class="allow">Read Windows, Program Files &amp; toolchains (rustup, nvm, Scoop, per-user installs)</li>
+              <li class="deny">Cannot read the rest of your profile</li>
+              <li class="deny">Cannot reach services on the PC's own localhost</li>
+              <li class="deny">Every process it starts ends when the job ends</li>
+            </ul>
+          </div>
+        </div>
+
+        <ul class="how-ledger">
+          <li><strong>Nothing stays</strong><span>The workspace, including every downloaded dependency, is deleted when the job ends, and its processes are stopped. Each run starts from empty caches.</span></li>
+          <li><strong>Only your devices</strong><span>Only devices signed in to your own account can ask to pair, and only after you approve a code. The built-in sign-in accepts only its owner's account.</span></li>
+          <li><strong>Limits</strong><span>One device can run at most four jobs and keep eight servers at once, and refused devices are logged at most every ten minutes.</span></li>
+          <li><strong>Encrypted</strong><span>Devices connect over QUIC with their own keys. When a direct path is not possible, a relay forwards traffic it cannot read.</span></li>
+          <li><strong>Secrets</strong><span>Sign-in sessions and device keys live in the system keychain or Windows Credential Manager. GitHub tokens are used once at sign-in and dropped.</span></li>
         </ul>
         <p class="note"><b>Known limits</b>Jobs still run as your own user inside the sandbox; a separate job user is planned. The Mac app is not notarized and the Windows installer is not code-signed yet.</p>
       </section>
@@ -316,15 +497,25 @@ RUST_LOG = "info"
 
       <section id="troubleshooting">
         <h2>Troubleshooting</h2>
-        <h3>macOS says the app is damaged or can't be opened</h3>
-        <p>Open System Settings, then Privacy &amp; Security, and click Open Anyway. If macOS still refuses, clear the download flag in Terminal:</p>
-        <div class="cmd"><code>xattr -dr com.apple.quarantine "/Applications/Sidle.app"</code><button type="button" data-copy='xattr -dr com.apple.quarantine "/Applications/Sidle.app"'>Copy</button></div>
-        <h3>Windows SmartScreen blocks the installer</h3>
-        <p>Choose More info, then Run anyway. The installer is not code-signed yet.</p>
-        <h3>Your computer can't find the other one</h3>
-        <p>Check that Sidle is open on the other computer, or that Run in background is on there, that Lend this device is on, and that the code you entered matches the one in its Settings, under Paired devices. On strict networks the connection goes through a relay automatically.</p>
-        <h3>A tool works in a terminal but not in a job</h3>
-        <p>Jobs use your own PATH and can read your toolchains, but not the rest of your home folder. If a tool keeps its files elsewhere in your home folder, it cannot see them from the sandbox.</p>
+        <div class="how-trouble-ledger">
+          <div class="how-trouble-item">
+            <h3>macOS says the app is damaged or can't be opened</h3>
+            <p>Open System Settings, then Privacy &amp; Security, and click Open Anyway. If macOS still refuses, clear the download flag in Terminal:</p>
+            <div class="cmd"><code>xattr -dr com.apple.quarantine "/Applications/Sidle.app"</code><button type="button" data-copy='xattr -dr com.apple.quarantine "/Applications/Sidle.app"'>Copy</button></div>
+          </div>
+          <div class="how-trouble-item">
+            <h3>Windows SmartScreen blocks the installer</h3>
+            <p>Choose More info, then Run anyway. The installer is not code-signed yet.</p>
+          </div>
+          <div class="how-trouble-item">
+            <h3>Your computer can't find the other one</h3>
+            <p>Check that Sidle is open on the other computer, or that Run in background is on there, that Lend this device is on, and that the code you entered matches the one in its Settings, under Paired devices. On strict networks the connection goes through a relay automatically.</p>
+          </div>
+          <div class="how-trouble-item">
+            <h3>A tool works in a terminal but not in a job</h3>
+            <p>Jobs use your own PATH and can read your toolchains, but not the rest of your home folder. If a tool keeps its files elsewhere in your home folder, it cannot see them from the sandbox.</p>
+          </div>
+        </div>
       </section>
     </article>
   </div>
