@@ -549,6 +549,105 @@ pre.code .k { color: var(--ink); font-weight: 500; }
 }
 @keyframes down-short { 0% { transform: none; opacity: 0; } 15%, 60% { opacity: 1; } 75%, 100% { transform: translateY(38px); opacity: 0; } }
 
+/* ---- Live Mesh Constellation Hero ---- */
+.mesh-hero { padding-top: 40px; }
+.mesh-hero-copy { max-width: 840px; }
+.mesh-hero .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 12px; }
+.mesh-hero .display { font-size: clamp(32px, 4.6vw, 60px); line-height: 1.03; }
+.mesh-hero .lede { margin-top: 14px; max-width: 660px; }
+.mesh-hero .actions { margin-top: 22px; }
+.mesh-hero .stage-wrap { margin-top: 28px; }
+
+.constellation-stage {
+  --amber: #f5a524;
+  --amber-ink: #8a5300;
+  background: var(--surface); border-radius: 22px; padding: 20px;
+  box-shadow: var(--shadow-lg), var(--hl); border: 1px solid var(--border);
+}
+:root[data-theme="dark"] .constellation-stage { --amber-ink: #f7b84b; }
+
+.stage-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+.stage-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.pill-tag { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; background: var(--fill); font-size: 12.5px; color: var(--ink-2); }
+.stage-status { font-size: 13px; font-weight: 500; color: var(--ok); }
+.stage-controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--fill); border: 1px solid var(--border); }
+.seg-btn { padding: 5px 10px; border-radius: 7px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); transition: background 0.16s var(--ease), color 0.16s var(--ease); }
+.seg-btn.is-active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+.constellation-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) 170px minmax(0, 1fr); gap: 16px; align-items: center; margin-top: 18px; }
+.panel-card { background: var(--subtle); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 10px; margin-bottom: 12px; }
+.panel-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.node-badge { font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--accent); color: var(--on-accent); white-space: nowrap; }
+.mono-sub { font-family: var(--mono); font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.mode-badge { font-size: 12px; font-weight: 500; color: var(--ink-2); padding: 3px 9px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); white-space: nowrap; }
+
+.prompt-box { background: var(--surface); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px; transition: border-color 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.constellation-stage[data-phase="prompt"] .prompt-box { border-color: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 22%, transparent); }
+.prompt-label { display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-3); margin-bottom: 4px; }
+.prompt-text { font-size: 13.5px; line-height: 1.5; color: var(--ink); }
+
+.agent-ledger { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ledger-step { display: grid; grid-template-columns: 14px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 12px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border); opacity: 0.45; transform: translateY(3px); transition: opacity 0.24s var(--ease), transform 0.24s var(--ease), border-color 0.24s var(--ease); }
+.ledger-step.is-active, .ledger-step.is-done { opacity: 1; transform: none; }
+.ledger-step.is-active { border-color: var(--amber); }
+.ledger-step.is-done { border-color: var(--border-strong); }
+.step-state { width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--border-strong); }
+.ledger-step.is-active .step-state { background: var(--amber); box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 25%, transparent); }
+.ledger-step.is-done .step-state { background: var(--ok-dot); }
+.ledger-step strong { display: block; font-size: 13.5px; font-weight: 600; }
+.ledger-step p { font-size: 12.5px; line-height: 1.45; color: var(--ink-2); margin-top: 2px; }
+.agent-foot { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--border); font-size: 12px; color: var(--ink-3); }
+
+.bus-column { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.bus-endpoint { text-align: center; }
+.bus-tag { display: block; font-size: 12px; font-weight: 500; }
+.bus-sub { display: block; font-size: 11.5px; color: var(--ink-3); margin-top: 2px; }
+.bus-svg { width: 100%; height: 220px; overflow: visible; }
+.wire { stroke: var(--border-strong); stroke-width: 2; stroke-dasharray: 5 5; transition: stroke 0.25s var(--ease); }
+.constellation-stage[data-phase="mesh"] .wire,
+.constellation-stage[data-phase="tool"] .wire,
+.constellation-stage[data-phase="verified"] .wire { stroke: var(--amber); }
+.pulse { fill: var(--amber); opacity: 0; }
+.constellation-stage[data-phase="mesh"] .pulse-1,
+.constellation-stage[data-phase="mesh"] .pulse-2,
+.constellation-stage[data-phase="mesh"] .pulse-3 { opacity: 1; animation: wirePulse 0.9s var(--ease) infinite alternate; }
+.constellation-stage[data-phase="tool"] .pulse-1,
+.constellation-stage[data-phase="tool"] .pulse-2 { opacity: 1; fill: var(--ok-dot); }
+@keyframes wirePulse { from { transform: translateX(0); opacity: 0.45; } to { transform: translateX(152px); opacity: 1; } }
+.bus-flow-label { font-size: 11.5px; color: var(--ink-3); text-align: center; }
+
+.nodes-column { display: grid; gap: 12px; }
+.node-card { background: var(--subtle); border: 1px solid var(--border); border-radius: 14px; padding: 13px 14px; transition: border-color 0.22s var(--ease), box-shadow 0.22s var(--ease); }
+.node-card.is-active { border-color: var(--border-strong); background: var(--surface); box-shadow: var(--shadow-sm); }
+.constellation-stage[data-phase="mesh"] .node-card.is-active { border-color: var(--amber); box-shadow: 0 0 0 2px color-mix(in srgb, var(--amber) 20%, transparent); }
+.node-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.node-head h3 { font-size: 14.5px; font-weight: 600; letter-spacing: -0.015em; }
+.node-spec { font-size: 12.5px; color: var(--ink-2); margin-top: 2px; }
+.plug-pill { font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; background: var(--fill-2); color: var(--ink); white-space: nowrap; }
+.plug-pill.subtle { color: var(--ink-2); }
+.layer-strip { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; margin: 11px 0 9px; }
+.layer-block { height: 11px; border-radius: 3px; background: var(--fill-2); transition: background 0.2s var(--ease); }
+.layer-block.is-lit { background: var(--amber); }
+.layer-block.is-lit.is-ram { background: var(--ink-2); }
+.node-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ink-3); }
+.node-role { font-family: var(--mono); font-size: 11.5px; color: var(--amber-ink); font-weight: 500; }
+
+@media (max-width: 960px) {
+  .constellation-grid { grid-template-columns: 1fr; }
+  .bus-column { flex-direction: row; justify-content: space-between; padding: 4px 8px; }
+  .bus-svg { width: 110px; height: 44px; }
+}
+@media (max-width: 640px) {
+  .mesh-hero { padding-top: 24px; }
+  .mesh-hero .stage-wrap { margin-top: 24px; }
+  .constellation-stage { padding: 14px; border-radius: 18px; }
+  .stage-bar { flex-direction: column; align-items: flex-start; }
+  .bus-column { flex-direction: column; align-items: flex-start; }
+  .bus-svg { display: none; }
+}
+
 .still *, .still *::before, .still *::after { transition: none !important; animation: none !important; }
 
 @media (prefers-reduced-motion: reduce) {

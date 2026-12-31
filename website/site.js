@@ -243,51 +243,91 @@
     }
   });
 
-  // ---- Hero: one real run, carried across ----
-  // The figures are a real CPU-heavy Python benchmark's (61.0 s, 324.5 s of CPU, 5.3 cores,
-  // 618 MB). Its 61 seconds play back in about six. The cores are shaded the way the app
-  // shades them: light, yellow at medium load, red when heavy. The page arrives with the
-  // run finished, which is also all that reduced motion shows.
-  const stage = $("[data-replay]");
-  if (stage && !reduced) {
-    const RUN = 61.0, legs = $$(".legs li", stage), cores = $$("[data-cores] rect", stage);
-    const clock = $("[data-clock]", stage), busy = $("[data-busy]", stage);
-    const show = (step, leg) => {
-      stage.dataset.step = step;
-      legs.forEach((li, i) => { li.classList.toggle("done", i < leg); li.classList.toggle("now", i === leg); });
+  // ---- Hero: Live Mesh Constellation (Agent panel <-> localhost <-> Mesh nodes) ----
+  const constellation = $("[data-constellation]");
+  if (constellation) {
+    const statusEl = $("[data-constellation-status]", constellation);
+    const busLabel = $("[data-bus-label]", constellation);
+    const approvalPill = $("[data-approval-pill]", constellation);
+    const ledgerModel = $("[data-ledger-model]", constellation);
+    const replayBtn = $("[data-constellation-replay]");
+    const steps = $$(".ledger-step", constellation);
+    const layers = $$(".layer-block", constellation);
+    let timers = [];
+
+    const clearTimers = () => { timers.forEach((id) => clearTimeout(id)); timers = []; };
+    const setSettled = () => {
+      clearTimers();
+      constellation.dataset.phase = "verified";
+      if (statusEl) statusEl.textContent = "Tool-verified answer streamed to Agent";
+      if (busLabel) busLabel.textContent = "Prompt → Mesh layers → Verified answer";
+      steps.forEach((s) => { s.classList.remove("is-active"); s.classList.add("is-done"); });
+      layers.forEach((b, i) => { if (i < 20) b.classList.add("is-lit"); });
     };
-    const heat = (loads) => {
-      cores.forEach((c, i) => c.style.setProperty("--l", loads[i].toFixed(2)));
-      const avg = loads.reduce((a, b) => a + b, 0) / loads.length;
-      stage.dataset.heat = avg > 0.6 ? "high" : avg > 0.35 ? "mid" : "low";
-      busy.textContent = avg > 0.05 ? "running" : "idle";
+
+    const playFlow = () => {
+      if (reduced) { setSettled(); return; }
+      clearTimers();
+      constellation.dataset.phase = "prompt";
+      if (statusEl) statusEl.textContent = "Prompt leaving Agent panel…";
+      if (busLabel) busLabel.textContent = "Agent → localhost/v1";
+      steps.forEach((s) => s.classList.remove("is-active", "is-done"));
+      layers.forEach((b) => b.classList.remove("is-lit"));
+
+      timers.push(setTimeout(() => {
+        constellation.dataset.phase = "mesh";
+        steps[0]?.classList.add("is-active");
+        if (statusEl) statusEl.textContent = "Routing across Metal, CUDA & RAM fallback…";
+        if (busLabel) busLabel.textContent = "Serving layers via localhost";
+        layers.forEach((b, i) => {
+          if (i >= 20) return;
+          timers.push(setTimeout(() => b.classList.add("is-lit"), i * 55));
+        });
+      }, 650));
+
+      timers.push(setTimeout(() => {
+        constellation.dataset.phase = "tool";
+        steps[0]?.classList.remove("is-active");
+        steps[0]?.classList.add("is-done");
+        steps[1]?.classList.add("is-active");
+        if (statusEl) statusEl.textContent = "Running cargo test & verifying tool output…";
+        if (busLabel) busLabel.textContent = "Tool verification in progress";
+      }, 2100));
+
+      timers.push(setTimeout(() => {
+        constellation.dataset.phase = "verified";
+        steps[1]?.classList.remove("is-active");
+        steps[1]?.classList.add("is-done");
+        steps[2]?.classList.add("is-done");
+        if (statusEl) statusEl.textContent = "Tool-verified answer streamed to Agent";
+        if (busLabel) busLabel.textContent = "Prompt → Mesh layers → Verified answer";
+      }, 3400));
     };
-    const cold = () => heat(cores.map(() => 0));
-    // Spread around the run's real average of 5.3 of 8 cores, warming up at the start.
-    const loadsAt = (secs) => cores.map((_, i) => Math.min(1, secs / 9) * (i < 5 ? 0.9 : i === 5 ? 0.55 : 0.12) + Math.random() * 0.1);
-    // Each part of the trip: its name, the leg it lights, and how long it takes.
-    const TRIP = [["wait", 0, 700], ["pack", 0, 800], ["go", 1, 1600], ["run", 2, RUN * 100], ["back", 3, 1600], ["landed", 4, 9000]];
-    let at = TRIP.length - 1, t = 7000, last = 0, raf = 0, visible = false, lastHeat = 0;
-    show("landed", 4);
-    const tick = (now) => {
-      const dt = Math.min(64, now - last);
-      last = now; t += dt;
-      if (t > TRIP[at][2]) {
-        at = (at + 1) % TRIP.length; t = 0;
-        show(TRIP[at][0], TRIP[at][1]);
-        if (at === 0) clock.textContent = "0.0";
-        if (TRIP[at][0] === "back") { clock.textContent = RUN.toFixed(1); cold(); }
-      }
-      if (TRIP[at][0] === "run") {
-        const secs = Math.min(RUN, t / 100);
-        clock.textContent = secs.toFixed(1);
-        if (now - lastHeat > 420) { lastHeat = now; heat(loadsAt(secs)); }
-      }
-      raf = visible ? requestAnimationFrame(tick) : 0;
-    };
-    new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible && !raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
-    }, { threshold: 0.3 }).observe(stage);
-  } else if (stage) $$(".legs li", stage).forEach((li) => li.classList.add("done"));
+
+    $$("[data-select-model]", constellation).forEach((btn) => btn.addEventListener("click", () => {
+      const model = btn.dataset.selectModel;
+      $$("[data-select-model]", constellation).forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      constellation.dataset.model = model;
+      if (ledgerModel) ledgerModel.textContent = model === "llama3" ? "Llama 3 · 0.5B–405B-class" : "Qwen 3.6 · 0.5B–405B-class";
+      playFlow();
+    }));
+
+    $$("[data-select-approval]", constellation).forEach((btn) => btn.addEventListener("click", () => {
+      const mode = btn.dataset.selectApproval;
+      $$("[data-select-approval]", constellation).forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      constellation.dataset.approval = mode;
+      if (approvalPill) approvalPill.textContent = mode === "auto" ? "Mode: Full autonomy" : "Mode: Ask before edits";
+    }));
+
+    replayBtn?.addEventListener("click", playFlow);
+    if (reduced) setSettled(); else playFlow();
+  }
 })();
