@@ -14,6 +14,8 @@ for src in sorted((HERE / "src").glob("*.html")):
     slug = src.stem
     url = SITE + ("/" if slug == "index" else f"/{slug}")
     header = part("header.html").replace(f'data-nav="{meta["nav"]}"', 'aria-current="page"')
+    robots = '  <meta name="robots" content="noindex">\n' if slug == "404" else ""
+    canonical = "" if slug == "404" else f'  <link rel="canonical" href="{url}">\n'
     page = f"""<!doctype html>
 <html lang="en">
 <head>
@@ -21,8 +23,7 @@ for src in sorted((HERE / "src").glob("*.html")):
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{meta["title"]}</title>
   <meta name="description" content="{meta["description"]}">
-  <link rel="canonical" href="{url}">
-  <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
+{robots}{canonical}  <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0d0e11" media="(prefers-color-scheme: dark)">
   <meta property="og:type" content="website">
   <meta property="og:title" content="{meta["title"]}">
