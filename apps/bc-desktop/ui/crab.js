@@ -185,6 +185,8 @@ async function apply(said) {
   talk.applied();
   // The chat folds into its icon, so the button to press shows.
   close();
+  shown = "";
+  place();
   note.innerHTML = `<span>${esc(said.replace(/ Say “undo”.*/, ""))}</span>${undo ? '<button class="link" data-act="undo">Undo</button>' : ""}`;
   note.classList.remove("hidden");
 }
@@ -210,13 +212,91 @@ const icon = document.createElement("button");
 icon.className = "crab-icon";
 icon.setAttribute("aria-label", "Chat with Hermit");
 icon.setAttribute("aria-expanded", "false");
-icon.title = `Chat with Hermit (${window.motion.mod}J)`;
+icon.title = `Chat with Hermit (${window.motion.mod}J). Drag or use the arrow keys to move it.`;
+icon.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight");
 icon.innerHTML = crab;
 $("app-view").append(root, note, icon);
 const log = root.querySelector(".crab-log");
 const input = root.querySelector("input");
 
 const isOpen = () => !root.classList.contains("hidden");
+
+// ---- Where it sits ----
+
+// The icon is dragged, or moved with the arrow keys, to wherever it is least in the way.
+// Its place is kept as distances from the bottom right corner, so it stays by that
+// corner as the window grows, and is always pulled back inside the window.
+const SIZE = 48, EDGE = 10, HOME = { right: 18, bottom: 18 };
+// The strip at the top belongs to the window, which is dragged by it.
+const TOP = 34;
+let kept = HOME;
+try {
+  const saved = JSON.parse(localStorage.getItem("hermit-at"));
+  if (Number.isFinite(saved?.right) && Number.isFinite(saved?.bottom)) kept = saved;
+} catch { /* storage off */ }
+
+const clamp = (n, low, high) => Math.min(Math.max(n, low), Math.max(low, high));
+const inside = (at) => ({ right: clamp(at.right, EDGE, innerWidth - SIZE - EDGE), bottom: clamp(at.bottom, EDGE, innerHeight - SIZE - TOP) });
+const box = (at) => ({ left: innerWidth - at.right - SIZE, top: innerHeight - at.bottom - SIZE, right: innerWidth - at.right, bottom: innerHeight - at.bottom });
+
+// Approving and pairing are never under it.
+const GUARDED = ".a-step.asks button, [data-request] button, [data-request] input, [data-approve], [data-pair]";
+function clear(at) {
+  const me = box(at);
+  return [...document.querySelectorAll(GUARDED)].every((el) => {
+    const r = el.getBoundingClientRect();
+    return !r.width || r.right <= me.left || r.left >= me.right || r.bottom <= me.top || r.top >= me.bottom;
+  });
+}
+
+// Where it is drawn: where it was put, or, while that covers such a control, the nearest
+// free place above, below or beside it. The kept place does not change.
+let shown = "";
+function place() {
+  let at = inside(kept);
+  if (!clear(at)) {
+    const tries = [];
+    for (let d = 56; d <= 560; d += 56) tries.push({ bottom: at.bottom + d }, { bottom: at.bottom - d }, { right: at.right + d }, { right: at.right - d });
+    at = tries.map((t) => inside({ ...at, ...t })).find(clear) || at;
+  }
+  const to = `${at.right} ${at.bottom} ${innerWidth} ${innerHeight}`;
+  if (to === shown) return;
+  shown = to;
+  icon.style.right = `${at.right}px`;
+  icon.style.bottom = `${at.bottom}px`;
+  beside(at);
+}
+
+// The chat and the note open toward the side of the window with more room.
+function beside(at) {
+  const me = box(at);
+  const onRight = me.left + SIZE / 2 > innerWidth / 2;
+  const width = Math.min(368, innerWidth - 2 * EDGE);
+  const left = clamp(onRight ? me.right - width : me.left, EDGE, innerWidth - width - EDGE);
+  const over = me.top - TOP, under = innerHeight - me.bottom - EDGE;
+  const up = over >= under;
+  // Beside the icon when there is no room worth having above or below it.
+  const room = Math.max(over, under) - 12;
+  const aside = room < 320;
+  const height = Math.min(580, aside ? innerHeight - TOP - EDGE : room);
+  const x = aside ? clamp(onRight ? me.left - width - 12 : me.right + 12, EDGE, innerWidth - width - EDGE) : left;
+  const y = aside ? clamp(me.bottom - height, TOP, innerHeight - height - EDGE) : up ? me.top - 12 - height : me.bottom + 12;
+  Object.assign(root.style, { left: `${x}px`, top: `${y}px`, right: "auto", bottom: "auto", width: `${width}px`, height: `${height}px`, transformOrigin: `${onRight ? "100%" : "0"} ${up ? "100%" : "0"}` });
+  Object.assign(note.style, { right: onRight ? `${innerWidth - me.left + 10}px` : "auto", left: onRight ? "auto" : `${me.right + 10}px`, bottom: `${clamp(at.bottom + 6, EDGE, innerHeight - 60)}px`, maxWidth: `${(onRight ? me.left : innerWidth - me.right) - 20}px` });
+}
+
+function moveTo(at, save) {
+  kept = inside(at);
+  if (save) {
+    try { localStorage.setItem("hermit-at", JSON.stringify(kept)); } catch { /* storage off */ }
+  }
+  shown = "";
+  // While it is being moved it follows the hand, and is moved off controls once let go.
+  if (save) return place();
+  icon.style.right = `${kept.right}px`;
+  icon.style.bottom = `${kept.bottom}px`;
+  beside(kept);
+}
 
 // Says why a message is being read by keywords, while it is.
 function modelState(to) {
@@ -251,6 +331,8 @@ function open() {
   root.classList.remove("hidden");
   note.classList.add("hidden");
   icon.setAttribute("aria-expanded", "true");
+  shown = "";
+  place();
   invoke("crab_model").then((to) => to && modelState(to)).catch(() => {});
   render();
   input.focus({ preventScroll: true });
@@ -266,7 +348,50 @@ function close() {
 }
 
 const toggle = () => (isOpen() ? close() : open());
-icon.addEventListener("click", toggle);
+// A press that travels is a drag; one that stays put is a click.
+let drag = null, dragged = false;
+icon.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0) return;
+  const r = icon.getBoundingClientRect();
+  drag = { x: e.clientX, y: e.clientY, from: { right: innerWidth - r.right, bottom: innerHeight - r.bottom }, moved: false };
+  dragged = false;
+  icon.setPointerCapture(e.pointerId);
+});
+icon.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+  drag.moved = true;
+  icon.classList.add("dragging");
+  moveTo({ right: drag.from.right - dx, bottom: drag.from.bottom - dy }, false);
+});
+const drop = () => {
+  if (drag?.moved) {
+    dragged = true;
+    moveTo(kept, true);
+  }
+  drag = null;
+  icon.classList.remove("dragging");
+};
+icon.addEventListener("pointerup", drop);
+icon.addEventListener("pointercancel", drop);
+icon.addEventListener("click", (e) => {
+  // The click that ends a drag opens nothing. A keyboard's click always counts.
+  if (dragged && e.detail) return void (dragged = false);
+  toggle();
+});
+icon.addEventListener("keydown", (e) => {
+  const step = e.shiftKey ? 80 : 16;
+  const by = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
+  if (!by || e.metaKey || e.ctrlKey || e.altKey) return;
+  e.preventDefault();
+  moveTo({ right: kept.right + by[0], bottom: kept.bottom + by[1] }, true);
+});
+addEventListener("resize", () => { shown = ""; place(); });
+addEventListener("scroll", () => { if (!drag) place(); }, { capture: true, passive: true });
+// Controls appear with requests, pages and polls; this follows them.
+setInterval(() => { if (!drag && !document.hidden) place(); }, 400);
+place();
 note.addEventListener("click", (e) => {
   if (!e.target.closest("[data-act=undo]")) return;
   undo?.();

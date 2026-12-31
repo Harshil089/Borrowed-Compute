@@ -1,7 +1,8 @@
 /* Hermit: a round button in the bottom right corner and the chat that pops up over the
    page. Nothing under it moves. */
 .crab-px { display: block; flex: none; width: 20px; height: 15px; fill: currentColor; shape-rendering: crispEdges; }
-.crab-icon { position: fixed; right: 18px; bottom: 18px; z-index: 18; width: 48px; height: 48px; padding: 0; border-radius: 50%; color: var(--on-accent); background: var(--accent); box-shadow: var(--shadow-lg); }
+.crab-icon { position: fixed; right: 18px; bottom: 18px; z-index: 18; width: 48px; height: 48px; padding: 0; border-radius: 50%; color: var(--on-accent); background: var(--accent); box-shadow: var(--shadow-lg); touch-action: none; user-select: none; }
+.crab-icon.dragging { cursor: grabbing; }
 .crab-icon:hover:not(:disabled) { background: var(--accent-hover); }
 .crab-icon:focus-visible { border-radius: 50%; box-shadow: var(--focus), var(--shadow-lg); }
 .crab-icon .crab-px { width: 32px; height: 24px; }
