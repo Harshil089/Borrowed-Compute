@@ -268,3 +268,19 @@ test("machines are counted however they are listed", () => {
   assert.equal(read("three computers, 1 mac 2 windows", {}).hw.count, 3);
   for (const line of ["y do u need 2 computers", "if two computers share the model can others read my prompt"]) assert.equal(read(line, {}).hw, undefined, line);
 });
+
+test("the model does not turn a wish into a question or forget on its own", async () => {
+  const sure = (label) => ({ label, confidence: 0.99, sure: true });
+  const talk = hermit();
+  await talk.say("2 machines of 24gb");
+  const got = await talk.say("can it write code?", { topic: sure("about"), use: sure("none") });
+  assert.match(got.messages[0].text, /for writing code/);
+  const kept = await talk.say("forget the speed, i want the best answers please", { topic: sure("reset") });
+  assert.notEqual(kept.action, "reset");
+  assert.ok(talk.facts().hw);
+});
+
+test("thirty students are not thirty computers", () => {
+  assert.equal(read("about 30 of them at the same time", {}).hw, undefined);
+  assert.equal(read("help me get going", {}).topic, "setup");
+});

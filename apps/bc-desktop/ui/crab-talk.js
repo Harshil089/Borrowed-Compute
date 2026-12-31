@@ -376,19 +376,23 @@ function create(env) {
     const sure = (x) => (x?.sure ? x.label : null);
     // Where the words already say what is being asked, the model does not add wishes.
     const settled = r.topic || r.yes || r.no || r.reset || r.undo;
-    const use = settled ? null : sure(model.use), priority = settled ? null : sure(model.priority), about = sure(model.topic), confirm = sure(model.confirm), size = sure(model.size);
+    const worded = r.use || r.matters || r.hw || r.size || r.model || r.exclude || r.include || r.run;
+    const off = !worded && sure(model.topic) === "off_topic";
+    const use = settled || off ? null : sure(model.use), priority = settled || off ? null : sure(model.priority), about = sure(model.topic), confirm = sure(model.confirm), size = sure(model.size);
     // It only adds what nobody has said: it never changes a wish already stated, and
     // "balanced" is what happens anyway.
     if (["chat", "code", "docs", "reasoning", "writing"].includes(use) && (!facts.use || asked === "use")) r.use ||= use === "writing" ? "chat" : use;
     if (use === "run_job" || about === "run") r.run ||= !r.wantsModel && !r.hw;
     if (["fast", "quality", "many"].includes(priority) && !facts.matters) r.matters ||= priority === "quality" ? "good" : priority;
     if (use === "any" || use === "delegate" || priority === "any" || priority === "delegate") r.any = true;
-    if (!r.topic && !r.run) {
+    // Words that already ask for something are not turned into a question by the model.
+    if (!r.topic && !r.run && !worded) {
       if (["setup", "why", "about", "greet", "thanks"].includes(about)) r.topic = about;
       else if (about === "models") r.wantsModel = true;
       else if (about === "need") r.wantsModel ||= !!(r.use || r.matters || r.hw);
     }
-    if (about === "reset") r.reset = true;
+    // Forgetting cannot be taken back, so only a short message that asks nothing else does it.
+    if (about === "reset" && !worded && r.t.length < 30) r.reset = true;
     if (asked === "confirm" || asked === "nav") {
       if (confirm === "yes" && !r.no && !r.size && !r.hw && r.t.length < 40) r.yes = true;
       if (confirm === "no" && !r.yes) r.no = true;

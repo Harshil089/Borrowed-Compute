@@ -77,10 +77,10 @@ function hardware(t, known, asked, paired) {
   const vram = found.find((m) => m.vram)?.gb;
   // Why something is so, or whether it must be, says nothing of what they have.
   if (/^(?:(?:wait|but|and|so|hermit)[ ,]+)*(?:why|y do|how come|what'?s the (?:logic|reason|point))\b|^(?:do|does) both\b.*\bneed\b|^how (?:can|do) i add\b|^if\b.*\bcan (?:others|they|someone|anyone)\b/.test(said)) return null;
-  const n = said.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of (?:these |those |my )?|such )*${KIND_OF}${MACHINE}\\b`)) || said.match(/\b(\d{1,2}) of (?:them|these|those)\b/);
+  const n = said.match(new RegExp(`(?:^|[^\\d.a-z])(\\d{1,2})\\s+(?:identical |other |more |of (?:these |those |my )?|such )*${KIND_OF}${MACHINE}\\b`)) || said.match(/\b(\d{1,2}) of (?:them|these|those)\b(?! (?:at (?:once|the same time)|students|people|users))/);
   // "both" counts only when it is plainly about computers: "both are fine" is not.
   const both = /\bboth\b/.test(said) && (found.length > 0 || asked === "ram" || asked === "count" || new RegExp(`\\bboth (?:of )?(?:my |the )?${MACHINE}\\b|\\bboth (?:have|has|got)\\b`).test(said));
-  let count = n ? Math.min(16, Number(n[1])) : both ? 2 : 0;
+  let count = n && Number(n[1]) <= 16 ? Number(n[1]) : both ? 2 : 0;
   // "a mac and a windows pc", "2 macs and 1 windows".
   const each = [...said.matchAll(new RegExp(`\\b(\\d{1,2}|an?) ${KIND_OF}(?:${MACHINE}|windows)\\b`, "g"))];
   if (each.length > 1) {
@@ -268,7 +268,7 @@ function read(text, { computers = [], known = null, asked = "" } = {}) {
     else if (/\b(what|which|list|show)\b.*\bmodels\b.*\b(are there|do you (?:have|know)|available|exist|can)\b|\blist (?:of )?(?:the )?models\b|\bwhat are (?:my|the) options\b/.test(t)) out.topic = "list";
     else if (/\b(what|which|how many) (?:computers?|devices?|machines?) (?:do i have|are (?:there|paired|connected|here|online))|\bwhat'?s (?:paired|connected)\b|^(?:my )?(?:computers|devices)\??$/.test(t)) out.topic = "status";
     else if (/\bhugging ?face\b|\b(?:paste|find|get|where).*\b(?:link|gguf)\b|\bgguf\b/.test(t)) out.topic = "hf";
-    else if (/\bset(?:ting)? ?(?:it |this |that |them |things )?up\b|\bsetup\b|\bget(?:ting)? started\b|\b(pair|pairing|connect|link|install|join)\b|\badd(?:ing)? (?:a |an |another |my |the |the other )?(?:2nd |second |new |other )?(?:computer|device|machine|pc|mac|laptop|desktop)\b|\bwhat (?:do i (?:do|need)|now|next)\b|\bnext step\b|\bhow (?:do|can|should|would) (?:i|we|you)\b|\bhow (?:does (?:this|it) work|to\b)|\bsteps\b|\bguide me\b|\bwalk me\b|^how\??$/.test(t)) out.topic = "setup";
+    else if (/\bset(?:ting)? ?(?:it |this |that |them |things )?up\b|\bget(?:ting)? (?:me |us )?going\b|\bsetup\b|\bget(?:ting)? started\b|\b(pair|pairing|connect|link|install|join)\b|\badd(?:ing)? (?:a |an |another |my |the |the other )?(?:2nd |second |new |other )?(?:computer|device|machine|pc|mac|laptop|desktop)\b|\bwhat (?:do i (?:do|need)|now|next)\b|\bnext step\b|\bhow (?:do|can|should|would) (?:i|we|you)\b|\bhow (?:does (?:this|it) work|to\b)|\bsteps\b|\bguide me\b|\bwalk me\b|^how\??$/.test(t)) out.topic = "setup";
   }
   return out;
 }
