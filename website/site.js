@@ -287,6 +287,27 @@
     }
   });
 
+  // ---- Layered Mesh Bus & Node Trace parallax ----
+  const planes = $$("[data-parallax]");
+  if (planes.length && !reduced) {
+    let rafId = 0;
+    const renderParallax = () => {
+      rafId = 0;
+      const y = scrollY;
+      for (const el of planes) {
+        const speed = parseFloat(el.dataset.parallax) || 0;
+        const x = el.dataset.drift ? Math.sin(y * 0.0014) * 18 : 0;
+        el.style.transform = `translate3d(${x.toFixed(2)}px, ${(-y * speed).toFixed(2)}px, 0)`;
+      }
+    };
+    const scheduleParallax = () => {
+      if (!rafId) rafId = requestAnimationFrame(renderParallax);
+    };
+    renderParallax();
+    addEventListener("scroll", scheduleParallax, { passive: true });
+    addEventListener("resize", scheduleParallax, { passive: true });
+  }
+
   // ---- Hero: Live Mesh Constellation (Agent panel <-> localhost <-> Mesh nodes) ----
   const constellation = $("[data-constellation]");
   if (constellation) {
