@@ -93,22 +93,34 @@
 </header>
 
 <main id="main">
-  <section class="page-head">
+  <section class="page-head cl-head">
     <div class="wrap">
+      <p class="eyebrow"><span class="dot live" aria-hidden="true"></span>Release ledger · Automatic signed updates</p>
       <h1 class="display">What's new</h1>
       <p class="lede">Every release, for Mac and for Windows, newest first. The app updates itself, so there is nothing to download again.</p>
-      <div class="segmented" role="group" aria-label="Show releases for">
-        <span class="seg-pill" aria-hidden="true"></span>
-        <button type="button" data-filter="all" aria-pressed="true">All</button>
-        <button type="button" data-filter="agent" aria-pressed="false">Mac</button>
-        <button type="button" data-filter="client" aria-pressed="false">Windows</button>
+      <div class="cl-toolbar">
+        <div class="segmented" role="group" aria-label="Show releases for">
+          <span class="seg-pill" aria-hidden="true"></span>
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="agent" aria-pressed="false">Mac</button>
+          <button type="button" data-filter="client" aria-pressed="false">Windows</button>
+        </div>
+        <div class="cl-meta" aria-live="polite">
+          <span class="cl-count" data-cl-count>Mac &amp; Windows · Signed releases</span>
+        </div>
       </div>
     </div>
   </section>
-  <section class="section tight">
+  <section class="section tight cl-section">
     <div class="wrap">
-      <ol class="timeline" id="timeline" aria-live="polite">
-                <li class="rel latest">
+      <h2 class="sr-only">Release history</h2>
+      <div class="cl-ledger">
+        <div class="cl-ledger-head" aria-hidden="true">
+          <span>Released</span>
+          <span>Version &amp; changes</span>
+        </div>
+        <ol class="timeline" id="timeline" aria-live="polite">
+                  <li class="rel latest">
           <div class="rel-when">30 Dec 2026</div>
           <div class="rel-body">
             <div class="rel-head"><b>0.3.58.18</b><span>Mac and Windows</span></div>
@@ -766,7 +778,8 @@
             <ul><li>Fixes and improvements.</li></ul>
           </div>
         </li>
-      </ol>
+        </ol>
+      </div>
     </div>
   </section>
 </main>
@@ -777,9 +790,9 @@
         <a class="brand" href="/"><svg aria-hidden="true"><use href="#mark"/></svg><span>Sidle</span></a>
         <p>Run builds, tests and scripts on your other computers, Mac or PC, and lend yours to them.</p>
       </div>
-      <nav aria-label="Product"><h4>Product</h4><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
-      <nav aria-label="Learn"><h4>Learn</h4><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
-      <nav aria-label="Project"><h4>Project</h4><a href="/about">About</a><a href="/changelog">What's new</a></nav>
+      <nav aria-label="Product"><h2 class="foot-h">Product</h2><a href="/how-it-works">How it works</a><a href="/pricing">Pricing</a><a href="/download">Download</a></nav>
+      <nav aria-label="Learn"><h2 class="foot-h">Learn</h2><a href="/how-it-works#security">Security</a><a href="/how-it-works#cli">Command line</a><a href="/how-it-works#troubleshooting">Troubleshooting</a></nav>
+      <nav aria-label="Project"><h2 class="foot-h">Project</h2><a href="/about">About</a><a href="/changelog">What's new</a></nav>
     </div>
     <div class="foot-base"><span>Sidle was called Borrowed Compute until December 2026. Not affiliated with Apple or Microsoft.</span><span>Apple Silicon · Windows 10 and 11</span></div>
   </div>

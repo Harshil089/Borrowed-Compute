@@ -4,17 +4,38 @@ description: Why Sidle exists, the five principles behind the app, and an honest
 nav: about
 -->
 <main id="main">
-  <section class="page-head">
+  <section class="page-head about-head">
     <div class="wrap">
+      <p class="eyebrow"><span class="dot live" aria-hidden="true"></span>About Sidle · Mac &amp; Windows</p>
       <h1 class="display">The computer on the shelf is a build machine you already paid for.</h1>
       <p class="lede">Plenty of developers work on one computer and own another that sits idle while they do. Sidle puts that one to work on the code in front of you, without remote desktop, SSH or a server to look after.</p>
+
+      <dl class="about-ledger" aria-label="Sidle architecture at a glance">
+        <div>
+          <dt>Architecture</dt>
+          <dd>Peer-to-peer LAN &amp; relay</dd>
+        </div>
+        <div>
+          <dt>Platforms</dt>
+          <dd>Apple Silicon · Windows 10/11</dd>
+        </div>
+        <div>
+          <dt>Local LLM Mesh</dt>
+          <dd>Metal · CUDA · RAM fallback</dd>
+        </div>
+        <div>
+          <dt>Delivery</dt>
+          <dd>Signed automatic updates</dd>
+        </div>
+      </dl>
     </div>
   </section>
 
   <section class="section tight">
-    <div class="wrap named">
-      <div class="tile" aria-hidden="true">{{crab}}</div>
-      <div>
+    <div class="wrap named about-named">
+      <div class="tile about-tile" aria-hidden="true">{{crab}}</div>
+      <div class="about-story">
+        <span class="about-kicker">The name</span>
         <h2 class="h2">Why Sidle, and why a crab</h2>
         <p class="lede">To sidle is to move sideways, the way a crab does. That is what your work does here: not up to a cloud, just across to the next computer.</p>
         <p class="lede">A hermit crab has no shell of its own. It moves into an empty one, and moves on when it is done. This one's shell is a processor, with a core at work.</p>
@@ -25,15 +46,38 @@ nav: about
   <section class="section tight">
     <div class="wrap">
       <div class="head split">
-        <h2 class="h2">What it holds to</h2>
+        <div>
+          <span class="about-kicker">Design rules</span>
+          <h2 class="h2">What it holds to</h2>
+        </div>
         <p class="lede">Five rules decide every screen in the app.</p>
       </div>
-      <ol class="principles">
-        <li><b>Speed is the product.</b><p>Progress shows as it happens and real numbers show when it ends. The other computer should feel like it is on your desk.</p></li>
-        <li><b>Truthful numbers.</b><p>Times, usage and connection type come from measurement. Nothing is estimated or decorated.</p></li>
-        <li><b>One obvious next step.</b><p>Sign in, pair, run. Every state of every screen has a single clear action.</p></li>
-        <li><b>The lender stays the owner's.</b><p>Approvals, removals and everything that ran are visible on the lending computer and can be undone there.</p></li>
-        <li><b>Developer-native.</b><p>Commands, output and paths are the content, set the way developers read them.</p></li>
+      <ol class="about-principles">
+        <li>
+          <span class="about-idx" aria-hidden="true">01</span>
+          <h3>Speed is the product.</h3>
+          <p>Progress shows as it happens and real numbers show when it ends. The other computer should feel like it is on your desk.</p>
+        </li>
+        <li>
+          <span class="about-idx" aria-hidden="true">02</span>
+          <h3>Truthful numbers.</h3>
+          <p>Times, usage and connection type come from measurement. Nothing is estimated or decorated.</p>
+        </li>
+        <li>
+          <span class="about-idx" aria-hidden="true">03</span>
+          <h3>One obvious next step.</h3>
+          <p>Sign in, pair, run. Every state of every screen has a single clear action.</p>
+        </li>
+        <li>
+          <span class="about-idx" aria-hidden="true">04</span>
+          <h3>The lender stays the owner's.</h3>
+          <p>Approvals, removals and everything that ran are visible on the lending computer and can be undone there.</p>
+        </li>
+        <li>
+          <span class="about-idx" aria-hidden="true">05</span>
+          <h3>Developer-native.</h3>
+          <p>Commands, output and paths are the content, set the way developers read them.</p>
+        </li>
       </ol>
     </div>
   </section>
@@ -41,10 +85,13 @@ nav: about
   <section class="section tight">
     <div class="wrap">
       <div class="head split">
-        <h2 class="h2">Where it stands</h2>
-        <p class="lede">Honest status, updated with each release.</p>
+        <div>
+          <span class="about-kicker">Live ledger</span>
+          <h2 class="h2">Where it stands</h2>
+        </div>
+        <p class="lede">Honest status, updated with each release. <span class="about-tally">6 shipping · 4 planned</span></p>
       </div>
-      <ul class="status">
+      <ul class="status about-status">
         <li><span>Jobs, live output, timings and usage</span><span class="yes"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Shipping</span></li>
         <li><span>Mac and Windows, in any direction</span><span class="yes"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Shipping</span></li>
         <li><span>Dev servers and port forwarding</span><span class="yes"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Shipping</span></li>
@@ -60,7 +107,7 @@ nav: about
   </section>
 
   <section class="section close">
-    <div class="wrap">
+    <div class="wrap about-close">
       <div class="head center">
         <h2 class="h2">Try it on your own computers.</h2>
         <p class="lede">Free, and about ten minutes from install to first run.</p>
