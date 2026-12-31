@@ -793,7 +793,7 @@ $("hf-connect").addEventListener("click", async () => {
 // Nothing in it starts or stops a model.
 window.meshCrab = {
   snapshot: () => ({
-    pcs: pcs.map((p) => ({ ...p })), locked: locked(), model: link(), goal, wiring, anyway: [...anyway],
+    pcs: pcs.map((p) => ({ ...p, face: faces[p.id] })), locked: locked(), model: link(), goal, wiring, anyway: [...anyway],
     cables: cables.map((c) => [...c]),
   }),
   // Measures now, unless a measurement is already under way, which it waits for.

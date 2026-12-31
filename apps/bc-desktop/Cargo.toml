@@ -19,6 +19,7 @@ bc-auth.workspace = true
 bc-net.workspace = true
 bc-mesh.workspace = true
 bc-infer.workspace = true
+bc-crab.workspace = true
 axum.workspace = true
 iroh.workspace = true
 bc-proto.workspace = true

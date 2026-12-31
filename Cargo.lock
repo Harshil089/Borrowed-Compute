@@ -674,6 +674,7 @@ dependencies = [
  "bc-auth",
  "bc-cli",
  "bc-cloud",
+ "bc-crab",
  "bc-infer",
  "bc-mesh",
  "bc-net",

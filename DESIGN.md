@@ -131,7 +131,7 @@ Both apps are a sidebar and a main area.
 
 ## The crab
 
-Owner decision, 2026-12-31: a small crab icon in the bottom right corner of every signed-in page opens a pop-up chat. It is the one place with chat bubbles. The crab is its own pixel drawing in one colour, on an ink circle (near-white in dark mode). Its suggestions are a list of what would change, from what to what, applied only by Apply; the fields concerned get a dashed outline.
+Owner decision, 2026-12-31: a small crab icon in the bottom right corner of every signed-in page opens a pop-up chat. It is the one place with chat bubbles. The crab is its own pixel drawing in one colour, on an ink circle (near-white in dark mode). Its suggestions are a list of what would change, from what to what, applied only by Apply; the fields concerned get a dashed outline. A typed reply is always said back ("Read as: …") with a way to take it back, and below the model's confidence threshold the crab asks again instead of guessing.
 
 ## Motion
 

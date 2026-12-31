@@ -1,10 +1,12 @@
 // The crab: a bot in the corner of the window that asks a few questions, then suggests a
 // model and the computers for it, or where to run a project. It only reads until Apply,
-// and it never starts, stops or pairs anything. Its sentences are fixed; what a typed
-// message means comes from crab-read.js. Own scope, like mesh.js.
+// and it never starts, stops or pairs anything. Its sentences are fixed. A typed message
+// is read by a small model on this computer (crab.rs), with crab-read.js's keywords for
+// what the model is not asked and until it is here. Own scope, like mesh.js.
 
 (() => {
 const { invoke } = window.__TAURI__.core;
+const { listen } = window.__TAURI__.event;
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -34,12 +36,18 @@ const MODELS = ["14B", "8B", "4B", "1.7B", "0.6B"].map((size) => ({
 
 const USE = { chat: "Chatting", code: "Writing code", docs: "Long documents" };
 const MATTERS = { fast: "Quicker replies", good: "Better answers", many: "Many requests at once" };
+// Only ever typed: there is no button for it.
+const BALANCED = "A balance of speed and quality";
 
 const fresh = () => ({ turns: [], answers: {}, at: "start", phase: "asking", say: "", choices: null, misses: 0, plan: null, problem: null });
 let S = fresh();
 // The newest thing being worked out; answers to older ones are dropped.
 let asked = 0;
 let undo = null;
+// Where the text model stands: absent, downloading, ready or failed.
+let model = { state: "absent" };
+// Messages are read one at a time, in the order sent.
+let reading = Promise.resolve();
 
 const computers = () => window.meshCrab.snapshot().pcs;
 
@@ -161,42 +169,115 @@ function answer(value, label) {
   render();
 }
 
+// ---- What a typed message means ----
+
+// The computers as the model knows them: it matches a reply's words against these.
+const described = () => computers().map((p) => {
+  const is = p.row && !p.row.error ? p.row : p.face;
+  const os = p.kind === "windows" || is?.os === "windows" ? "windows" : "mac";
+  return { id: p.id, name: p.name, maker: is?.maker || "", kind: is?.desktop ? "desktop" : "laptop", os, gpu: os !== "mac" && !!p.row?.gpu, this: !!p.local };
+});
+
+const USE_OF = { chat: "chat", writing: "chat", reasoning: "chat", code: "code" };
+const MATTERS_OF = { fast: "fast", quality: "good", balanced: "balanced" };
+const UNSURE = "I am not sure what you meant. Pick an answer below, or say it another way.";
+
+// The model's reading in the shape of crabRead's, keeping what only keywords tell (long
+// documents, many requests at once). Below its threshold the model counts for nothing.
+function judged(got, said, list, at) {
+  const answers = { ...got?.answers };
+  delete answers.include;
+  delete answers.exclude;
+  let note = "";
+  const c = said.computers;
+  const about = c && (at === "who" || c.mentioned);
+  if (about) {
+    const others = list.filter((p) => !p.this);
+    if (c.sure && ["choice", "all", "delegate"].includes(c.intent)) {
+      const used = c.intent === "delegate" ? others : c.used.map((i) => list[i]).filter((p) => !p.this);
+      answers.include = used.map((p) => p.id);
+      answers.exclude = others.filter((p) => !used.includes(p)).map((p) => p.id);
+    } else note = "I am not sure which computers you mean, so I left them as they were.";
+  }
+  // A sentence about computers is not also read for what it was not asked.
+  const aside = about && at !== "use" && at !== "matters";
+  const use = !aside && said.use?.sure ? said.use.label : null;
+  const priority = !aside && said.priority?.sure ? said.priority.label : null;
+  if (use === "run_job") answers.start = "run";
+  else if (USE_OF[use] && answers.use !== "docs") answers.use = USE_OF[use];
+  else if (use === "off_topic" || use === "question") delete answers.use;
+  if (MATTERS_OF[priority] && answers.matters !== "many") answers.matters = MATTERS_OF[priority];
+  else if (priority === "off_topic" || priority === "question") delete answers.matters;
+  if (at === "use" && use === "delegate") answers.use = "chat";
+  if (at === "matters" && priority === "delegate") answers.matters = "balanced";
+  if (at === "start" && use === "delegate") answers.start = "mesh";
+  if (Object.keys(answers).length) return { answers, note };
+  if (note) return { say: "I am not sure which computers you mean. Say it another way, or name them." };
+  if (got?.unsure) return got;
+  const head = at === "matters" ? said.priority : said.use;
+  if (head?.sure && head.label === "question") return { say: "Pick an answer below, or tell me in your own words what you want." };
+  if (head?.sure && head.label === "off_topic") return null;
+  return at && at !== "start" ? { say: UNSURE } : null;
+}
+
+async function understand(text, at) {
+  if (computers().some((p) => !p.local && p.online && !p.row) || !computers().length) await window.meshCrab.measure();
+  const got = window.crabRead(text, computers());
+  // Greetings and the like have their reply already.
+  if (model.state !== "ready" || got?.say) return got;
+  const asked = { use: "use", start: "use", matters: "priority", who: "computers" }[at] || "";
+  const list = described();
+  const said = await invoke("crab_read", { asked, reply: text, computers: list }).catch(() => null);
+  return said ? judged(got, said, list, at) : got;
+}
+
 // What the crab understood, said back so a wrong reading shows.
 function understood(found) {
   const names = (ids) => ids.map((id) => computers().find((p) => p.id === id)?.name).filter(Boolean).join(", ");
-  return [found.start === "run" && "Where to run this project", USE[found.use], MATTERS[found.matters], found.exclude?.length && `Leave out ${names(found.exclude)}`, found.include?.length && !found.exclude?.length && `Use ${names(found.include)}`].filter(Boolean).join(" · ");
+  return [found.start === "run" && "Where to run this project", USE[found.use], found.matters === "balanced" ? BALANCED : MATTERS[found.matters], found.exclude?.length && `Leave out ${names(found.exclude)}`, found.include?.length && !found.exclude?.length && `Use ${names(found.include)}`].filter(Boolean).join(" · ");
 }
 
 function type(text) {
   if (!text.trim()) return;
-  const q = S.phase === "asking" && !S.say ? question(S.at).q : "";
-  const got = window.crabRead(text, computers());
+  const asking = S.phase === "asking";
+  const turn = { q: asking && !S.say ? question(S.at).q : "", a: text };
+  const chat = S;
+  S.turns.push(turn);
+  render();
+  reading = reading.then(async () => {
+    const at = chat.phase === "asking" ? chat.at : "";
+    const got = await understand(text, at);
+    // Start over, or "Not what I meant" on an earlier message, took this one away.
+    if (chat !== S || !S.turns.includes(turn)) return;
+    place(turn, got);
+    render();
+  }).catch(() => {});
+}
+
+function place(turn, got) {
   S.choices = null;
   if (!got) {
     S.misses++;
-    S.turns.push({ q, a: text });
     S.say = S.misses > 1 ? "I still can't place that. The page's own controls do everything I do." : "I can't answer that. I can choose a model, choose computers, or choose where to run a project.";
     S.choices = S.misses > 1 ? [["byhand", "Set it up by hand"]] : null;
   } else if (got.say) {
-    S.turns.push({ q, a: text });
     S.say = got.say;
   } else if (got.unsure) {
-    S.turns.push({ q, a: text });
     S.say = "Did you mean one of these?";
     S.choices = got.unsure;
   } else {
-    const before = { ...S.answers };
+    turn.before = { ...S.answers };
+    turn.read = understood(got.answers);
     const { include, exclude, ...rest } = got.answers;
     Object.assign(S.answers, rest);
     S.answers.start = rest.start || (S.answers.start === "run" && !rest.use && !rest.matters && !exclude && !include ? "run" : "mesh");
     if (exclude) S.answers.exclude = exclude;
     else if (include) S.answers.exclude = (S.answers.exclude || []).filter((id) => !include.includes(id));
     delete S.answers.without;
-    S.turns.push({ q, a: text, read: understood(got.answers), before });
     S.misses = 0;
     next();
+    if (got.note) S.say = got.note;
   }
-  render();
 }
 
 // "Not what I meant": back to how things were before that message.
@@ -284,6 +365,7 @@ root.innerHTML = `
   <div class="crab-foot">
     <form><input type="text" aria-label="Message the crab" placeholder="Message the crab" autocomplete="off" spellcheck="false" maxlength="300"><button>Send</button></form>
     <p>Runs on this computer. It chooses; it never starts, stops or pairs.</p>
+    <p class="crab-model hidden"></p>
   </div>`;
 const note = document.createElement("div");
 note.className = "crab-note hidden";
@@ -299,6 +381,17 @@ const log = root.querySelector(".crab-log");
 const input = root.querySelector("input");
 
 const isOpen = () => !root.classList.contains("hidden");
+
+// Says why a message is being read by keywords, while it is.
+function modelState(to) {
+  model = to;
+  const line = root.querySelector(".crab-model");
+  const why = to.state === "downloading" ? `Getting the text model, ${to.percent}%. Until then I read by keywords.` : to.state === "failed" ? "The text model could not be downloaded, so I read by keywords. I try again when you reopen me." : "";
+  line.textContent = why;
+  line.title = to.why || "";
+  line.classList.toggle("hidden", !why);
+}
+listen("crab-model", (event) => modelState(event.payload));
 
 function render() {
   const focused = log.contains(document.activeElement);
@@ -325,6 +418,7 @@ function open() {
   root.classList.remove("hidden");
   note.classList.add("hidden");
   icon.setAttribute("aria-expanded", "true");
+  invoke("crab_model").then((to) => to && modelState(to)).catch(() => {});
   render();
   input.focus({ preventScroll: true });
 }

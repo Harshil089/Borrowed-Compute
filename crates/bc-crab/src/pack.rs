@@ -1,16 +1,25 @@
-//! The model's files: one compressed archive, downloaded on first use. Its address and
-//! SHA-256 are fixed in the source, so only the file this build was tested with is run.
+//! The model's files: one compressed archive, downloaded on first use. The SHA-256 of
+//! each file in it is fixed in the source, so only what this build was tested with is run.
 
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use anyhow::{bail, ensure, Context, Result};
+use anyhow::{ensure, Context, Result};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
-/// What the archive holds, and nothing else is written out of it.
-pub const FILES: [&str; 3] = ["model.onnx", "tokenizer.json", "labels.json"];
+/// The model this version runs. The release workflow publishes it from the
+/// `crab-weights` branch.
+pub const PACK: Pack = Pack {
+    version: "v1",
+    url: "https://github.com/Harshil089/Borrowed-Compute-releases/releases/download/crab-model-v1/crab-model-v1.tar.zst",
+    files: &[
+        ("model.onnx", "26f8ff8a7c7c14568d0eae1db98ee5ad46d3957234ceafec5f1990272f5ab6a7"),
+        ("tokenizer.json", "1856c502772b55bb5c454079dbc67eeed25f88f6f13a8ee3368c6166cee07dc0"),
+        ("labels.json", "314dc649a1b7f02a19ec812fb7ba39dc0233bbe21fbeb5fbc40a4105f64d842c"),
+    ],
+};
 /// More than the archive or its files could be; anything longer is not them.
 const MAX_ARCHIVE: u64 = 64 << 20;
 const MAX_UNPACKED: u64 = 160 << 20;
@@ -23,7 +32,8 @@ pub struct Pack {
     /// Names its folder, so a new model never mixes with an old one.
     pub version: &'static str,
     pub url: &'static str,
-    pub sha256: &'static str,
+    /// What the archive holds, by name and SHA-256; nothing else is written out of it.
+    pub files: &'static [(&'static str, &'static str)],
 }
 
 impl Pack {
@@ -33,7 +43,7 @@ impl Pack {
 
     /// Whether the files are here. They are only put there whole and checked.
     pub fn installed(&self, home: &Path) -> bool {
-        FILES.iter().all(|f| self.dir(home).join(f).is_file())
+        self.files.iter().all(|(f, _)| self.dir(home).join(f).is_file())
     }
 
     /// Downloads, checks and unpacks the model; `progress` gets the bytes so far and the
@@ -55,18 +65,14 @@ impl Pack {
         let mut response = tokio::time::timeout(STALL, http.get(self.url).send()).await.context("the server did not answer")??.error_for_status()?;
         let total = response.content_length().unwrap_or(0);
         let mut file = tokio::fs::File::create(to).await?;
-        let (mut hash, mut done) = (Sha256::new(), 0u64);
+        let mut done = 0u64;
         while let Some(chunk) = tokio::time::timeout(STALL, response.chunk()).await.context("the download stopped")?? {
             done += chunk.len() as u64;
             ensure!(done <= MAX_ARCHIVE, "the download is far larger than the model");
-            hash.update(&chunk);
             file.write_all(&chunk).await?;
             progress(done, total);
         }
         file.flush().await?;
-        if hex::encode(hash.finalize()) != self.sha256 {
-            bail!("the download does not match the model this version expects");
-        }
         Ok(())
     }
 
@@ -80,11 +86,15 @@ impl Pack {
         for entry in tar.entries()? {
             let entry = entry?;
             let path = entry.path()?.into_owned();
-            let name = FILES.iter().find(|f| path == Path::new(f)).with_context(|| format!("unexpected file {} in the model", path.display()))?;
+            let (name, _) = self.files.iter().find(|(f, _)| path == Path::new(f)).with_context(|| format!("unexpected file {} in the model", path.display()))?;
             written += std::io::copy(&mut entry.take(MAX_UNPACKED), &mut std::fs::File::create(staging.join(name))?)?;
             ensure!(written <= MAX_UNPACKED, "the model unpacks far larger than it should");
         }
-        ensure!(FILES.iter().all(|f| staging.join(f).is_file()), "the model is missing a file");
+        for (name, sha256) in self.files {
+            let mut hash = Sha256::new();
+            std::io::copy(&mut std::fs::File::open(staging.join(name)).context("the model is missing a file")?, &mut hash)?;
+            ensure!(hex::encode(hash.finalize()) == *sha256, "{name} is not what this version expects");
+        }
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::rename(&staging, &dir)?;
         Ok(())
@@ -107,9 +117,10 @@ mod tests {
         zstd::encode_all(&tar.into_inner().unwrap()[..], 1).unwrap()
     }
 
-    /// Serves `body` once on this computer and returns a pack naming it.
-    async fn serve(body: Vec<u8>, sha256: Option<&str>) -> Pack {
-        let sha = sha256.map(str::to_string).unwrap_or_else(|| hex::encode(Sha256::digest(&body)));
+    /// Serves `body` once on this computer and returns a pack naming it, expecting files
+    /// "a" and "b" that each hold `content`.
+    async fn serve(body: Vec<u8>, content: &str) -> Pack {
+        let sha: &'static str = hex::encode(Sha256::digest(content)).leak();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}/crab.tar.zst", listener.local_addr().unwrap());
         tokio::spawn(async move {
@@ -119,25 +130,25 @@ mod tests {
             let _ = s.write_all(head.as_bytes()).await;
             let _ = s.write_all(&body).await;
         });
-        Pack { version: "t", url: url.leak(), sha256: sha.leak() }
+        Pack { version: "t", url: url.leak(), files: vec![("a", sha), ("b", sha)].leak() }
     }
 
     #[tokio::test]
     async fn installs_what_matches() {
         let home = tempfile::tempdir().unwrap();
-        let pack = serve(archive(&FILES), None).await;
+        let pack = serve(archive(&["a", "b"]), "ok").await;
         pack.fetch(home.path(), |_, _| {}).await.unwrap();
         assert!(pack.installed(home.path()));
         assert!(!home.path().join("crab/t.part").exists());
     }
 
     #[tokio::test]
-    async fn refuses_a_wrong_checksum_and_strange_files() {
+    async fn refuses_wrong_missing_and_strange_files() {
         let home = tempfile::tempdir().unwrap();
-        let pack = serve(archive(&FILES), Some(&"0".repeat(64))).await;
-        assert!(pack.fetch(home.path(), |_, _| {}).await.is_err());
-        let pack = serve(archive(&["model.onnx", "other"]), None).await;
-        assert!(pack.fetch(home.path(), |_, _| {}).await.is_err());
-        assert!(!pack.installed(home.path()));
+        for (names, content) in [(&["a", "b"][..], "other"), (&["a"][..], "ok"), (&["a", "b", "c"][..], "ok")] {
+            let pack = serve(archive(names), content).await;
+            assert!(pack.fetch(home.path(), |_, _| {}).await.is_err(), "{names:?}");
+            assert!(!pack.installed(home.path()));
+        }
     }
 }
