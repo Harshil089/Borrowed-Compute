@@ -231,7 +231,8 @@ enum AgentAction {
     Log { conversation: String },
     /// Run a file of cases (docs/agent-evals/cases.json) against a model on an
     /// OpenAI-compatible server and report what passed. Calls that change files or run
-    /// commands are denied.
+    /// commands are denied, except file edits in a case that grades them, which works
+    /// on a throwaway copy of its folder.
     Eval {
         cases: std::path::PathBuf,
         /// A model server, such as http://127.0.0.1:11434/v1 (with --model).
@@ -754,6 +755,9 @@ async fn agent(action: AgentAction) -> Result<()> {
             for o in &out {
                 let checks = if o.checks.is_empty() { String::new() } else { format!("; checks: {}", o.checks.join(", ")) };
                 println!("{} {}  [{}{}{checks}; {} tokens, {} copies]", if o.pass { "pass" } else { "FAIL" }, o.message, o.route, if o.tools.is_empty() { String::new() } else { format!("; {}", o.tools.join(", ")) }, o.written, o.copies);
+                if !o.changed.is_empty() {
+                    println!("       changed: {}", o.changed.join(", "));
+                }
                 for m in &o.misses {
                     println!("       {m} ({})", o.kind);
                 }
