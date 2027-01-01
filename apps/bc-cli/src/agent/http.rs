@@ -3,10 +3,14 @@
 //! chat format with a byte-level vocabulary ([`Tokenizer::byte_level`]) and sends it as
 //! text to `/v1/completions`, which every one of those servers takes; the server keeps
 //! its own prompt cache, so the agent's append-only prompts reuse it the same way.
+//! Ollama gets the same prompt at `/api/generate`, which its `/v1/completions` is a wrapper
+//! of, because only there can the context size be set and a prompt that does not fit be
+//! refused. How much each server holds is in [`super::window`].
 //! No wait on the server is open-ended: Stop ends it, and so does a server silent too long.
 //! A brief failure (a lost connection or a 5xx answer) is tried again after a wait.
 
 use std::future::Future;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
@@ -17,6 +21,8 @@ use futures_util::future::BoxFuture;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+use super::window::{self, Overflow};
+
 /// Where the model is, as the person set it on the Agent page.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct ModelServer {
@@ -24,7 +30,7 @@ pub struct ModelServer {
     pub url: String,
     /// The server's name for the model, such as `qwen3:8b`.
     pub model: String,
-    /// The model's context in its own tokens; 0 means 8,192.
+    /// The model's context in its own tokens; 0 takes what the server says, else 8,192.
     #[serde(default)]
     pub context: usize,
 }
@@ -39,11 +45,20 @@ impl ModelServer {
         let base = if base.ends_with("/v1") { base.to_string() } else { format!("{base}/v1") };
         format!("{base}/completions")
     }
+
+    fn ollama_generate(&self) -> String {
+        let base = self.url.trim().trim_end_matches('/');
+        format!("{}/api/generate", base.strip_suffix("/v1").unwrap_or(base))
+    }
 }
 
 /// A byte token is about this share of a real one, so a context counted in real tokens
 /// holds this many times as many byte tokens; kept low so the count errs on the safe side.
+/// Dense text (numbers, code) has fewer, and [`HttpBrain`] lowers its count once it sees.
 const BYTES_PER_TOKEN: usize = 3;
+/// A prompt of at least this many tokens shows how many bytes its tokens hold; in a
+/// shorter one, what the server's template adds counts for too much.
+const TELLING_TOKENS: usize = 1000;
 
 /// How long a server may take to send its first text: it may load the model first, and then
 /// reads the whole prompt, which on a computer without a big GPU takes minutes.
@@ -126,6 +141,12 @@ pub struct HttpBrain {
     next_wait: Duration,
     retry_wait: Duration,
     loading_wait: Duration,
+    /// The context in the server's tokens.
+    window: AtomicUsize,
+    /// Bytes a token, in thousandths.
+    ratio: AtomicUsize,
+    /// `num_ctx` for an Ollama server; 0 for any other.
+    num_ctx: AtomicUsize,
 }
 
 impl HttpBrain {
@@ -138,13 +159,37 @@ impl HttpBrain {
         // as Qwen and most others do.
         let template = if name.contains("llama") && !name.contains("hermes") { Template::Llama3 } else { Template::ChatMl };
         let client = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(10)).build()?;
-        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT })
+        let window = AtomicUsize::new(if server.context == 0 { window::DEFAULT_TOKENS } else { server.context });
+        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT, window, ratio: AtomicUsize::new(BYTES_PER_TOKEN * 1000), num_ctx: AtomicUsize::new(0) })
     }
 
     fn stops(&self) -> Vec<&'static str> {
         match self.tk.template {
             Template::Llama3 => vec!["<|eot_id|>"],
             _ => vec!["<|im_end|>", "<|endoftext|>"],
+        }
+    }
+
+    /// Notes that a prompt of `bytes` was `tokens` to the server: the next ones are
+    /// counted by that, as the latest of a conversation says most about it.
+    fn measured(&self, bytes: usize, tokens: usize) {
+        if tokens >= TELLING_TOKENS {
+            self.ratio.store((bytes.saturating_mul(1000) / tokens).clamp(1000, BYTES_PER_TOKEN * 1000), Ordering::Relaxed);
+        }
+    }
+
+    /// Takes in what a refused prompt of `bytes` tells, so [`context`](super::Brain::context)
+    /// comes out smaller than that prompt and the agent cuts the conversation down.
+    fn overflowed(&self, bytes: usize, over: &Overflow) {
+        if let Some(n) = over.context {
+            self.window.store(n, Ordering::Relaxed);
+        }
+        if let Some(n) = over.prompt {
+            self.measured(bytes, n);
+        }
+        // The server gave no numbers, or they do not explain it: a quarter less than was sent.
+        if super::Brain::context(self) >= bytes {
+            self.window.store((bytes * 750 / self.ratio.load(Ordering::Relaxed)).max(1), Ordering::Relaxed);
         }
     }
 
@@ -178,7 +223,8 @@ impl HttpBrain {
         if !calls {
             stops.push("<tool_call>");
         }
-        let body = json!({
+        let num_ctx = self.num_ctx.load(Ordering::Relaxed);
+        let mut body = json!({
             "model": self.server.model,
             "prompt": prompt,
             "max_tokens": max_tokens,
@@ -189,7 +235,18 @@ impl HttpBrain {
             // llama.cpp's server keeps the prompt's cache only when asked.
             "cache_prompt": true,
         });
-        let url = self.server.completions();
+        let mut url = self.server.completions();
+        if num_ctx > 0 {
+            body = json!({
+                "model": self.server.model,
+                "prompt": prompt,
+                "stream": stream,
+                "options": { "num_ctx": num_ctx, "num_predict": max_tokens, "temperature": 0.7, "top_p": 0.8, "stop": stops },
+                // Refused instead of cut from the start, where the instructions are.
+                "truncate": false,
+            });
+            url = self.server.ollama_generate();
+        }
         let unanswered = format!("the model server at {url} did not start answering within {}. Check that it is running and that the model has loaded, then send your message again.", spoken(self.first_wait));
         let first_by = Instant::now() + self.first_wait;
         let Some(resp) = within(self.client.post(&url).json(&body).send(), first_by, stopped, &unanswered).await? else { return Ok(Default::default()) };
@@ -205,6 +262,10 @@ impl HttpBrain {
             let status = resp.status();
             let Some(text) = within(resp.text(), Instant::now() + self.next_wait, stopped, &format!("the model server answered {status}")).await? else { return Ok(Default::default()) };
             let text = text.unwrap_or_default();
+            if let Some(over) = window::overflow(status.as_u16(), &text) {
+                self.overflowed(prompt.len(), &over);
+                return Err(over.into());
+            }
             let why = format!("the model server answered {status}: {}", super::format::clip(&text, 300));
             if status.is_server_error() {
                 return Err(Brief { why, loading: status == reqwest::StatusCode::SERVICE_UNAVAILABLE }.into());
@@ -215,6 +276,9 @@ impl HttpBrain {
             let Some(body) = within(resp.bytes(), first_by, stopped, &unanswered).await? else { return Ok(Default::default()) };
             let body = body.map_err(|e| brief(format!("the connection to the model server at {url} was lost: {e}")))?;
             let v: Value = serde_json::from_slice(&body)?;
+            if num_ctx > 0 {
+                return Ok((v["response"].as_str().unwrap_or_default().to_string(), ollama_usage(&v)));
+            }
             let text = v["choices"][0]["text"].as_str().unwrap_or_default().to_string();
             return Ok((text, v["usage"].clone()));
         }
@@ -238,12 +302,14 @@ impl HttpBrain {
             while let Some(end) = pending.find('\n') {
                 let line = pending[..end].trim().to_string();
                 pending.drain(..=end);
-                let Some(data) = line.strip_prefix("data:").map(str::trim) else { continue };
+                // Server-sent events, or a JSON object a line from Ollama.
+                let data = if num_ctx > 0 { Some(line.as_str()) } else { line.strip_prefix("data:").map(str::trim) };
+                let Some(data) = data else { continue };
                 if data == "[DONE]" {
                     return Ok((text, usage));
                 }
                 let Ok(v) = serde_json::from_str::<Value>(data) else { continue };
-                if let Some(t) = v["choices"][0]["text"].as_str() {
+                if let Some(t) = v["choices"][0]["text"].as_str().or_else(|| v["response"].as_str().filter(|t| !t.is_empty())) {
                     on_text(t);
                     text.push_str(t);
                     if !t.is_empty() {
@@ -258,6 +324,9 @@ impl HttpBrain {
                 if !v["usage"].is_null() {
                     usage = v["usage"].clone();
                 }
+                if v["done"] == true {
+                    return Ok((text, ollama_usage(&v)));
+                }
             }
         }
         Ok((text, usage))
@@ -270,7 +339,22 @@ impl super::Brain for HttpBrain {
     }
 
     fn context(&self) -> usize {
-        (if self.server.context == 0 { 8192 } else { self.server.context }) * BYTES_PER_TOKEN
+        self.window.load(Ordering::Relaxed).saturating_mul(self.ratio.load(Ordering::Relaxed)) / 1000
+    }
+
+    fn hard_context(&self) -> usize {
+        self.window.load(Ordering::Relaxed).saturating_mul(BYTES_PER_TOKEN)
+    }
+
+    /// Asked again each turn: the server may have been restarted with another size.
+    fn prepare<'a>(&'a self) -> BoxFuture<'a, ()> {
+        Box::pin(async move {
+            let s = &self.server;
+            if let Some(w) = window::probe(&self.client, &s.url, &s.model, s.context).await {
+                self.window.store(w.tokens, Ordering::Relaxed);
+                self.num_ctx.store(if w.ollama { w.tokens } else { 0 }, Ordering::Relaxed);
+            }
+        })
     }
 
     fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
@@ -279,6 +363,9 @@ impl super::Brain for HttpBrain {
             let prompt = self.tk.decode(ids);
             let (text, usage) = self.send(&prompt, (max / BYTES_PER_TOKEN).max(16), true, calls, &|| cache.stopped(), on_text).await?;
             let count = |k: &str| usage[k].as_u64().map(|n| n as usize);
+            if let Some(n) = count("prompt_tokens") {
+                self.measured(prompt.len(), n);
+            }
             let out = self.tk.encode_segment(&text);
             let ms = started.elapsed().as_secs_f64() * 1000.0;
             let stats = Stats {
@@ -311,6 +398,15 @@ impl super::Brain for HttpBrain {
             Ok(id)
         })
     }
+}
+
+/// The counts of Ollama's last line, under the names the other servers use.
+fn ollama_usage(v: &Value) -> Value {
+    json!({
+        "prompt_tokens": v["prompt_eval_count"],
+        "completion_tokens": v["eval_count"],
+        "prompt_tokens_details": { "cached_tokens": v["prompt_eval_cached_count"] },
+    })
 }
 
 #[cfg(test)]
@@ -367,6 +463,43 @@ pub(crate) mod tests {
         assert!(req.contains(r#""prompt":"<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n""#), "{req}");
         assert!(req.contains(r#""stop":["<|im_end|>","<|endoftext|>"]"#) && req.contains(r#""max_tokens":200"#), "{req}");
         assert_eq!(brain.context(), 8192 * BYTES_PER_TOKEN);
+    }
+
+    #[tokio::test]
+    async fn an_ollama_server_is_told_its_context_and_not_to_cut() {
+        const SHOW: (&str, &str) = ("/api/show", r#"{"model_info":{"qwen3.context_length":40960}}"#);
+        const ANSWER: (&str, &str) = ("/api/generate", "{\"response\":\"Hel\",\"done\":false}\n{\"response\":\"lo\",\"done\":false}\n{\"response\":\"\",\"done\":true,\"prompt_eval_count\":12,\"eval_count\":3,\"prompt_eval_cached_count\":10}\n");
+        let url = crate::agent::window::tests::server(&[SHOW, ANSWER]).await;
+        let brain = HttpBrain::new(ModelServer { url: format!("{url}/v1"), model: "qwen3:8b".into(), context: 16_000 }).unwrap();
+        brain.prepare().await;
+        assert_eq!((brain.context(), brain.num_ctx.load(Ordering::Relaxed)), (16_000 * BYTES_PER_TOKEN, 16_000));
+        let mut shown = String::new();
+        let ids = brain.tokenizer().encode("hi");
+        let (out, stats) = brain.complete(&mut Cached::default(), &ids, 600, true, &mut |t| shown.push_str(t)).await.unwrap();
+        assert_eq!((brain.tokenizer().decode(&out).as_str(), shown.as_str()), ("Hello", "Hello"));
+        assert_eq!((stats.prompt_tokens, stats.cached_tokens, stats.generated), (12, 10, 3));
+    }
+
+    #[tokio::test]
+    async fn a_refused_prompt_leaves_a_context_smaller_than_it() {
+        let brain = |context| HttpBrain::new(ModelServer { url: "http://x".into(), model: "m".into(), context }).unwrap();
+        // The server's numbers: 12,000 bytes were 6,000 tokens of 4,096.
+        let told = brain(0);
+        told.overflowed(12_000, &Overflow { prompt: Some(6000), context: Some(4096), ..Default::default() });
+        assert_eq!(told.context(), 4096 * 2);
+        // No numbers: a quarter less than was sent.
+        let silent = brain(0);
+        silent.overflowed(12_000, &Overflow::default());
+        assert_eq!(silent.context(), 9000);
+        // A long prompt that fit shows dense text too; a short one does not count.
+        let dense = brain(0);
+        dense.measured(900, 600);
+        assert_eq!(dense.context(), 8192 * 3);
+        dense.measured(9000, 6000);
+        assert_eq!((dense.context(), dense.hard_context()), (8192 * 3 / 2, 8192 * 3));
+        // Plain text after it counts as such again.
+        dense.measured(24_000, 6000);
+        assert_eq!(dense.context(), 8192 * 3);
     }
 
     #[tokio::test]
@@ -472,6 +605,17 @@ pub(crate) mod tests {
         // A request the server refuses is not a brief failure.
         let (url, asked) = flaky(vec![status(400)]).await;
         assert!(ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.is_err());
+        assert_eq!(asked.load(Ordering::Relaxed), 1);
+    }
+
+    /// Some servers answer 500 to a prompt that is too long: sending it again cannot help,
+    /// so the agent gets it back to cut down.
+    #[tokio::test]
+    async fn a_refused_prompt_is_not_sent_again_as_it_is() {
+        let body = "the prompt exceeds the context size";
+        let (url, asked) = flaky(vec![format!("HTTP/1.1 500 x\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len())]).await;
+        let e = ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.unwrap_err();
+        assert!(e.is::<Overflow>(), "{e:#}");
         assert_eq!(asked.load(Ordering::Relaxed), 1);
     }
 

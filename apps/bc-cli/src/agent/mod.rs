@@ -27,6 +27,7 @@ pub mod remind;
 pub mod route;
 pub mod tools;
 pub mod web;
+pub mod window;
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -55,8 +56,14 @@ const TURN_TOKENS: usize = 16_384;
 /// What a summary to make room is written from, and its length.
 const SUMMARY_SOURCE_CHARS: usize = 24_000;
 const SUMMARY_TOKENS: usize = 512;
+/// How much of each message stands in for a summary the model did not give.
+const SAID_CHARS: usize = 200;
 /// Room kept for the next answer when the conversation nears the model's context.
 const ANSWER_ROOM: usize = 1024;
+/// Times in one turn a prompt the server refused as too long is cut down and sent again.
+const MAX_OVERFLOWS: usize = 3;
+/// A tool result is not cut below this many characters to make room.
+const LEAST_RESULT_CHARS: usize = 1000;
 
 /// How often an answer being waited for looks for Stop.
 const STOP_CHECK: std::time::Duration = std::time::Duration::from_millis(100);
@@ -76,10 +83,25 @@ fn drop_open_answer(ids: &mut Vec<u32>, turns: &Turns<'_>) {
     }
 }
 
+/// [`Brain::prepare`], given up on once `stop` is set.
+async fn prepare(brain: &dyn Brain, stop: &AtomicBool) {
+    let mut done = brain.prepare();
+    while !stop.load(Ordering::Relaxed) && tokio::time::timeout(STOP_CHECK, &mut done).await.is_err() {}
+}
+
 /// A model the agent thinks with: the mesh's [`Llm`], or a scripted one in tests.
 pub trait Brain: Send + Sync {
     fn tokenizer(&self) -> &Tokenizer;
     fn context(&self) -> usize;
+    /// The most the model might hold, where [`context`](Brain::context) is an estimate:
+    /// a model server counts in tokens of its own, and only it can say a prompt is too long.
+    fn hard_context(&self) -> usize {
+        self.context()
+    }
+    /// Called before a turn: a model server is asked how much it holds now.
+    fn prepare<'a>(&'a self) -> BoxFuture<'a, ()> {
+        Box::pin(async {})
+    }
     /// Writes the next answer. With `calls` off it may not call a tool: words only.
     fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>>;
     /// The one token the model writes next, held to ids in `[range[0], range[1])`.
@@ -469,6 +491,7 @@ impl Agent {
     /// Gives why the turn ended.
     async fn steps(&self, chat: &mut Chat, text: &str, settings: Settings, stop: Arc<AtomicBool>) -> Result<String> {
         let brain = self.brain.clone();
+        prepare(brain.as_ref(), &stop).await;
         let tk = brain.tokenizer();
         let turns = Turns { tokenizer: tk, think: settings.think };
         // Another model's token ids mean nothing to this one, and its stages are gone.
@@ -626,6 +649,7 @@ impl Agent {
         let mut decode_ms = 0.0;
         let mut stuck = 0;
         let mut idle = 0;
+        let mut overflows = 0;
         // Results seen this turn: calls that bring only these again are no progress.
         let mut results_seen: HashSet<String> = HashSet::new();
         // Set once more calls would only go round in circles: the model answers in words.
@@ -668,12 +692,23 @@ impl Agent {
                 break;
             }
             let base = chat.ids.len();
-            let max = (brain.context() - chat.ids.len()).min(STEP_TOKENS);
+            let max = brain.context().checked_sub(chat.ids.len()).filter(|&n| n > 0).unwrap_or_else(|| answer_room(brain.context())).min(STEP_TOKENS);
             let lead = std::mem::take(&mut prefill);
             if !lead.is_empty() {
                 chat.ids.extend(tk.encode_segment(&lead));
             }
-            let (out, stats, cut) = self.write(brain.as_ref(), &mut chat.cache, &chat.ids, max, !words_only, true, &stop).await?;
+            let (out, stats, cut) = match self.write(brain.as_ref(), &mut chat.cache, &chat.ids, max, !words_only, true, &stop).await {
+                // The server counted more tokens than expected: its context is now known
+                // better, so `fit` cuts the conversation down and this step is done again.
+                Err(e) if overflows < MAX_OVERFLOWS && e.is::<window::Overflow>() => {
+                    overflows += 1;
+                    steps -= 1;
+                    chat.ids.truncate(base);
+                    prefill = lead;
+                    continue;
+                }
+                done => done?,
+            };
             total.prompt_tokens += stats.prompt_tokens;
             total.cached_tokens += stats.cached_tokens;
             total.generated += stats.generated;
@@ -1080,6 +1115,7 @@ impl Agent {
     /// token ids are dropped, so its next turn renders the conversation again.
     async fn escalate(&self, chat: &mut Chat, settings: Settings, stop: &Arc<AtomicBool>) -> Option<String> {
         let fb = self.fallback.clone()?;
+        prepare(fb.as_ref(), stop).await;
         let turns = Turns { tokenizer: fb.tokenizer(), think: settings.think };
         let draft = chat.conv.messages.pop()?;
         let ids = self.render(chat, &turns);
@@ -1307,6 +1343,22 @@ impl Agent {
                 }
             }
         }
+        // The newest result alone can be more than a small context holds: its middle goes.
+        if let Some(i) = newest.filter(|&i| i >= turn_start) {
+            while chat.conv.messages[i].content.chars().count() > LEAST_RESULT_CHARS {
+                let m = &mut chat.conv.messages[i];
+                m.content = head_tail(&m.content, m.content.chars().count() / 2);
+                chat.ids = self.render(chat, turns);
+                if chat.ids.len() <= limit {
+                    return Ok(());
+                }
+            }
+        }
+        // By a server's estimate only: it is asked, and refuses what it cannot take.
+        let most = self.brain.hard_context();
+        if chat.ids.len() <= most.saturating_sub(answer_room(most)) {
+            return Ok(());
+        }
         bail!("this conversation no longer fits in the model's context of {} tokens; start a new one", self.brain.context())
     }
 
@@ -1320,14 +1372,26 @@ impl Agent {
                 format!("{}: {}\n", m.role, format::clip(&text, 1500))
             })
             .collect();
-        let transcript = head_tail(&transcript, SUMMARY_SOURCE_CHARS);
         let quiet = Turns { tokenizer: tk, think: false };
-        let mut ids = tk.encode(&quiet.open("Summarize this conversation for the assistant who will continue it: what the person wants, what was found and done (files, commands, results), decisions, and what is left. Plain sentences, at most 250 words."));
-        ids.extend(tk.encode_segment(&quiet.user(&transcript)));
-        let (out, _, _) = self.write(self.brain.as_ref(), &mut Cached::default(), &ids, SUMMARY_TOKENS, false, false, stop).await?;
+        let mut room = SUMMARY_SOURCE_CHARS;
+        let out = loop {
+            let mut ids = tk.encode(&quiet.open("Summarize this conversation for the assistant who will continue it: what the person wants, what was found and done (files, commands, results), decisions, and what is left. Plain sentences, at most 250 words."));
+            ids.extend(tk.encode_segment(&quiet.user(&head_tail(&transcript, room))));
+            match self.write(self.brain.as_ref(), &mut Cached::default(), &ids, SUMMARY_TOKENS, false, false, stop).await {
+                // A small context may not even hold what the summary is written from.
+                Err(e) if room > LEAST_RESULT_CHARS && e.is::<window::Overflow>() => room /= 2,
+                done => break done?.0,
+            }
+        };
         let summary = parse(&tk.decode(&out)).text.trim().to_string();
         if summary.is_empty() {
-            bail!("the model gave no summary to make room with");
+            // A thinking model can spend all of a summary's length on thought. The person's
+            // own words, each cut short, keep what they asked and told.
+            let said: String = messages.iter().filter(|m| m.role == "user").map(|m| format!("- {}\n", format::clip(m.content.trim(), SAID_CHARS))).collect();
+            if said.is_empty() {
+                bail!("the model gave no summary to make room with");
+            }
+            return Ok(format!("What the person said, each message cut short:\n{}", head_tail(&said, SAID_CHARS * 8)));
         }
         Ok(summary)
     }
@@ -1827,6 +1891,21 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_summary_the_model_does_not_give_is_made_of_what_the_person_said() {
+        let r = agent(&["<think>Still thinking</think>", "Teal."], Decision::Allow);
+        let mut chat = Chat::new(Conversation::new(None));
+        for (role, content) in [("user", format!("My colour is teal. {}", "x".repeat(3000))), ("assistant", "OK".into())] {
+            chat.conv.messages.push(Message { role: role.into(), content, name: None });
+        }
+        let turns = Turns { tokenizer: &r.brain.tk, think: false };
+        let empty = r.agent.render(&Chat::new(Conversation::new(None)), &turns).len();
+        r.brain.context.store(empty + ANSWER_ROOM + 1500, Ordering::Relaxed);
+        r.agent.turn(&mut chat, "what is my colour?", Settings::default(), Arc::default()).await.unwrap();
+        assert!(chat.conv.messages[0].content.contains("- My colour is teal. x"), "{}", chat.conv.messages[0].content);
+        assert_eq!(chat.conv.messages.last().unwrap().content, "Teal.");
+    }
+
+    #[tokio::test]
     async fn a_small_context_drops_this_turns_older_results_first() {
         let read = |p: &str| format!("<tool_call>{{\"name\": \"read_file\", \"arguments\": {{\"path\": \"{p}\"}}}}</tool_call>");
         let r = agent(&[&read("a.txt"), &read("b.txt"), "Both read."], Decision::Allow);
@@ -1938,6 +2017,54 @@ mod tests {
             let last = fed.last().unwrap();
             assert!(has(last, "make a.txt<|im_end|>\n<|im_start|>") && has(last, "<|im_start|>user\nhello<|im_end|>"), "{:?}", r.brain.tk.decode(last));
         }
+    }
+
+    /// A model server that holds less than it says: a longer prompt is refused, and only
+    /// then is the size it reports the true one.
+    struct Tight {
+        script: Arc<Script>,
+        holds: usize,
+        said: std::sync::atomic::AtomicUsize,
+        refused: std::sync::atomic::AtomicUsize,
+    }
+
+    impl Brain for Tight {
+        fn tokenizer(&self) -> &Tokenizer {
+            &self.script.tk
+        }
+        fn context(&self) -> usize {
+            self.said.load(Ordering::Relaxed)
+        }
+        fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
+            if ids.len() > self.holds {
+                self.said.store(self.holds, Ordering::Relaxed);
+                self.refused.fetch_add(1, Ordering::Relaxed);
+                return Box::pin(async { Err(window::Overflow::default().into()) });
+            }
+            self.script.complete(cache, ids, max, calls, on_text)
+        }
+        fn choose<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>> {
+            self.script.choose(cache, ids, range)
+        }
+    }
+
+    #[tokio::test]
+    async fn a_prompt_the_server_refuses_is_cut_down_and_sent_again() {
+        let read = "<tool_call>{\"name\": \"read_file\", \"arguments\": {\"path\": \"a.txt\"}}</tool_call>";
+        let mut r = agent(&[read, "It is all a."], Decision::Allow);
+        std::fs::write(r.dir.path().join("project/a.txt"), "a".repeat(6000)).unwrap();
+        let mut chat = Chat::new(Conversation::new(None));
+        let turns = Turns { tokenizer: &r.brain.tk, think: false };
+        let empty = r.agent.render(&chat, &turns).len();
+        // It says it holds plenty; the file's text does not fit, and is the newest result.
+        let tight = Arc::new(Tight { script: r.brain.clone(), holds: empty + 3000, said: (1 << 20).into(), refused: 0.into() });
+        r.agent.brain = tight.clone();
+        r.agent.turn(&mut chat, "read it", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(tight.refused.load(Ordering::Relaxed), 1);
+        assert_eq!(chat.conv.messages.last().unwrap().content, "It is all a.");
+        let result = &chat.conv.messages.iter().find(|m| m.role == "tool").unwrap().content;
+        assert!(result.chars().count() < 3000 && result.contains("aaaa"), "{}", result.len());
+        assert!(!r.seen.lock().unwrap().iter().any(|e| matches!(e, Event::Error { .. })));
     }
 
     #[tokio::test]
