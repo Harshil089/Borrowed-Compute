@@ -147,5 +147,6 @@ Short and functional. Every motion answers "what just changed?":
 - **Requests rise in** when they arrive. After approval they show "Paired" and fold away.
 - **Core cells** fade between measured loads, and the load colour glides between bands.
 - **The command palette** (⌘K or Ctrl+K) grows in when clicked.
+- **Hermit waves** a claw once, under a small "Hi", when the pointer or keyboard focus comes to it. Not while it is dragged or its chat is open.
 
 Anything started from the keyboard switches instantly. Nothing loops for attention, with one exception the owner asked for (2027-01-01): the small Hermit standing on the Agent page's message box plays one of thirty pixel animations after another, in random order, for as long as the agent is working on the open conversation. It is still when the agent is idle or waits for an approval, and under reduced motion. Reduced motion turns all of it off.
