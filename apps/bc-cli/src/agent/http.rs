@@ -4,6 +4,7 @@
 //! text to `/v1/completions`, which every one of those servers takes; the server keeps
 //! its own prompt cache, so the agent's append-only prompts reuse it the same way.
 //! No wait on the server is open-ended: Stop ends it, and so does a server silent too long.
+//! A brief failure (a lost connection or a 5xx answer) is tried again after a wait.
 
 use std::future::Future;
 use std::time::{Duration, Instant};
@@ -52,6 +53,45 @@ const NEXT_TOKEN_WAIT: Duration = Duration::from_secs(2 * 60);
 /// How often a wait on the server looks for Stop.
 const STOP_CHECK: Duration = Duration::from_millis(100);
 
+/// The wait before the first retry; each one after is twice as long, up to 16 times.
+const RETRY_WAIT: Duration = Duration::from_millis(500);
+/// How often a failed request is sent again.
+const RETRIES: u32 = 4;
+/// A server that answers 503 is usually still loading its model, so it is asked for longer,
+/// and no request is sent again once this long has passed.
+const LOADING_WAIT: Duration = Duration::from_secs(2 * 60);
+
+/// A failure that may pass by itself, before any of the answer arrived.
+#[derive(Debug)]
+struct Brief {
+    why: String,
+    loading: bool,
+}
+
+/// A connection lost with part of the answer already passed on: only a caller that can take
+/// that part back may ask again.
+#[derive(Debug)]
+struct Cut(String);
+
+impl std::fmt::Display for Brief {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.why)
+    }
+}
+
+impl std::fmt::Display for Cut {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.0)
+    }
+}
+
+impl std::error::Error for Brief {}
+impl std::error::Error for Cut {}
+
+fn brief(why: String) -> anyhow::Error {
+    Brief { why, loading: false }.into()
+}
+
 /// `fut`'s output, or `None` once `stopped`, or an error saying `silent` at `deadline`.
 /// Dropping `fut` then ends its request.
 async fn within<T>(fut: impl Future<Output = T>, deadline: Instant, stopped: &(dyn Fn() -> bool + Send + Sync), silent: &str) -> Result<Option<T>> {
@@ -84,6 +124,8 @@ pub struct HttpBrain {
     client: reqwest::Client,
     first_wait: Duration,
     next_wait: Duration,
+    retry_wait: Duration,
+    loading_wait: Duration,
 }
 
 impl HttpBrain {
@@ -96,7 +138,7 @@ impl HttpBrain {
         // as Qwen and most others do.
         let template = if name.contains("llama") && !name.contains("hermes") { Template::Llama3 } else { Template::ChatMl };
         let client = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(10)).build()?;
-        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT })
+        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT })
     }
 
     fn stops(&self) -> Vec<&'static str> {
@@ -106,9 +148,32 @@ impl HttpBrain {
         }
     }
 
+    /// [`attempt`](Self::attempt), again after a wait while it fails briefly. Stop ends the
+    /// waits too.
+    async fn send(&self, prompt: &str, max_tokens: usize, stream: bool, calls: bool, stopped: &(dyn Fn() -> bool + Send + Sync), on_text: &mut (dyn FnMut(&str) + Send)) -> Result<(String, Value)> {
+        let started = Instant::now();
+        let mut tries = 0;
+        loop {
+            let error = match self.attempt(prompt, max_tokens, stream, calls, stopped, on_text).await {
+                Err(e) => e,
+                done => return done,
+            };
+            let Some(failed) = error.downcast_ref::<Brief>() else { return Err(error) };
+            let wait = self.retry_wait * (1 << tries.min(4));
+            if (tries >= RETRIES && !failed.loading) || started.elapsed() + wait > self.loading_wait {
+                let after = spoken(Duration::from_secs(started.elapsed().as_secs()));
+                bail!("{failed} (tried {} times over {after}). Check the server, then send your message again.", tries + 1);
+            }
+            tries += 1;
+            if within(tokio::time::sleep(wait), Instant::now() + wait + self.next_wait, stopped, "").await?.is_none() {
+                return Ok(Default::default());
+            }
+        }
+    }
+
     /// Sends `prompt`, streams the text to `on_text`, and gives it with the usage. Once
     /// `stopped`, gives what had arrived.
-    async fn send(&self, prompt: &str, max_tokens: usize, stream: bool, calls: bool, stopped: &(dyn Fn() -> bool + Send + Sync), on_text: &mut (dyn FnMut(&str) + Send)) -> Result<(String, Value)> {
+    async fn attempt(&self, prompt: &str, max_tokens: usize, stream: bool, calls: bool, stopped: &(dyn Fn() -> bool + Send + Sync), on_text: &mut (dyn FnMut(&str) + Send)) -> Result<(String, Value)> {
         let mut stops = self.stops();
         if !calls {
             stops.push("<tool_call>");
@@ -128,16 +193,28 @@ impl HttpBrain {
         let unanswered = format!("the model server at {url} did not start answering within {}. Check that it is running and that the model has loaded, then send your message again.", spoken(self.first_wait));
         let first_by = Instant::now() + self.first_wait;
         let Some(resp) = within(self.client.post(&url).json(&body).send(), first_by, stopped, &unanswered).await? else { return Ok(Default::default()) };
-        let mut resp = resp.with_context(|| format!("cannot reach the model server at {url}"))?;
+        let mut resp = match resp {
+            Ok(r) => r,
+            Err(e) => {
+                let again = !e.is_builder() && !e.is_redirect();
+                let e = anyhow::Error::new(e).context(format!("cannot reach the model server at {url}"));
+                return Err(if again { brief(format!("{e:#}")) } else { e });
+            }
+        };
         if !resp.status().is_success() {
             let status = resp.status();
             let Some(text) = within(resp.text(), Instant::now() + self.next_wait, stopped, &format!("the model server answered {status}")).await? else { return Ok(Default::default()) };
             let text = text.unwrap_or_default();
-            bail!("the model server answered {status}: {}", super::format::clip(&text, 300));
+            let why = format!("the model server answered {status}: {}", super::format::clip(&text, 300));
+            if status.is_server_error() {
+                return Err(Brief { why, loading: status == reqwest::StatusCode::SERVICE_UNAVAILABLE }.into());
+            }
+            bail!("{why}");
         }
         if !stream {
-            let Some(v) = within(resp.json::<Value>(), first_by, stopped, &unanswered).await? else { return Ok(Default::default()) };
-            let v = v?;
+            let Some(body) = within(resp.bytes(), first_by, stopped, &unanswered).await? else { return Ok(Default::default()) };
+            let body = body.map_err(|e| brief(format!("the connection to the model server at {url} was lost: {e}")))?;
+            let v: Value = serde_json::from_slice(&body)?;
             let text = v["choices"][0]["text"].as_str().unwrap_or_default().to_string();
             return Ok((text, v["usage"].clone()));
         }
@@ -149,7 +226,11 @@ impl HttpBrain {
         loop {
             let why = if started { &silent } else { &unanswered };
             let Some(chunk) = within(resp.chunk(), next_by, stopped, why).await? else { break };
-            let Some(chunk) = chunk? else { break };
+            let chunk = chunk.map_err(|e| {
+                let why = format!("the connection to the model server at {url} was lost in the middle of its answer: {:#}. Check the server, then send your message again", anyhow::Error::new(e));
+                if text.is_empty() { brief(why) } else { Cut(why).into() }
+            })?;
+            let Some(chunk) = chunk else { break };
             if started {
                 next_by = Instant::now() + self.next_wait;
             }
@@ -211,6 +292,12 @@ impl super::Brain for HttpBrain {
         })
     }
 
+    /// A lost connection is worth asking again once the caller has taken the part back; the
+    /// other brief failures were retried where they happened.
+    fn recover<'a>(&'a self, error: &'a anyhow::Error) -> BoxFuture<'a, Result<bool>> {
+        Box::pin(async move { Ok(error.is::<Cut>()) })
+    }
+
     /// A server's tokens are not this vocabulary's, so it cannot be held to a range: the
     /// first digit it writes is read instead, and anything else counts as no choice.
     fn choose<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>> {
@@ -230,6 +317,8 @@ impl super::Brain for HttpBrain {
 pub(crate) mod tests {
     use super::*;
     use crate::agent::Brain;
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::Arc;
 
     /// A stand-in OpenAI-compatible server: one request, answered as `reply` says.
     async fn server(reply: &'static str, stream: bool) -> (String, tokio::task::JoinHandle<String>) {
@@ -312,6 +401,105 @@ pub(crate) mod tests {
             }
         });
         (url, task)
+    }
+
+    /// A server that gives each request the next of `replies` and hangs up, the last one
+    /// again once they run out. Counts the requests.
+    async fn flaky(replies: Vec<String>) -> (String, Arc<AtomicUsize>) {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let asked = Arc::new(AtomicUsize::new(0));
+        let count = asked.clone();
+        tokio::spawn(async move {
+            loop {
+                let (mut sock, _) = listener.accept().await.unwrap();
+                let _ = sock.read(&mut [0u8; 65536]).await;
+                let n = count.fetch_add(1, Ordering::Relaxed);
+                let _ = sock.write_all(replies[n.min(replies.len() - 1)].as_bytes()).await;
+                let _ = sock.shutdown().await;
+            }
+        });
+        (url, asked)
+    }
+
+    fn status(code: u16) -> String {
+        format!("HTTP/1.1 {code} x\r\ncontent-length: 4\r\nconnection: close\r\n\r\nboom")
+    }
+
+    /// A whole streamed answer, and one whose connection ends before it should.
+    fn answers(text: &str) -> String {
+        format!("HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\nconnection: close\r\n\r\n{}data: [DONE]\n\n", said(text))
+    }
+
+    fn cut(body: &str) -> String {
+        format!("HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ncontent-length: 9999\r\nconnection: close\r\n\r\n{body}")
+    }
+
+    fn retrying(url: String, retry_ms: u64, loading_ms: u64) -> HttpBrain {
+        let mut brain = waiting(url, 10_000, 10_000);
+        brain.retry_wait = Duration::from_millis(retry_ms);
+        brain.loading_wait = Duration::from_millis(loading_ms);
+        brain
+    }
+
+    #[tokio::test]
+    async fn a_brief_failure_is_tried_again() {
+        // A 5xx, a hang-up before any answer, and one after the headers but before any text.
+        for first in [status(500), String::new(), cut("")] {
+            let (url, asked) = flaky(vec![first, answers("Hi")]).await;
+            let said = ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.unwrap();
+            assert_eq!((said.as_str(), asked.load(Ordering::Relaxed)), ("Hi", 2));
+        }
+        // A model still loading is asked more often than other failures are.
+        let mut replies = vec![status(503); 7];
+        replies.push(answers("Loaded"));
+        let (url, asked) = flaky(replies).await;
+        assert_eq!(ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.unwrap(), "Loaded");
+        assert_eq!(asked.load(Ordering::Relaxed), 8);
+    }
+
+    #[tokio::test]
+    async fn a_failure_that_stays_ends_with_the_reason() {
+        let (url, asked) = flaky(vec![status(500)]).await;
+        let e = ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.unwrap_err().to_string();
+        assert!(e.contains("500") && e.contains("tried 5 times") && e.contains("send your message again"), "{e}");
+        assert_eq!(asked.load(Ordering::Relaxed), 5);
+        // Still loading when the time for it is up.
+        let (url, _) = flaky(vec![status(503)]).await;
+        let e = ask(&retrying(url, 20, 100), &mut Cached::default()).await.unwrap_err().to_string();
+        assert!(e.contains("503") && e.contains("tried 3 times"), "{e}");
+        // A request the server refuses is not a brief failure.
+        let (url, asked) = flaky(vec![status(400)]).await;
+        assert!(ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.is_err());
+        assert_eq!(asked.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn stop_ends_the_wait_before_a_retry() {
+        let (url, asked) = flaky(vec![status(500)]).await;
+        let brain = retrying(url, 60_000, 600_000);
+        let stop = Arc::new(AtomicBool::new(false));
+        let mut cache = Cached::default();
+        cache.stop_with(stop.clone());
+        let press = async {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            stop.store(true, Ordering::Relaxed);
+        };
+        let (said, ()) = tokio::join!(ask(&brain, &mut cache), press);
+        assert_eq!((said.unwrap().as_str(), asked.load(Ordering::Relaxed)), ("", 1));
+    }
+
+    /// Part of an answer cannot be taken back here, so the caller is left to ask again.
+    #[tokio::test]
+    async fn a_connection_lost_mid_answer_is_for_the_caller_to_retry() {
+        let (url, asked) = flaky(vec![cut(&said("Half"))]).await;
+        let brain = retrying(url, 1, 60_000);
+        let mut shown = String::new();
+        let e = brain.complete(&mut Cached::default(), &[], 60, true, &mut |t| shown.push_str(t)).await.unwrap_err();
+        assert_eq!((shown.as_str(), asked.load(Ordering::Relaxed)), ("Half", 1));
+        assert!(brain.recover(&e).await.unwrap(), "{e:#}");
+        assert!(!brain.recover(&anyhow::anyhow!("other")).await.unwrap());
     }
 
     const STREAM: &str = "HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\n\r\n";

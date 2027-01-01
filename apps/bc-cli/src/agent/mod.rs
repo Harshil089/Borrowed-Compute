@@ -21,6 +21,7 @@ pub mod log;
 pub mod loops;
 pub mod mcp;
 pub mod memory;
+pub mod mesh;
 pub mod people;
 pub mod pick;
 pub mod remind;
@@ -84,6 +85,40 @@ pub trait Brain: Send + Sync {
     fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>>;
     /// The one token the model writes next, held to ids in `[range[0], range[1])`.
     fn choose<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>>;
+    /// After `complete` fails: gets the model ready to be asked the same again, and says
+    /// whether it is worth asking.
+    fn recover<'a>(&'a self, _error: &'a anyhow::Error) -> BoxFuture<'a, Result<bool>> {
+        Box::pin(async { Ok(false) })
+    }
+}
+
+/// [`Brain::recover`], given up on once `stopped`. When the model cannot be got back, the
+/// error says both what failed and why.
+async fn recovered(brain: &dyn Brain, error: anyhow::Error, stopped: &(dyn Fn() -> bool + Send + Sync)) -> Result<()> {
+    let done = {
+        let recovery = async {
+            match brain.recover(&error).await {
+                Ok(true) => Ok(()),
+                Ok(false) => Err(None),
+                Err(why) => Err(Some(why)),
+            }
+        };
+        tokio::pin!(recovery);
+        loop {
+            if stopped() {
+                return Ok(());
+            }
+            tokio::select! {
+                done = &mut recovery => break done,
+                _ = tokio::time::sleep(STOP_CHECK) => {}
+            }
+        }
+    };
+    match done {
+        Ok(()) => Ok(()),
+        Err(None) => Err(error),
+        Err(Some(why)) => Err(anyhow::anyhow!("{error:#}. It could not be recovered: {why:#}")),
+    }
 }
 
 impl Brain for Llm {
@@ -946,33 +981,53 @@ impl Agent {
     /// thought.
     #[allow(clippy::too_many_arguments)]
     async fn write(&self, brain: &dyn Brain, cache: &mut Cached, ids: &[u32], max: usize, calls: bool, show: bool, stop: &Arc<AtomicBool>) -> Result<(Vec<u32>, Stats, Option<String>)> {
-        let halt = Arc::new(AtomicBool::new(stop.load(Ordering::Relaxed)));
-        cache.stop_with(halt.clone());
-        let mut guard = loops::Guard::default();
-        let mut circles = false;
-        let mut on_text = |t: &str| {
-            if !circles {
-                if show {
-                    (self.events)(Event::Text { text: t.to_string() });
+        // A model that fails is asked once more, if it can be got ready again. Only its
+        // answer is asked for again: calls already run stay run.
+        let mut asked_again = false;
+        let (out, stats, guard, circles) = loop {
+            let halt = Arc::new(AtomicBool::new(stop.load(Ordering::Relaxed)));
+            cache.stop_with(halt.clone());
+            let mut guard = loops::Guard::default();
+            let mut circles = false;
+            let mut shown = false;
+            let mut on_text = |t: &str| {
+                if !circles {
+                    if show {
+                        shown = true;
+                        (self.events)(Event::Text { text: t.to_string() });
+                    }
+                    circles = guard.push(t);
                 }
-                circles = guard.push(t);
+                if circles || stop.load(Ordering::Relaxed) {
+                    halt.store(true, Ordering::Relaxed);
+                }
+            };
+            let mut answer = brain.complete(cache, ids, max, calls, &mut on_text);
+            let done = loop {
+                match tokio::time::timeout(STOP_CHECK, &mut answer).await {
+                    Ok(done) => break done,
+                    // Stop reaches the model even while it has written nothing.
+                    Err(_) if stop.load(Ordering::Relaxed) => halt.store(true, Ordering::Relaxed),
+                    Err(_) => {}
+                }
+            };
+            drop(answer);
+            cache.stop_with(stop.clone());
+            let error = match done {
+                Ok((out, stats)) => break (out, stats, guard, circles),
+                Err(e) if asked_again || stop.load(Ordering::Relaxed) => return Err(e),
+                Err(e) => e,
+            };
+            recovered(brain, error, &|| stop.load(Ordering::Relaxed)).await?;
+            if stop.load(Ordering::Relaxed) {
+                return Ok(Default::default());
             }
-            if circles || stop.load(Ordering::Relaxed) {
-                halt.store(true, Ordering::Relaxed);
+            asked_again = true;
+            if shown {
+                // The window drops the part it showed.
+                (self.events)(Event::Retry { reason: "The model stopped partway through, so the answer is being written again.".into() });
             }
         };
-        let mut answer = brain.complete(cache, ids, max, calls, &mut on_text);
-        let done = loop {
-            match tokio::time::timeout(STOP_CHECK, &mut answer).await {
-                Ok(done) => break done,
-                // Stop reaches the model even while it has written nothing.
-                Err(_) if stop.load(Ordering::Relaxed) => halt.store(true, Ordering::Relaxed),
-                Err(_) => {}
-            }
-        };
-        drop(answer);
-        cache.stop_with(stop.clone());
-        let (out, stats) = done?;
         let cut = circles.then(|| {
             let kept = guard.kept();
             let open = |a: &str, b: &str| kept.matches(a).count() > kept.matches(b).count();
@@ -1407,9 +1462,26 @@ mod tests {
             if a == FAIL {
                 return Box::pin(async { Err(anyhow::anyhow!("the model went away")) });
             }
+            if [DROPPED, DROPPED_MID_ANSWER, LOST, HANGS].contains(&a.as_str()) {
+                if a == DROPPED_MID_ANSWER {
+                    on_text("Half an ans");
+                }
+                let why = if a == DROPPED_MID_ANSWER { DROPPED.into() } else { a };
+                return Box::pin(async move { Err(anyhow::anyhow!(why)) });
+            }
             on_text(&a);
             let out = self.tk.encode_segment(&a);
             Box::pin(async move { Ok((out, Stats::default())) })
+        }
+        fn recover<'a>(&'a self, error: &'a anyhow::Error) -> BoxFuture<'a, Result<bool>> {
+            let error = error.to_string();
+            Box::pin(async move {
+                match error.as_str() {
+                    LOST => Err(anyhow::anyhow!("no device answers")),
+                    HANGS => std::future::pending().await,
+                    e => Ok(e == DROPPED),
+                }
+            })
         }
         fn choose<'a>(&'a self, _: &'a mut Cached, ids: &'a [u32], range: [u32; 2]) -> BoxFuture<'a, Result<u32>> {
             self.chose.lock().unwrap().push(ids.to_vec());
@@ -1446,6 +1518,13 @@ mod tests {
 
     /// An answer the scripted model fails instead of writing.
     const FAIL: &str = "(fail)";
+
+    /// A failure the scripted model recovers from, one with part of an answer written
+    /// first, one it cannot get back from, and one whose recovery never ends.
+    const DROPPED: &str = "(drop)";
+    const DROPPED_MID_ANSWER: &str = "(drop mid answer)";
+    const LOST: &str = "(lost)";
+    const HANGS: &str = "(recovery never ends)";
 
     const WRITE: &str = "Writing it.\n<tool_call>\n{\"name\": \"write_file\", \"arguments\": {\"path\": \"a.txt\", \"content\": \"hi\"}}\n</tool_call>";
 
@@ -1878,6 +1957,42 @@ mod tests {
         assert_eq!(tools[0], "[left out to save room]");
         assert!(tools[1].contains(&"b".repeat(100)));
         assert_eq!(chat.conv.messages.last().unwrap().content, "Both read.");
+    }
+
+    #[tokio::test]
+    async fn a_recovered_model_is_asked_again_and_calls_run_once() {
+        for (failure, retries) in [(DROPPED, 0), (DROPPED_MID_ANSWER, 1)] {
+            let r = agent(&[WRITE, failure, "Done."], Decision::Allow);
+            let mut chat = Chat::new(Conversation::new(None));
+            r.agent.turn(&mut chat, "make a.txt", Settings::default(), Arc::default()).await.unwrap();
+            let seen = r.seen.lock().unwrap();
+            assert_eq!(seen.iter().filter(|e| matches!(e, Event::Retry { .. })).count(), retries);
+            assert!(!seen.iter().any(|e| matches!(e, Event::Error { .. })));
+            // The second request is the failed one again, after the same single write.
+            let fed = r.brain.fed.lock().unwrap();
+            assert_eq!((fed.len(), &fed[1]), (3, &fed[2]));
+            let ran = r.agent.memory.run_log("c").read().iter().filter(|e| matches!(e, RunEvent::Started { .. })).count();
+            assert_eq!(ran, 1);
+            assert_eq!(chat.conv.messages.last().unwrap().content, "Done.");
+        }
+        // Asked again once only, and a model that cannot be got back says why.
+        for (answers, says) in [([DROPPED, DROPPED], DROPPED), ([LOST, "unused"], "no device answers")] {
+            let r = agent(&answers, Decision::Allow);
+            let mut chat = Chat::new(Conversation::new(None));
+            let e = r.agent.turn(&mut chat, "hello", Settings::default(), Arc::default()).await.unwrap_err();
+            assert!(format!("{e:#}").contains(says), "{e:#}");
+        }
+        // Stop ends a recovery that takes too long, without an error.
+        let r = agent(&[HANGS], Decision::Allow);
+        let stop = Arc::new(AtomicBool::new(false));
+        let press = async {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            stop.store(true, Ordering::Relaxed);
+        };
+        let mut chat = Chat::new(Conversation::new(None));
+        let turn = r.agent.turn(&mut chat, "hello", Settings::default(), stop.clone());
+        let both = async { tokio::join!(turn, press).0 };
+        tokio::time::timeout(std::time::Duration::from_secs(5), both).await.expect("Stop did not end the recovery").unwrap();
     }
 
     /// Stop ends a turn whose model server says nothing, at the first answer and in a
