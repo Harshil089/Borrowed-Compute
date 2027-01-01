@@ -25,7 +25,7 @@ const CHANGES: &[&str] = &[
 /// Words that may come before the verb.
 const LEAD_INS: &[&str] = &["also", "and", "can", "could", "hey", "just", "now", "ok", "okay", "please", "so", "then", "will", "would", "you"];
 /// Starts that read as a change and are not one.
-const NOT_CHANGES: &[&str] = &["add up", "make sense", "make sure", "make a plan", "make a summary", "make a list", "make me", "turn this into", "turn it into", "set a reminder", "set reminder"];
+const NOT_CHANGES: &[&str] = &["add up", "update me", "make sense", "make sure", "make a plan", "make a summary", "make a list", "make me", "turn this into", "turn it into", "set a reminder", "set reminder"];
 
 /// A word as a path: without the quotes and punctuation around it.
 fn bare(word: &str) -> &str {
@@ -106,7 +106,7 @@ const DONE: &[&str] = &[
 pub enum Claim {
     /// "The port has been changed", "Updated config.py", "Done!".
     Said,
-    /// "I've changed the port": about itself, whatever was asked.
+    /// "I've changed config.py": about itself and a file, whatever was asked.
     Own,
 }
 
@@ -127,7 +127,8 @@ pub fn claims_change(answer: &str) -> Option<Claim> {
             }
             let before: Vec<&str> = words[..i].iter().rev().filter(|w| !matches!(**w, "now" | "also" | "successfully" | "already" | "just")).take(2).copied().collect();
             let claim = match before.as_slice() {
-                ["i" | "i've", ..] | ["have", "i"] => Some(Claim::Own),
+                // "I made a mistake" in a chat is no claim about a file.
+                ["i" | "i've", ..] | ["have", "i"] => Some(if names_file(sentence) { Claim::Own } else { Claim::Said }),
                 ["been" | "was" | "were" | "is" | "are", ..] => Some(Claim::Said),
                 // "Updated config.py", "Done, changed it".
                 [] | ["done"] | ["sure"] => Some(Claim::Said),
@@ -140,6 +141,15 @@ pub fn claims_change(answer: &str) -> Option<Claim> {
         }
     }
     found
+}
+
+/// Whether a sentence speaks of a file, by the word or by a name with an ending.
+fn names_file(sentence: &str) -> bool {
+    sentence.split_whitespace().map(bare).any(|w| w == "file" || has_ending(w))
+}
+
+fn has_ending(word: &str) -> bool {
+    word.rsplit_once('.').is_some_and(|(stem, ext)| !stem.is_empty() && (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphabetic()))
 }
 
 /// Whether a call's result is a write that happened.
@@ -171,13 +181,16 @@ fn read_in(tools: &Tools, messages: &[Message]) -> Vec<String> {
 }
 
 /// The file the message asks to create, when it does not exist yet: "create a file called
-/// VERSION", "create docs/notes.md".
+/// VERSION", "create docs/notes.md". Only the name right after the verb or "called": a
+/// dotted word elsewhere ("create a test for os.path") is not a file to make.
 fn new_file(tools: &Tools, question: &str) -> Option<String> {
     let words: Vec<&str> = question.split_whitespace().map(bare).collect();
-    let creates = words.iter().any(|w| matches!(w.to_lowercase().as_str(), "create" | "make")) || question.to_lowercase().contains("new file");
-    let named = words.windows(2).find(|w| matches!(w[0], "called" | "named")).map(|w| w[1]);
-    let path = named.filter(|_| question.to_lowercase().contains("file")).or_else(|| words.iter().copied().find(|w| w.rsplit_once('.').is_some_and(|(stem, ext)| !stem.is_empty() && (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphabetic()))))?;
-    (creates && !path.is_empty() && tools.resolve(path).is_ok_and(|p| !p.exists())).then(|| path.to_string())
+    let is = |w: &str, list: &[&str]| list.contains(&w.to_lowercase().as_str());
+    let at = words.iter().position(|w| is(w, &["create", "make"]))?;
+    let rest = &words[at + 1..];
+    let named = rest.windows(2).find(|w| is(w[0], &["called", "named"])).map(|w| w[1]).filter(|_| rest.iter().any(|w| is(w, &["file"])));
+    let path = named.or_else(|| rest.iter().copied().find(|w| !is(w, &["a", "an", "the", "new", "empty", "file"])).filter(|w| has_ending(w)))?;
+    (!path.is_empty() && tools.resolve(path).is_ok_and(|p| !p.exists())).then(|| path.to_string())
 }
 
 /// The start of the call that makes the change `question` asks for, when there is a file to
@@ -241,6 +254,7 @@ mod tests {
             "what port does config.py use? don't change anything",
             "how do I change the port?",
             "add up the counts in stock.csv",
+            "update me on the project",
             "remind me at 5pm to update the README",
             "write a poem about change",
             "did you change it?",
@@ -273,9 +287,20 @@ mod tests {
     }
 
     #[test]
+    fn only_a_file_asked_for_by_name_is_made() {
+        let dir = tempfile::tempdir().unwrap();
+        let memory = super::super::memory::Memory::at(&dir.path().join("home"));
+        let tools = Tools::new(Some(dir.path()), memory, "c".into(), None, Vec::new()).unwrap();
+        for (ask, path) in [("create a file called VERSION", Some("VERSION")), ("create docs/notes.md", Some("docs/notes.md")), ("make a new file notes.txt", Some("notes.txt")), ("create a test for os.path", None)] {
+            assert_eq!(new_file(&tools, ask).as_deref(), path, "{ask}");
+        }
+    }
+
+    #[test]
     fn claims_of_a_change_are_found() {
-        assert_eq!(claims_change("I've changed the port to 9000."), Some(Claim::Own));
-        assert_eq!(claims_change("I have now added rich to requirements.txt"), Some(Claim::Own));
+        assert_eq!(claims_change("I've changed config.py."), Some(Claim::Own));
+        assert_eq!(claims_change("I made a mistake."), Some(Claim::Said));
+        assert_eq!(claims_change("I have now added rich to the file."), Some(Claim::Own));
         assert_eq!(claims_change("The port has been successfully updated."), Some(Claim::Said));
         assert_eq!(claims_change("Updated config.py so debug is off."), Some(Claim::Said));
         assert_eq!(claims_change("Done! Anything else?"), Some(Claim::Said));

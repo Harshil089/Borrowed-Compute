@@ -656,7 +656,9 @@ impl Agent {
             decode_ms += (stats.total_ms - stats.first_token_ms).max(0.0);
             let written = cut.clone().unwrap_or_else(|| tk.decode(&out));
             // A model that begins a call of its own did not take up the one started for it.
-            let lead = if written.contains("<tool_call>") { String::new() } else { lead };
+            // A call after the started one is finished is a second call, and both stand.
+            let own = written.find("<tool_call>").is_some_and(|at| written.find("</tool_call>").is_none_or(|end| at < end));
+            let lead = if own { String::new() } else { lead };
             if lead.is_empty() {
                 chat.ids.truncate(base);
             }
@@ -1484,6 +1486,15 @@ mod tests {
         assert!(r.brain.tk.decode(&fed[0]).ends_with("\"name\": \"edit_file\", \"arguments\": {\"path\": \"config.py\", \"old\": \""));
         // Saved as the model's own call, whole.
         assert!(chat.conv.messages.iter().any(|m| m.role == "assistant" && m.content.starts_with("<tool_call>") && m.content.contains("edit_file") && m.content.ends_with(REST)));
+    }
+
+    #[tokio::test]
+    async fn a_second_call_after_the_started_one_keeps_both() {
+        let two = format!("{REST}\n<tool_call>\n{{\"name\": \"edit_file\", \"arguments\": {{\"path\": \"config.py\", \"old\": \"9000\", \"new\": \"9001\"}}}}\n</tool_call>");
+        let (r, asked) = with_config(&[&two, "The port is now 9001."], Decision::Allow);
+        r.agent.turn(&mut own_chat(), "change the port in config.py to 9001", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(asked.lock().unwrap().len(), 2);
+        assert!(config(&r).contains("900"), "{}", config(&r));
     }
 
     #[tokio::test]

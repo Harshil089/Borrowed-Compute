@@ -275,9 +275,9 @@ mod tests {
         assert_eq!(check("I could not change the port: nothing was changed.", &turn(ask, &read)), None);
         // Talk of a change nobody ordered is not a claim, unless it is its own.
         assert_eq!(check("The port was changed in version 2.", &turn("what happened to the port?", &read)), None);
-        assert_eq!(check("I changed it.", &turn("what happened?", &read)), Some(Problem::Unchanged));
+        assert_eq!(check("I changed config.py.", &turn("what happened?", &read)), Some(Problem::Unchanged));
         let wrote = Receipts { wrote_before: true, ..turn("did you?", &[]) };
-        assert_eq!(check("Yes, I changed it.", &wrote), None);
+        assert_eq!(check("Yes, I changed config.py.", &wrote), None);
         // Without file tools there is nothing to have changed.
         assert_eq!(check("I've updated the poem.", &receipts(&[], "")), None);
     }
