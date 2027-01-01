@@ -36,11 +36,16 @@ fn bare(word: &str) -> &str {
 /// ("set the port to 9000", "in a.json, add a key", "it crashes. fix it"). A question about
 /// how to change something does not.
 pub fn asks_change(text: &str) -> bool {
+    !orders(text).is_empty()
+}
+
+/// The verbs of the changes the message orders.
+fn orders(text: &str) -> Vec<&'static str> {
     let lower = text.to_lowercase().replace('’', "'");
     if route::reminder_request(text).is_some() || route::makes_text(&lower) {
-        return false;
+        return Vec::new();
     }
-    lower.split(['\n', ';', '!', '?']).flat_map(|s| s.split(". ")).any(|sentence| {
+    lower.split(['\n', ';', '!', '?']).flat_map(|s| s.split(". ")).filter_map(|sentence| {
         let mut words: Vec<&str> = sentence.split_whitespace().map(bare).filter(|w| !w.is_empty()).collect();
         // "in data/settings.json set …": the file is named first.
         if words.first() == Some(&"in") {
@@ -51,8 +56,43 @@ pub fn asks_change(text: &str) -> bool {
         let skip = words.iter().take_while(|w| LEAD_INS.contains(w)).count();
         let rest = &words[skip..];
         let clause = rest.join(" ");
-        rest.first().is_some_and(|w| CHANGES.contains(w)) && !NOT_CHANGES.iter().any(|n| clause.starts_with(n))
+        let verb = rest.first().and_then(|w| CHANGES.iter().find(|c| *c == w));
+        verb.copied().filter(|_| !NOT_CHANGES.iter().any(|n| clause.starts_with(n)))
     })
+    .collect()
+}
+
+/// Orders that keep what is there. Replacing text is the wrong shape for them: a small
+/// model puts a line it read in `old` and only the new one in `new`, losing the first.
+const ADDS: &[&str] = &["add", "append", "insert"];
+/// Words that put an addition somewhere other than the end.
+const ELSEWHERE: &[&str] = &["after", "before", "between", "beginning", "start", "top", "first"];
+/// Files that are lists, where an addition goes on a new line at the end.
+const LISTS: &[&str] = &["txt", "csv", "tsv", "env", "gitignore", "dockerignore"];
+
+/// The start of an edit that adds a line to the end of a list: `old` is the file's last
+/// lines (as many as it takes to be there once) and `new` begins with them, so the model
+/// writes only what is added and nothing can be lost.
+fn append(tools: &Tools, path: &str, question: &str) -> Option<String> {
+    let words = question.to_lowercase();
+    if words.split(|c: char| !c.is_alphanumeric()).any(|w| ELSEWHERE.contains(&w)) {
+        return None;
+    }
+    let file = tools.resolve(path).ok()?;
+    let name = file.file_name()?.to_str()?.to_lowercase();
+    if !LISTS.contains(&name.rsplit('.').next()?) {
+        return None;
+    }
+    let text = std::fs::read_to_string(&file).ok().filter(|t| t.len() <= APPEND_BYTES && !t.trim().is_empty())?;
+    let mut from = text.trim_end().rfind('\n').map_or(0, |i| i + 1);
+    while text.matches(&text[from..]).count() > 1 {
+        from = text[..from - 1].rfind('\n').map_or(0, |i| i + 1);
+    }
+    let old = &text[from..];
+    let kept = if old.ends_with('\n') { old.to_string() } else if text.contains("\r\n") { format!("{old}\r\n") } else { format!("{old}\n") };
+    // The string is left open for the model to finish.
+    let open = json!(kept).to_string();
+    Some(format!("{}\"path\": {}, \"old\": {}, \"new\": {}", prefill("edit_file"), json!(path), json!(old), &open[..open.len() - 1]))
 }
 
 /// Past forms that say a change was made.
@@ -107,6 +147,9 @@ pub fn wrote(name: &str, result: &str) -> bool {
     matches!(name, "write_file" | "edit_file") && (result.starts_with("Wrote ") || result.starts_with("Edited "))
 }
 
+/// A list larger than this is left to the model.
+const APPEND_BYTES: usize = 64 << 10;
+
 /// The messages of this turn and the one before it.
 fn recent(messages: &[Message]) -> (&[Message], &[Message]) {
     let users: Vec<usize> = messages.iter().enumerate().filter(|(_, m)| m.role == "user").map(|(i, _)| i).collect();
@@ -138,7 +181,8 @@ fn new_file(tools: &Tools, question: &str) -> Option<String> {
 }
 
 /// The start of the call that makes the change `question` asks for, when there is a file to
-/// write: a new one it names, or one read in this turn or the one before. `again` is for an
+/// write: a new one it names, or one read in this turn or the one before; an addition is
+/// started only for a list file, as a line at its end ([`append`]). `again` is for an
 /// answer that claimed a change: then an earlier failed write does not stop a second try.
 /// A write the person refused is never started again.
 pub fn start(tools: &Tools, messages: &[Message], question: &str, again: bool) -> Option<String> {
@@ -156,6 +200,19 @@ pub fn start(tools: &Tools, messages: &[Message], question: &str, again: bool) -
     let mut read = read_in(tools, turn);
     if read.is_empty() {
         read = read_in(tools, before);
+    }
+    // Of several files read, the one the message names.
+    let named: Vec<String> = read.iter().filter(|p| question.contains(p.rsplit('/').next().unwrap_or(p))).cloned().collect();
+    if named.len() == 1 {
+        read = named;
+    }
+    let orders = orders(question);
+    if orders.iter().any(|v| ADDS.contains(v)) {
+        // Added to a list, or left to the model: never a forced replacement.
+        return match read.as_slice() {
+            [one] if orders.len() == 1 => append(tools, one, question),
+            _ => None,
+        };
     }
     match read.as_slice() {
         [] => None,
@@ -190,6 +247,29 @@ mod tests {
         ] {
             assert!(!asks_change(no), "{no}");
         }
+    }
+
+    #[test]
+    fn an_addition_is_started_so_that_nothing_is_lost() {
+        let dir = tempfile::tempdir().unwrap();
+        let memory = super::super::memory::Memory::at(&dir.path().join("home"));
+        let folder = dir.path().join("p");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("r.txt"), "flask\nrequests\n").unwrap();
+        std::fs::write(folder.join("a.py"), "x = 1\n").unwrap();
+        let tools = Tools::new(Some(&folder), memory, "c".into(), None, Vec::new()).unwrap();
+        let read = |path: &str| {
+            [("user", "q".to_string()), ("assistant", format!("<tool_call>\n{{\"name\": \"read_file\", \"arguments\": {{\"path\": \"{path}\"}}}}\n</tool_call>"))]
+                .map(|(role, content)| Message { role: role.into(), content, name: None })
+        };
+        let begun = start(&tools, &read("r.txt"), "add rich to r.txt", false).unwrap();
+        // Finished by the model with the one new line.
+        let call = parse(&format!("{begun}rich\"}}}}\n</tool_call>")).calls.remove(0).unwrap();
+        assert_eq!((call.arguments["old"].as_str(), call.arguments["new"].as_str()), (Some("requests\n"), Some("requests\nrich")));
+        // Elsewhere in a list, or in code, adding is left to the model.
+        assert_eq!(start(&tools, &read("r.txt"), "add rich before flask in r.txt", false), None);
+        assert_eq!(start(&tools, &read("a.py"), "add a function to a.py", false), None);
+        assert!(start(&tools, &read("a.py"), "set x to 2 in a.py", false).unwrap().ends_with("\"path\": \"a.py\", \"old\": \""));
     }
 
     #[test]
