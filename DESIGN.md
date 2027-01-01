@@ -147,5 +147,6 @@ Short and functional. Every motion answers "what just changed?":
 - **Requests rise in** when they arrive. After approval they show "Paired" and fold away.
 - **Core cells** fade between measured loads, and the load colour glides between bands.
 - **The command palette** (⌘K or Ctrl+K) grows in when clicked.
+- **Hermit waves** a claw once, under a small "Hi", when the pointer or keyboard focus comes to it. Not while it is dragged or its chat is open.
 
 Anything started from the keyboard switches instantly. Nothing loops for attention. Reduced motion turns all of it off.

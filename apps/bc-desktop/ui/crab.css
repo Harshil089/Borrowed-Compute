@@ -5,7 +5,13 @@
 .crab-icon.dragging { cursor: grabbing; }
 .crab-icon:hover:not(:disabled) { background: var(--accent-hover); }
 .crab-icon:focus-visible { border-radius: 50%; box-shadow: var(--focus), var(--shadow-lg); }
-.crab-icon .crab-px { width: 32px; height: 24px; }
+.crab-icon .crab-px { width: 32px; height: 24px; overflow: visible; }
+/* The greeting: the claw waves once and a small "Hi" stands over the icon. Neither takes
+   the pointer. Reduced motion leaves only the word (base.css stills the rest). */
+.crab-hi { position: absolute; bottom: calc(100% + 6px); left: 50%; translate: -50% 0; padding: 3px 9px; font-size: 12px; font-weight: 500; color: var(--ink); background: var(--surface); border-radius: 999px; box-shadow: var(--shadow-lg), 0 0 0 1px var(--border); pointer-events: none; visibility: hidden; }
+.crab-icon.greet .crab-hi { visibility: visible; animation: crab-in 0.22s var(--ease); }
+.crab-icon.greet .crab-claw { transform-origin: 3px 4px; animation: crab-wave 0.9s ease-in-out; }
+@keyframes crab-wave { 20%, 60% { transform: rotate(-30deg); } 40%, 80% { transform: rotate(10deg); } }
 /* Room under every page, so the icon never sits on the last button. */
 .main .main-scroll { padding-bottom: 84px; }
 

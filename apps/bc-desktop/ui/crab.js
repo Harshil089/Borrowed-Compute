@@ -27,7 +27,10 @@ const CRAB = [
   ".#..#......#..#.",
   "....#......#....",
 ];
-const crab = `<svg class="crab-px" viewBox="0 0 16 12" aria-hidden="true"><path d="${CRAB.map((r, y) => [...r].map((c, x) => (c === "#" ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("")}"/></svg>`;
+const pixels = (wanted) => CRAB.map((r, y) => [...r].map((c, x) => (c === "#" && wanted(x, y) ? `M${x} ${y}h1v1h-1z` : "")).join("")).join("");
+// The left claw is a path of its own, so that it can wave.
+const inClaw = (x, y) => x < 4 && y < 4;
+const crab = `<svg class="crab-px" viewBox="0 0 16 12" aria-hidden="true"><path d="${pixels((x, y) => !inClaw(x, y))}"/><path class="crab-claw" d="${pixels(inClaw)}"/></svg>`;
 
 const INTRO = "Hi, I'm Hermit. Tell me what you want to do in your own words: a model for your computers or ones you're planning, help setting them up, or where to run a project.";
 
@@ -214,12 +217,17 @@ icon.setAttribute("aria-label", "Chat with Hermit");
 icon.setAttribute("aria-expanded", "false");
 icon.title = `Chat with Hermit (${window.motion.mod}J). Drag or use the arrow keys to move it.`;
 icon.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight");
-icon.innerHTML = crab;
+icon.innerHTML = `${crab}<span class="crab-hi" aria-hidden="true">Hi</span>`;
 $("app-view").append(root, note, icon);
 const log = root.querySelector(".crab-log");
 const input = root.querySelector("input");
 
 const isOpen = () => !root.classList.contains("hidden");
+
+// Hermit waves once when the pointer or the keyboard comes to it, and is quiet again when
+// that leaves, or once it is pressed, moved or opened.
+const greet = () => { if (!isOpen()) icon.classList.add("greet"); };
+const hush = () => icon.classList.remove("greet");
 
 // ---- Where it sits ----
 
@@ -329,6 +337,7 @@ function render() {
 function open() {
   if (isOpen()) return;
   root.classList.remove("hidden");
+  hush();
   note.classList.add("hidden");
   icon.setAttribute("aria-expanded", "true");
   shown = "";
@@ -344,14 +353,24 @@ function close() {
   root.classList.add("hidden");
   icon.setAttribute("aria-expanded", "false");
   mark();
-  if (had) icon.focus({ preventScroll: true });
+  if (had) {
+    icon.focus({ preventScroll: true });
+    // Focus handed back from the chat is no arrival, so no second greeting.
+    hush();
+  }
 }
 
 const toggle = () => (isOpen() ? close() : open());
 // A press that travels is a drag; one that stays put is a click.
 let drag = null, dragged = false;
+// A pointer arriving with a button down is dragging something else.
+icon.addEventListener("pointerenter", (e) => { if (!e.buttons) greet(); });
+icon.addEventListener("pointerleave", hush);
+icon.addEventListener("focus", () => { if (icon.matches(":focus-visible")) greet(); });
+icon.addEventListener("blur", hush);
 icon.addEventListener("pointerdown", (e) => {
   if (e.button !== 0) return;
+  hush();
   const r = icon.getBoundingClientRect();
   drag = { x: e.clientX, y: e.clientY, from: { right: innerWidth - r.right, bottom: innerHeight - r.bottom }, moved: false };
   dragged = false;
@@ -385,6 +404,7 @@ icon.addEventListener("keydown", (e) => {
   const by = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[e.key];
   if (!by || e.metaKey || e.ctrlKey || e.altKey) return;
   e.preventDefault();
+  hush();
   moveTo({ right: kept.right + by[0], bottom: kept.bottom + by[1] }, true);
 });
 addEventListener("resize", () => { shown = ""; place(); });
