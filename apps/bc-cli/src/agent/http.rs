@@ -5,7 +5,6 @@
 //! its own prompt cache, so the agent's append-only prompts reuse it the same way.
 //! No wait on the server is open-ended: Stop ends it, and so does a server silent too long.
 //! A brief failure (a lost connection or a 5xx answer) is tried again after a wait.
-//! A brief failure (a connection error or a 5xx answer) is tried again after a wait.
 
 use std::future::Future;
 use std::time::{Duration, Instant};
