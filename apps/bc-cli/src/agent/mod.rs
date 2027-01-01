@@ -66,6 +66,15 @@ fn answer_room(context: usize) -> usize {
     ANSWER_ROOM.min(context / 4)
 }
 
+/// Takes the start of an answer off the end of `ids`: a turn that failed, or was stopped
+/// before the model wrote, left it open, and what comes next is not part of that answer.
+fn drop_open_answer(ids: &mut Vec<u32>, turns: &Turns<'_>) {
+    let open = turns.tokenizer.encode_segment(&turns.answer());
+    if ids.ends_with(&open) {
+        ids.truncate(ids.len() - open.len());
+    }
+}
+
 /// A model the agent thinks with: the mesh's [`Llm`], or a scripted one in tests.
 pub trait Brain: Send + Sync {
     fn tokenizer(&self) -> &Tokenizer;
@@ -389,7 +398,10 @@ impl Agent {
                 ids.extend(tk.encode_segment(&turns.results(&std::mem::take(&mut results))));
             }
             match m.role.as_str() {
-                "user" => ids.extend(tk.encode_segment(&turns.user(&m.content))),
+                "user" => {
+                    drop_open_answer(&mut ids, turns);
+                    ids.extend(tk.encode_segment(&turns.user(&m.content)));
+                }
                 _ => ids.extend(tk.encode_segment(&format!("{}{}", m.content, turns.close()))),
             }
         }
@@ -406,8 +418,10 @@ impl Agent {
         let reason = match &result {
             Ok(reason) => reason.clone(),
             Err(e) => {
-                // The stages' state is unknown after a failure: start the stream over next time.
+                // The stages' state is unknown after a failure, and the answer it was writing
+                // is still open in `ids`: lay the conversation out again next time.
                 chat.cache.reset();
+                chat.ids.clear();
                 (self.events)(Event::Error { message: format!("{e:#}") });
                 format!("error: {e:#}")
             }
@@ -471,6 +485,7 @@ impl Agent {
         }
         // Where this turn starts in `ids`, until a trim lays them out again.
         let mut turn_at = Some(chat.ids.len());
+        drop_open_answer(&mut chat.ids, &turns);
         chat.ids.extend(tk.encode_segment(&turns.user(&read)));
         chat.cache.stop_with(stop.clone());
         chat.route_cache.stop_with(stop.clone());
@@ -959,10 +974,7 @@ impl Agent {
     /// answer that `ids` end with.
     fn note(&self, chat: &mut Chat, turns: &Turns<'_>, note: String) {
         let tk = turns.tokenizer;
-        let open = tk.encode_segment(&turns.answer());
-        if chat.ids.ends_with(&open) {
-            chat.ids.truncate(chat.ids.len() - open.len());
-        }
+        drop_open_answer(&mut chat.ids, turns);
         chat.ids.extend(tk.encode_segment(&turns.results(&[("check".into(), note)])));
     }
 
@@ -1362,6 +1374,9 @@ mod tests {
             self.fed.lock().unwrap().push(ids.to_vec());
             let mut answers = self.answers.lock().unwrap();
             let a = if answers.len() > 1 { answers.remove(0) } else { answers[0].clone() };
+            if a == FAIL {
+                return Box::pin(async { Err(anyhow::anyhow!("the model went away")) });
+            }
             on_text(&a);
             let out = self.tk.encode_segment(&a);
             Box::pin(async move { Ok((out, Stats::default())) })
@@ -1398,6 +1413,9 @@ mod tests {
         };
         Run { agent, brain, seen, dir }
     }
+
+    /// An answer the scripted model fails instead of writing.
+    const FAIL: &str = "(fail)";
 
     const WRITE: &str = "Writing it.\n<tool_call>\n{\"name\": \"write_file\", \"arguments\": {\"path\": \"a.txt\", \"content\": \"hi\"}}\n</tool_call>";
 
@@ -1760,6 +1778,30 @@ mod tests {
             let both = async { tokio::join!(turn, press).0 };
             tokio::time::timeout(std::time::Duration::from_secs(5), both).await.expect("Stop did not end the turn").unwrap();
             assert!(!r.seen.lock().unwrap().iter().any(|e| matches!(e, Event::Error { .. })));
+        }
+    }
+
+    #[tokio::test]
+    async fn a_message_after_a_failed_or_stopped_turn_is_not_part_of_its_answer() {
+        // Failed at the first answer, failed after a tool's result, and stopped before any.
+        for (first, stopped) in [(vec![FAIL], false), (vec![WRITE, FAIL], false), (vec![], true)] {
+            let answers: Vec<&str> = first.iter().copied().chain(["Hello."]).collect();
+            let r = agent(&answers, Decision::Allow);
+            let mut chat = Chat::new(Conversation::new(None));
+            let done = r.agent.turn(&mut chat, "make a.txt", Settings::default(), Arc::new(AtomicBool::new(stopped))).await;
+            assert_eq!(done.is_err(), !stopped);
+            r.agent.turn(&mut chat, "hello", Settings::default(), Arc::default()).await.unwrap();
+            // As kept in memory, and as laid out again when the conversation is reopened.
+            let mut reopened = Chat::new(chat.conv.clone());
+            r.agent.turn(&mut reopened, "and again", Settings::default(), Arc::default()).await.unwrap();
+            let seg = |s: &str| r.brain.tk.encode_segment(s);
+            let has = |ids: &[u32], s: &str| ids.windows(seg(s).len()).any(|w| w == seg(s));
+            let fed = r.brain.fed.lock().unwrap();
+            for ids in fed.iter() {
+                assert!(!has(ids, "<|im_start|>assistant\n<|im_start|>"), "{:?}", r.brain.tk.decode(ids));
+            }
+            let last = fed.last().unwrap();
+            assert!(has(last, "make a.txt<|im_end|>\n<|im_start|>") && has(last, "<|im_start|>user\nhello<|im_end|>"), "{:?}", r.brain.tk.decode(last));
         }
     }
 
