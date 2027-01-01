@@ -97,8 +97,9 @@ fn model_server(state: &AppState) -> ModelServer {
 
 /// The model the agent uses: the Mesh page's while one runs, else the model server's.
 async fn brain(state: &AppState, mesh: &MeshState, agent: &AgentState) -> CmdResult<(Arc<dyn Brain>, String)> {
-    if let Some(session) = mesh.session().await {
-        return Ok((session.llm.clone() as Arc<dyn Brain>, session.name.clone()));
+    if let Some(brain) = mesh.brain().await {
+        let name = brain.session.name.clone();
+        return Ok((Arc::new(brain) as Arc<dyn Brain>, name));
     }
     let server = model_server(state);
     if !server.is_set() {

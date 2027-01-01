@@ -2,10 +2,13 @@
 //! computer. The steps live in `bc_cli::mesh` and `bc_cli::serve`, shared with `sidle mesh`.
 
 use std::collections::{HashMap, HashSet};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use bc_cli::agent::mesh::MeshBrain;
 use bc_cli::mesh::{check_all, mesh_targets, plan_with, probe_pairs, this_computer, MeshDevice, Session};
+use bc_cli::serve::Targets;
 use bc_mesh::plan::{Goal, Link, Model};
 use iroh::EndpointId;
 use serde::Serialize;
@@ -49,12 +52,20 @@ impl MeshState {
     pub async fn session(&self) -> Option<Arc<Session>> {
         self.running.lock().await.as_ref().map(|r| r.session.clone())
     }
+
+    /// The running model for the Agent page, which restarts it if its devices fail.
+    pub async fn brain(&self) -> Option<MeshBrain> {
+        self.running.lock().await.as_ref().map(|r| MeshBrain { session: r.session.clone(), targets: r.targets.clone() })
+    }
 }
 
 struct Running {
     session: Arc<Session>,
     port: u16,
     stop: tokio::sync::oneshot::Sender<()>,
+    /// How the devices are found again after a failure; fails once `stopped` is set.
+    targets: Targets,
+    stopped: Arc<AtomicBool>,
 }
 
 #[derive(Serialize)]
@@ -329,19 +340,22 @@ pub async fn mesh_start(app: AppHandle, state: State<'_, AppState>, mesh: State<
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await.map_err(|e| format!("port {port}: {e}"))?;
     let (stop, stopped) = tokio::sync::oneshot::channel::<()>();
     let home = state.home.clone();
-    let served = Arc::new(bc_cli::serve::Served::new(
-        session.clone(),
-        Arc::new(move || {
-            let (home, plugged) = (home.clone(), plugged.clone());
-            Box::pin(async move {
-                let me = bc_net::load_or_create_key(&bc_cli::flows::key_path(&home))?.public().to_string();
-                let cloud = bc_auth::CloudClient::from_home(bc_auth::cloud_url_for(&home), &home);
-                let mut targets = mesh_targets(&cloud, &me, &home).await?;
-                targets.retain(|(_, a)| plugged.contains(&a.id.to_string()));
-                Ok(targets)
-            })
-        }),
-    ));
+    let model_stopped = Arc::new(AtomicBool::new(false));
+    let halted = model_stopped.clone();
+    let again: Targets = Arc::new(move || {
+        let (home, plugged, halted) = (home.clone(), plugged.clone(), halted.clone());
+        Box::pin(async move {
+            if halted.load(Ordering::Relaxed) {
+                return Err(anyhow::anyhow!("the model was stopped on the Mesh page"));
+            }
+            let me = bc_net::load_or_create_key(&bc_cli::flows::key_path(&home))?.public().to_string();
+            let cloud = bc_auth::CloudClient::from_home(bc_auth::cloud_url_for(&home), &home);
+            let mut targets = mesh_targets(&cloud, &me, &home).await?;
+            targets.retain(|(_, a)| plugged.contains(&a.id.to_string()));
+            Ok(targets)
+        })
+    });
+    let served = Arc::new(bc_cli::serve::Served::new(session.clone(), again.clone()));
     let balancer = session.clone();
     tokio::spawn(async move {
         let server = axum::serve(listener, bc_cli::serve::router(served)).with_graceful_shutdown(async {
@@ -358,7 +372,7 @@ pub async fn mesh_start(app: AppHandle, state: State<'_, AppState>, mesh: State<
             _ = rebalance => {}
         }
     });
-    *running = Some(Running { session, port, stop });
+    *running = Some(Running { session, port, stop, targets: again, stopped: model_stopped });
     Ok(status_of(&running).await)
 }
 
@@ -403,6 +417,7 @@ pub async fn mesh_stop(mesh: State<'_, MeshState>) -> CmdResult<()> {
         return Ok(());
     }
     if let Some(r) = mesh.running.lock().await.take() {
+        r.stopped.store(true, Ordering::Relaxed);
         let _ = r.stop.send(());
         r.session.llm.set_replicas(Vec::new());
     }

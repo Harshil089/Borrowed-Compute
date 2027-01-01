@@ -56,7 +56,7 @@ model text, tool results and fetched pages, always treated as untrusted and kept
 | Router | Shortcuts that read the message: a reminder with a time; news or the web; past-conversation phrases ("I mentioned", "we discussed"); folder words or a named file; and on a conversation's first message, a small folder (at most 4 files of 16 KB) is read whatever the words. The harness then makes the calls itself: a search and its top 2 pages, the files, or recall. A **decision step** (the model picks one numbered action, decoding held to those digit tokens by `Sampling::allow`) is built but off by default: see the measurements below | `agent/route.rs`, `harness_calls`, `files_for` |
 | Run log | `<home>/runs/<conversation>.jsonl`: message, route, each answer with token counts, each call before and after, compaction, end reason. A turn cut off by a crash is reported, with the calls that may have run, to the person and the model. `sidle agent list`, `sidle agent log <id>` | `agent/log.rs` |
 | Context | Tool output past its room is kept whole as an artifact (`read_artifact`); old tool results trimmed; then everything before the current turn replaced by the model's summary | `run_call`, `fit`, `summarize` |
-| Model gateway | The mesh `Llm`, or any OpenAI-compatible server (Ollama, LM Studio, llama.cpp, vLLM) through `/v1/completions` with a byte-level vocabulary in the model's chat format, used when no mesh model runs. A server silent too long ends the turn with the reason: 10 minutes for the first text (it may load the model, then read the whole prompt on a CPU), then 2 minutes between pieces; the part already sent is not kept. Stop keeps it | `agent/http.rs`, `Tokenizer::byte_level` |
+| Model gateway | The mesh `Llm`, or any OpenAI-compatible server (Ollama, LM Studio, llama.cpp, vLLM) through `/v1/completions` with a byte-level vocabulary in the model's chat format, used when no mesh model runs. A server silent too long ends the turn with the reason: 10 minutes for the first text (it may load the model, then read the whole prompt on a CPU), then 2 minutes between pieces; the part already sent is not kept. Stop keeps it. Brief failures are retried, and a failed Mesh model is restarted (below the table) | `agent/http.rs`, `Tokenizer::byte_level` |
 | Tools | Folder-confined files, `run` in the job sandbox here or on a paired device, `web_search` (news and web), `fetch_url` (public https only), `recall`, `remember`, `remind`, `read_artifact`, `use_skill`, `task` | `agent/tools.rs` |
 | MCP | stdio and Streamable HTTP servers from `<home>/mcp.json`; tools as `<server>__<tool>`; `find_tools` (BM25) past 30 tools; each call asks unless the server is `readOnly` | `agent/mcp.rs` |
 | Sub-agents | `task(goal)`: a helper with the same model and tools less `task`, a fresh context and the same approvals; only its answer returns | `subtask` |
@@ -64,6 +64,33 @@ model text, tool results and fetched pages, always treated as untrusted and kept
 | Evals | `sidle agent eval <cases> --url --model`: cases with an expected route, tool and answer words, each in a fresh home, side effects denied except file edits on a throwaway copy in cases graded on disk | `agent/eval.rs`, `docs/agent-evals/` |
 | Streaming API | OpenAI-compatible endpoint with tool calls and prompt reuse | `apps/bc-cli/src/serve.rs` |
 | Sandbox | Per-job Seatbelt or AppContainer, workspace deleted after each job | `apps/bc-agent` |
+
+**When the model fails.** Only the model is asked again, never a tool: calls that already
+ran stay run. Stop ends every wait below.
+
+| Failure | What happens |
+|---|---|
+| Model server: lost connection or 5xx before any text | Sent again after 0.5, 1, 2 and 4 s, then the turn ends with the reason (`agent/http.rs`) |
+| Model server: 503, as while it loads its model | The same, but asked again every 8 s for up to 2 minutes |
+| Model server: connection lost part way through an answer | The window drops the part shown, with a Retry note, and the answer is asked for once more |
+| Model server: any other status, or silent past its time limit | The turn ends with the reason at once |
+| Mesh: a pipeline fails (a device sleeps or leaves) | The devices are looked for again and the model restarted on those that answer (`Session::recover`, `agent/mesh.rs`), then the answer is asked for once more. Not once the model was stopped on the Mesh page |
+
+A turn is never moved to another model or server by a failure: that could send the
+conversation off the person's devices. The restarted Mesh model keeps the context limit
+it started with, even if fewer devices now hold it.
+
+Measured on 2027-01-01 against a fault server (cloud Linux, one turn each):
+
+| Fault | Before | After |
+|---|---|---|
+| One 500, or a hang-up before the answer | failed at 0.1 s | answered in 0.6 s |
+| 503 "Loading model" for 10 s | failed at 0.1 s | answered in 15.6 s |
+| Server starts 2 s late | failed at 0.1 s | answered in 3.6 s |
+| 503 after a file was written | failed at 0.2 s | answered in 0.6 s, written once |
+| Connection lost mid-answer | failed at 0.4 s | answered in 0.4 s |
+| 500 every time, or nothing listening | failed at 0.1 s | failed at 7.6 s, after 5 tries |
+| 400 | failed at 0.1 s | the same |
 
 Measured with `sidle agent eval docs/agent-evals/cases.json --mesh qwen3-0.6b` on an M-series
 MacBook Air, the model on this computer alone (2026-11-23):
@@ -162,7 +189,7 @@ Not built yet, in the order they would pay off:
    feeding them back instead of calling the model and tools would turn any run into a
    test.
 4. **A mid-turn fallback.** The model server is used when no mesh model runs; a mesh
-   failure mid-turn still ends the turn.
+   model that cannot be restarted mid-turn still ends the turn.
 5. **A folder index** for ranked search, and embedding recall.
 
 ## 3. Data
@@ -199,6 +226,7 @@ format.rs  the Hermes tool-call format and its parser
 tools.rs   built-in tools, MCP routing, risk, find_tools
 mcp.rs     the MCP client
 http.rs    the model-server brain
+mesh.rs    the Mesh brain, restarted when a pipeline fails
 memory.rs  conversations, recall, notes, skills
 remind.rs  reminders and the time parser
 eval.rs    evals
