@@ -55,7 +55,7 @@ impl MeshState {
 
     /// The running model for the Agent page, which restarts it if its devices fail.
     pub async fn brain(&self) -> Option<MeshBrain> {
-        self.running.lock().await.as_ref().map(|r| MeshBrain { session: r.session.clone(), targets: r.targets.clone() })
+        self.running.lock().await.as_ref().map(|r| MeshBrain { session: r.session.clone(), targets: r.targets.clone(), stopped: r.stopped.clone() })
     }
 }
 
