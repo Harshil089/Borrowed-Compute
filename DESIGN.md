@@ -148,4 +148,4 @@ Short and functional. Every motion answers "what just changed?":
 - **Core cells** fade between measured loads, and the load colour glides between bands.
 - **The command palette** (⌘K or Ctrl+K) grows in when clicked.
 
-Anything started from the keyboard switches instantly. Nothing loops for attention. Reduced motion turns all of it off.
+Anything started from the keyboard switches instantly. Nothing loops for attention, with one exception the owner asked for (2027-01-01): the small Hermit standing on the Agent page's message box plays one of thirty pixel animations after another, in random order, for as long as the agent is working on the open conversation. It is still when the agent is idle or waits for an approval, and under reduced motion. Reduced motion turns all of it off.
