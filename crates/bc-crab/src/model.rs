@@ -1,5 +1,5 @@
 //! Running the classifier: a question and a reply go in as a pair, and a score for each
-//! label comes out. One pair a call, since batching changes what a quantized model says.
+//! label of every head comes out of the one pass. One pair a call, since batching changes what a quantized model says.
 
 use std::path::Path;
 
@@ -14,7 +14,7 @@ const MAX_TOKENS: usize = 96;
 pub struct Model {
     tokenizer: Tokenizer,
     session: Session,
-    /// `question:label`, in the order the model scores them.
+    /// `head:label`, in the order the model scores them.
     labels: Vec<String>,
 }
 
@@ -29,8 +29,18 @@ impl Model {
         Ok(Self { tokenizer, session, labels })
     }
 
-    /// The likeliest of `question`'s labels for the pair, and how sure the model is of it.
-    pub fn pick(&mut self, question: &str, first: &str, second: &str) -> Result<(String, f32)> {
+    /// The likeliest of one head's labels for the pair, and how sure the model is of it.
+    pub fn pick(&mut self, head: &str, first: &str, second: &str) -> Result<(String, f32)> {
+        let scores = self.scores(first, second)?;
+        self.best(&scores, head)
+    }
+
+    pub fn best(&self, scores: &[f32], head: &str) -> Result<(String, f32)> {
+        best(&self.labels, scores, head)
+    }
+
+    /// Every head's scores for the pair, for `best` to choose from.
+    pub fn scores(&mut self, first: &str, second: &str) -> Result<Vec<f32>> {
         let encoded = self.tokenizer.encode((first, second), true).map_err(|e| anyhow!("{e}"))?;
         let length = encoded.get_ids().len();
         let tensor = |v: &[u32]| Tensor::from_array(([1, length], v.iter().map(|&x| i64::from(x)).collect::<Vec<_>>()));
@@ -40,7 +50,7 @@ impl Model {
             "token_type_ids" => tensor(encoded.get_type_ids())?,
         ])?;
         let (_, scores) = out["logits"].try_extract_tensor::<f32>()?;
-        best(&self.labels, scores, question)
+        Ok(scores.to_vec())
     }
 }
 

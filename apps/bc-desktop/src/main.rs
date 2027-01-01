@@ -12,6 +12,7 @@ mod lend;
 mod logs;
 mod agent;
 mod crab;
+mod crab_size;
 mod mesh;
 mod reader;
 #[cfg(target_os = "macos")]
@@ -1193,6 +1194,7 @@ fn main() {
             nearby_devices,
             crab::crab_model,
             crab::crab_read,
+            crab_size::crab_size,
             mesh::mesh_devices,
             mesh::mesh_plan,
             mesh::mesh_status,

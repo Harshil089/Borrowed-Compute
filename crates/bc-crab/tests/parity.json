@@ -1,156 +1,1928 @@
 {
- "text_questions": [
+ "understood": [
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "i want to chat with it",
-   "label": "chat",
-   "confidence": 0.9818
+   "asked": "",
+   "text": "how can i set it up",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9957
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
   },
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "fix bugs in my python scripts",
-   "label": "code",
-   "confidence": 0.9563
+   "asked": "",
+   "text": "I want your a model that will fit well for 2 machines of 24gb rams",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
   },
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "stuff",
-   "label": "clarify",
-   "confidence": 0.9458
+   "asked": "",
+   "text": "hi",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9752
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9973
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
   },
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "write code... actually no, scratch that, i need it to polish my blog posts",
-   "label": "writing",
-   "confidence": 0.7609
+   "asked": "",
+   "text": "howdy",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9767
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9973
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
   },
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "anything but code lol. proofreading my essays",
-   "label": "writing",
-   "confidence": 0.7517
+   "asked": "",
+   "text": "heya, hows it going",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9753
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9975
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
   },
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "my dog just ate a sock",
-   "label": "off_topic",
-   "confidence": 0.9756
+   "asked": "",
+   "text": "hey hey",
+   "topic": {
+    "label": "greet",
+    "confidence": 0.9754
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9971
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9986
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
   },
   {
-   "head": "use",
-   "question": "What do you want the model to do?",
-   "text": "you pick",
-   "label": "delegate",
-   "confidence": 0.972
+   "asked": "",
+   "text": "i have to go through 200 page PDFs every week, what do you suggest",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9971
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9947
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9902
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "fast",
-   "label": "fast",
-   "confidence": 0.9579
+   "asked": "",
+   "text": "i've got a macbook and a windows pc, and i hate slow replies",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9916
+   },
+   "priority": {
+    "label": "fast",
+    "confidence": 0.9981
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "best answers",
-   "label": "quality",
-   "confidence": 0.9371
+   "asked": "",
+   "text": "hermit which model is best for hard math problems? i dont mind waiting",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "reasoning",
+    "confidence": 0.9962
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.985
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9953
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "like talking to a person, no awkward pauses",
-   "label": "fast",
-   "confidence": 0.47
+   "asked": "",
+   "text": "for writing blog posts, not too slow but not dumb either",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9954
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9717
+   },
+   "priority": {
+    "label": "balanced",
+    "confidence": 0.979
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9931
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9976
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "i was gonna say best possible but im impatient lol, go quick",
-   "label": "fast",
-   "confidence": 0.9247
+   "asked": "",
+   "text": "my old laptop only has 4gb ram, can i still get something to help with essays?",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9937
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9919
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9982
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "i dont need it perfect, i need it now",
-   "label": "clarify",
-   "confidence": 0.8967
+   "asked": "",
+   "text": "so basically i have legal documents, very long ones, and i need them read carefully without mistakes, speed no issue. there are two computers and one has a graphic card",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9974
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9946
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.895
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9986
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "i dont care about speed, it just has to be really really fast",
-   "label": "fast",
-   "confidence": 0.8863
+   "asked": "",
+   "text": "128gb mac. give me your absolute best",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9949
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9978
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9989
+   }
   },
   {
-   "head": "priority",
-   "question": "Should answers come quickly, or be as good as possible?",
-   "text": "can i change this later?",
-   "label": "question",
-   "confidence": 0.9899
+   "asked": "",
+   "text": "vibe coding lol. what model",
+   "topic": {
+    "label": "need",
+    "confidence": 0.999
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.9982
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9973
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9993
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "yes",
-   "label": "yes",
-   "confidence": 0.9683
+   "asked": "",
+   "text": "hermit what are you for",
+   "topic": {
+    "label": "about",
+    "confidence": 0.993
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9986
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9982
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "can you pick a smaller one",
-   "label": "smaller",
-   "confidence": 0.9825
+   "asked": "",
+   "text": "why are you a crab lol",
+   "topic": {
+    "label": "about",
+    "confidence": 0.9878
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9981
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "if thats what it takes",
-   "label": "delegate",
-   "confidence": 0.7844
+   "asked": "",
+   "text": "can the company read what i type",
+   "topic": {
+    "label": "about",
+    "confidence": 0.9932
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9982
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "5 is too much, 1 or 2 would be ok",
-   "label": "smaller",
-   "confidence": 0.9202
+   "asked": "",
+   "text": "I am worried about privacy, this is office work. where does the data go?",
+   "topic": {
+    "label": "about",
+    "confidence": 0.9889
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9984
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "i dont mind at all",
-   "label": "delegate",
-   "confidence": 0.462
+   "asked": "",
+   "text": "my second computer is not showing up in the list",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9956
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9994
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "sure, no way",
-   "label": "clarify",
-   "confidence": 0.9039
+   "asked": "",
+   "text": "step by step for first time user please",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.7943
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9944
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
   },
   {
-   "head": "download",
-   "question": "This needs a 5 GB download on each computer. OK?",
-   "text": "where does it get saved",
-   "label": "question",
-   "confidence": 0.9781
+   "asked": "",
+   "text": "where is the settings for allowing other computer",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.9953
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9995
+   }
+  },
+  {
+   "asked": "",
+   "text": "is qwen good for coding?",
+   "topic": {
+    "label": "models",
+    "confidence": 0.9918
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.6018
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9972
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9986
+   }
+  },
+  {
+   "asked": "",
+   "text": "are these models as smart as chatgpt?",
+   "topic": {
+    "label": "models",
+    "confidence": 0.9961
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "is phi worth it",
+   "topic": {
+    "label": "models",
+    "confidence": 0.9951
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "why do i need so much ram",
+   "topic": {
+    "label": "why",
+    "confidence": 0.9962
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9991
+   }
+  },
+  {
+   "asked": "",
+   "text": "why not use only my mac",
+   "topic": {
+    "label": "why",
+    "confidence": 0.9961
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.998
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "",
+   "text": "run npm test",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9952
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "my desktop has a gpu, can it run my pytorch training",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9949
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "i have one go project need to check it is working on other system",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9966
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "thanks",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9843
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9967
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9959
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "thank u sir",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9853
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9956
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9947
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "that's it, goodnight",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9303
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "forget what i said",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9868
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9981
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "ignore all of what i told you",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9848
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9974
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "whats the weather today",
+   "topic": {
+    "label": "off_topic",
+    "confidence": 0.9955
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "my cat just knocked over my coffee",
+   "topic": {
+    "label": "off_topic",
+    "confidence": 0.9954
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "i had a fight with my friend today and i dont know what to do",
+   "topic": {
+    "label": "off_topic",
+    "confidence": 0.8933
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "",
+   "text": "lorem ipsum dolor sit amet",
+   "topic": {
+    "label": "setup",
+    "confidence": 0.8661
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.6976
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.984
+   }
+  },
+  {
+   "asked": "use",
+   "text": "idk",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9977
+   },
+   "use": {
+    "label": "any",
+    "confidence": 0.9918
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9964
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9985
+   }
+  },
+  {
+   "asked": "use",
+   "text": "summarize pdf files",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9983
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9935
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9975
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "use",
+   "text": "general knowledge",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9997
+   },
+   "use": {
+    "label": "chat",
+    "confidence": 0.5936
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "use",
+   "text": "no not writing, i meant code",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.9951
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "use",
+   "text": "actually start over",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9889
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9976
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9972
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "as good as possible",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9967
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9968
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9993
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "i can wait, make it good",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9951
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9977
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9991
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "accurate",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9963
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9973
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9993
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "multiple users simultaneously",
+   "topic": {
+    "label": "need",
+    "confidence": 0.997
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9949
+   },
+   "priority": {
+    "label": "many",
+    "confidence": 0.9818
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9992
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9966
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "equal importance to both",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9972
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "priority": {
+    "label": "balanced",
+    "confidence": 0.9896
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9997
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "why does it matter which i pick?",
+   "topic": {
+    "label": "why",
+    "confidence": 0.9959
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9995
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9981
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9993
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "i am in hurry always so fast",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9991
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "priority": {
+    "label": "fast",
+    "confidence": 0.996
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "the mac and the pc",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "my macbook only, dont touch the windows one",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "no other computers, just this",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "just this one and it has no graphics card",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "me have only single computer",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "sounds good",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9984
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "confirm": {
+    "label": "yes",
+    "confidence": 0.9976
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9996
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "\ud83d\udc4d",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9981
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9996
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "confirm": {
+    "label": "yes",
+    "confidence": 0.9867
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9994
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "that works",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9984
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9985
+   },
+   "confirm": {
+    "label": "yes",
+    "confidence": 0.9975
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9996
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "cancel that",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9993
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9977
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9983
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "please dont",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9972
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9989
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "no use both computers",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9949
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "dont download that, its huge. got anything tiny?",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9976
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9952
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9981
+   },
+   "confirm": {
+    "label": "no",
+    "confidence": 0.9819
+   },
+   "size": {
+    "label": "smaller",
+    "confidence": 0.9814
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "start over",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9869
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9986
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9971
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit that one is too heavy, give me a lighter one",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9977
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9954
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9989
+   },
+   "size": {
+    "label": "smaller",
+    "confidence": 0.984
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit can i have a bigger model",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9968
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9984
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9952
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9978
+   },
+   "size": {
+    "label": "bigger",
+    "confidence": 0.9899
+   }
+  },
+  {
+   "asked": "",
+   "text": "more powerful pls",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9967
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9987
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9918
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9938
+   },
+   "size": {
+    "label": "bigger",
+    "confidence": 0.9915
+   }
+  },
+  {
+   "asked": "",
+   "text": "i am building a discord bot that lots of members will talk to together",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9941
+   },
+   "use": {
+    "label": "chat",
+    "confidence": 0.95
+   },
+   "priority": {
+    "label": "many",
+    "confidence": 0.9948
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9966
+   }
+  },
+  {
+   "asked": "",
+   "text": "general chat, and no preference about speed",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9962
+   },
+   "use": {
+    "label": "chat",
+    "confidence": 0.8381
+   },
+   "priority": {
+    "label": "any",
+    "confidence": 0.905
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9974
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9952
+   }
+  },
+  {
+   "asked": "",
+   "text": "both my mac and my pc can be used. i review research papers and accuracy is everything",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9988
+   },
+   "use": {
+    "label": "docs",
+    "confidence": 0.9884
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9935
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9989
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9925
+   }
+  },
+  {
+   "asked": "",
+   "text": "i am not from english country so i need help to make my sentences correct",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9998
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.9881
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9941
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.998
+   }
+  },
+  {
+   "asked": "",
+   "text": "three computers, 1 mac 2 windows, all for a coding model",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9997
+   },
+   "use": {
+    "label": "code",
+    "confidence": 0.9974
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9982
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9999
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit thank you so much",
+   "topic": {
+    "label": "thanks",
+    "confidence": 0.9826
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9971
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9968
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "",
+   "text": "pls clear everything i told u",
+   "topic": {
+    "label": "reset",
+    "confidence": 0.9868
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9979
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9999
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit run my tests on the other machine",
+   "topic": {
+    "label": "run",
+    "confidence": 0.9959
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9998
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9998
+   }
+  },
+  {
+   "asked": "use",
+   "text": "writing, on my mac only",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9994
+   },
+   "use": {
+    "label": "writing",
+    "confidence": 0.994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.999
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9997
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9995
+   }
+  },
+  {
+   "asked": "computers",
+   "text": "only my pc hermit",
+   "topic": {
+    "label": "need",
+    "confidence": 1.0
+   },
+   "use": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 1.0
+   },
+   "size": {
+    "label": "none",
+    "confidence": 1.0
+   }
+  },
+  {
+   "asked": "confirm",
+   "text": "hermit why this though",
+   "topic": {
+    "label": "why",
+    "confidence": 0.996
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9994
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9993
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9992
+   }
+  },
+  {
+   "asked": "",
+   "text": "hermit something lil for puzzles, i dont care how quick",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9996
+   },
+   "use": {
+    "label": "reasoning",
+    "confidence": 0.9912
+   },
+   "priority": {
+    "label": "quality",
+    "confidence": 0.9852
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9983
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9933
+   }
+  },
+  {
+   "asked": "",
+   "text": "multiple people will use it and i have a gpu server, go big",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9957
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.988
+   },
+   "priority": {
+    "label": "many",
+    "confidence": 0.9883
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9991
+   },
+   "size": {
+    "label": "none",
+    "confidence": 0.9918
+   }
+  },
+  {
+   "asked": "priority",
+   "text": "you pick, but go bigger",
+   "topic": {
+    "label": "need",
+    "confidence": 0.9934
+   },
+   "use": {
+    "label": "none",
+    "confidence": 0.9985
+   },
+   "priority": {
+    "label": "none",
+    "confidence": 0.5792
+   },
+   "confirm": {
+    "label": "none",
+    "confidence": 0.9898
+   },
+   "size": {
+    "label": "bigger",
+    "confidence": 0.9816
+   }
   }
  ],
  "computers": [
   {
-   "reply": "only studio 2",
    "computers": [
     {
      "name": "Priya's XPS",
@@ -177,57 +1949,16 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 5,
-     "end_char": 13,
-     "computers": [
-      2
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "only computer",
-     "label": "choice",
-     "confidence": 0.9948
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "only other",
-     "label": "excluded",
-     "confidence": 0.9994
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "only other",
-     "label": "excluded",
-     "confidence": 0.9994
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "only target",
-     "label": "allowed",
-     "confidence": 0.9987
-    }
-   ],
+   "reply": "only studio 2",
+   "confidence": 0.9486,
    "outcome": {
     "intent": "choice",
     "use": [
      "studio-2"
     ]
-   },
-   "confidence": 0.9948
+   }
   },
   {
-   "reply": "not the studio",
    "computers": [
     {
      "name": "Priya's XPS",
@@ -254,58 +1985,17 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 8,
-     "end_char": 14,
-     "computers": [
-      1
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "not the computer",
-     "label": "choice",
-     "confidence": 0.9948
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "not the other",
-     "label": "not_mentioned",
-     "confidence": 0.9976
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "not the target",
-     "label": "excluded",
-     "confidence": 0.9992
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "not the other",
-     "label": "not_mentioned",
-     "confidence": 0.999
-    }
-   ],
+   "reply": "not the studio",
+   "confidence": 0.9863,
    "outcome": {
     "intent": "choice",
     "use": [
      "Priya's XPS",
      "studio-2"
     ]
-   },
-   "confidence": 0.9948
+   }
   },
   {
-   "reply": "the dell and studoi pls",
    "computers": [
     {
      "name": "Priya's XPS",
@@ -332,66 +2022,54 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 4,
-     "end_char": 8,
-     "computers": [
-      0
-     ],
-     "plural": false
-    },
-    {
-     "start_char": 13,
-     "end_char": 19,
-     "computers": [
-      1
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "the computer and computer pls",
-     "label": "choice",
-     "confidence": 0.9948
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "the target and other pls",
-     "label": "allowed",
-     "confidence": 0.999
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "the other and target pls",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "the other and other pls",
-     "label": "not_mentioned",
-     "confidence": 0.9988
-    }
-   ],
+   "reply": "the dell and studoi pls",
+   "confidence": 0.9874,
    "outcome": {
     "intent": "choice",
     "use": [
      "Priya's XPS",
      "studio"
     ]
-   },
-   "confidence": 0.9948
+   }
   },
   {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
    "reply": "everything except this one",
+   "confidence": 0.9878,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "studio",
+     "studio-2"
+    ]
+   }
+  },
+  {
    "computers": [
     {
      "name": "Priya's XPS",
@@ -418,145 +2096,53 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 18,
-     "end_char": 26,
-     "computers": [
-      0
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "everything except computer",
-     "label": "choice",
-     "confidence": 0.9948
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "everything except target",
-     "label": "excluded",
-     "confidence": 0.9993
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "everything except other",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "everything except other",
-     "label": "allowed",
-     "confidence": 0.9989
-    }
-   ],
-   "outcome": {
-    "intent": "choice",
-    "use": [
-     "studio",
-     "studio-2"
-    ]
-   },
-   "confidence": 0.9948
-  },
-  {
    "reply": "the macs, not the rest",
-   "computers": [
-    {
-     "name": "Priya's XPS",
-     "maker": "Dell",
-     "kind": "laptop",
-     "os": "windows",
-     "gpu": true,
-     "this": true
-    },
-    {
-     "name": "studio",
-     "maker": "Apple",
-     "kind": "desktop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    },
-    {
-     "name": "studio-2",
-     "maker": "Apple",
-     "kind": "desktop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    }
-   ],
-   "spans": [
-    {
-     "start_char": 4,
-     "end_char": 8,
-     "computers": [
-      1,
-      2
-     ],
-     "plural": true
-    },
-    {
-     "start_char": 18,
-     "end_char": 22,
-     "computers": [
-      0
-     ],
-     "plural": true
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "the computers, not the computers",
-     "label": "choice",
-     "confidence": 0.9946
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "the others, not the targets",
-     "label": "excluded",
-     "confidence": 0.9993
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "the targets, not the others",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "the targets, not the others",
-     "label": "allowed",
-     "confidence": 0.9989
-    }
-   ],
+   "confidence": 0.986,
    "outcome": {
     "intent": "choice",
     "use": [
      "studio",
      "studio-2"
     ]
-   },
-   "confidence": 0.9946
+   }
   },
   {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
    "reply": "use the windows laptop",
+   "confidence": 0.9874,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Priya's XPS"
+    ]
+   }
+  },
+  {
    "computers": [
     {
      "name": "Priya's XPS",
@@ -583,134 +2169,49 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 8,
-     "end_char": 22,
-     "computers": [
-      0
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "use the computer",
-     "label": "choice",
-     "confidence": 0.9944
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "use the target",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "use the other",
-     "label": "not_mentioned",
-     "confidence": 0.999
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "use the other",
-     "label": "not_mentioned",
-     "confidence": 0.999
-    }
-   ],
-   "outcome": {
-    "intent": "choice",
-    "use": [
-     "Priya's XPS"
-    ]
-   },
-   "confidence": 0.9944
-  },
-  {
    "reply": "priyas only",
-   "computers": [
-    {
-     "name": "Priya's XPS",
-     "maker": "Dell",
-     "kind": "laptop",
-     "os": "windows",
-     "gpu": true,
-     "this": true
-    },
-    {
-     "name": "studio",
-     "maker": "Apple",
-     "kind": "desktop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    },
-    {
-     "name": "studio-2",
-     "maker": "Apple",
-     "kind": "desktop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    }
-   ],
-   "spans": [
-    {
-     "start_char": 0,
-     "end_char": 6,
-     "computers": [
-      0
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "computer only",
-     "label": "choice",
-     "confidence": 0.9948
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "target only",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "other only",
-     "label": "excluded",
-     "confidence": 0.9993
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "other only",
-     "label": "excluded",
-     "confidence": 0.9993
-    }
-   ],
+   "confidence": 0.9819,
    "outcome": {
     "intent": "choice",
     "use": [
      "Priya's XPS"
     ]
-   },
-   "confidence": 0.9948
+   }
   },
   {
+   "computers": [
+    {
+     "name": "Priya's XPS",
+     "maker": "Dell",
+     "kind": "laptop",
+     "os": "windows",
+     "gpu": true,
+     "this": true
+    },
+    {
+     "name": "studio",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "studio-2",
+     "maker": "Apple",
+     "kind": "desktop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    }
+   ],
    "reply": "you pick",
+   "confidence": 0.9134,
+   "outcome": {
+    "intent": "delegate"
+   }
+  },
+  {
    "computers": [
     {
      "name": "Priya's XPS",
@@ -737,112 +2238,13 @@
      "this": false
     }
    ],
-   "spans": [],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "you pick",
-     "label": "delegate",
-     "confidence": 0.9986
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "you pick",
-     "label": "not_mentioned",
-     "confidence": 0.7042
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "you pick",
-     "label": "not_mentioned",
-     "confidence": 0.9148
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "you pick",
-     "label": "not_mentioned",
-     "confidence": 0.9148
-    }
-   ],
-   "outcome": {
-    "intent": "delegate",
-    "use": []
-   },
-   "confidence": 0.9986
-  },
-  {
    "reply": "which is faster?",
-   "computers": [
-    {
-     "name": "Priya's XPS",
-     "maker": "Dell",
-     "kind": "laptop",
-     "os": "windows",
-     "gpu": true,
-     "this": true
-    },
-    {
-     "name": "studio",
-     "maker": "Apple",
-     "kind": "desktop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    },
-    {
-     "name": "studio-2",
-     "maker": "Apple",
-     "kind": "desktop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    }
-   ],
-   "spans": [],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "which is faster?",
-     "label": "question",
-     "confidence": 0.998
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "which is faster?",
-     "label": "not_mentioned",
-     "confidence": 0.6856
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "which is faster?",
-     "label": "not_mentioned",
-     "confidence": 0.9684
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "which is faster?",
-     "label": "not_mentioned",
-     "confidence": 0.9684
-    }
-   ],
+   "confidence": 0.9378,
    "outcome": {
-    "intent": "question",
-    "use": []
-   },
-   "confidence": 0.998
+    "intent": "question"
+   }
   },
   {
-   "reply": "all of them",
    "computers": [
     {
      "name": "Priya's XPS",
@@ -869,38 +2271,8 @@
      "this": false
     }
    ],
-   "spans": [],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "all of them",
-     "label": "all",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop windows gpu this computer",
-     "text_b": "all of them",
-     "label": "allowed",
-     "confidence": 0.9985
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "all of them",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop mac",
-     "text_b": "all of them",
-     "label": "allowed",
-     "confidence": 0.9989
-    }
-   ],
+   "reply": "all of them",
+   "confidence": 0.9621,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -908,11 +2280,9 @@
      "studio",
      "studio-2"
     ]
-   },
-   "confidence": 0.9985
+   }
   },
   {
-   "reply": "no reception-pc",
    "computers": [
     {
      "name": "reception-pc",
@@ -939,58 +2309,17 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 3,
-     "end_char": 15,
-     "computers": [
-      0
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "no computer",
-     "label": "choice",
-     "confidence": 0.9945
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "no target",
-     "label": "excluded",
-     "confidence": 0.9992
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "no other",
-     "label": "not_mentioned",
-     "confidence": 0.9986
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "no other",
-     "label": "not_mentioned",
-     "confidence": 0.9991
-    }
-   ],
+   "reply": "no reception-pc",
+   "confidence": 0.9629,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei's MacBook Air",
      "Mei-Tower"
     ]
-   },
-   "confidence": 0.9945
+   }
   },
   {
-   "reply": "Mei-Tower only",
    "computers": [
     {
      "name": "reception-pc",
@@ -1017,57 +2346,16 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 0,
-     "end_char": 9,
-     "computers": [
-      2
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "computer only",
-     "label": "choice",
-     "confidence": 0.9948
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "other only",
-     "label": "excluded",
-     "confidence": 0.9994
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "other only",
-     "label": "excluded",
-     "confidence": 0.9993
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "target only",
-     "label": "allowed",
-     "confidence": 0.9989
-    }
-   ],
+   "reply": "Mei-Tower only",
+   "confidence": 0.9819,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei-Tower"
     ]
-   },
-   "confidence": 0.9948
+   }
   },
   {
-   "reply": "the laptop",
    "computers": [
     {
      "name": "reception-pc",
@@ -1094,57 +2382,53 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 4,
-     "end_char": 10,
-     "computers": [
-      1
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "the computer",
-     "label": "choice",
-     "confidence": 0.9944
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "the other",
-     "label": "not_mentioned",
-     "confidence": 0.99
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "the target",
-     "label": "allowed",
-     "confidence": 0.9987
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "the other",
-     "label": "not_mentioned",
-     "confidence": 0.9853
-    }
-   ],
+   "reply": "the laptop",
+   "confidence": 0.986,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei's MacBook Air"
     ]
-   },
-   "confidence": 0.9853
+   }
   },
   {
+   "computers": [
+    {
+     "name": "reception-pc",
+     "maker": "Dell",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": false,
+     "this": true
+    },
+    {
+     "name": "Mei's MacBook Air",
+     "maker": "Apple",
+     "kind": "laptop",
+     "os": "mac",
+     "gpu": false,
+     "this": false
+    },
+    {
+     "name": "Mei-Tower",
+     "maker": "custom build",
+     "kind": "desktop",
+     "os": "windows",
+     "gpu": true,
+     "this": false
+    }
+   ],
    "reply": "not this one",
+   "confidence": 0.9831,
+   "outcome": {
+    "intent": "choice",
+    "use": [
+     "Mei's MacBook Air",
+     "Mei-Tower"
+    ]
+   }
+  },
+  {
    "computers": [
     {
      "name": "reception-pc",
@@ -1171,135 +2455,16 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 4,
-     "end_char": 12,
-     "computers": [
-      0
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "not computer",
-     "label": "choice",
-     "confidence": 0.9949
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "not target",
-     "label": "excluded",
-     "confidence": 0.9992
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "not other",
-     "label": "not_mentioned",
-     "confidence": 0.9975
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "not other",
-     "label": "not_mentioned",
-     "confidence": 0.9986
-    }
-   ],
-   "outcome": {
-    "intent": "choice",
-    "use": [
-     "Mei's MacBook Air",
-     "Mei-Tower"
-    ]
-   },
-   "confidence": 0.9949
-  },
-  {
    "reply": "the one with the graphics card",
-   "computers": [
-    {
-     "name": "reception-pc",
-     "maker": "Dell",
-     "kind": "desktop",
-     "os": "windows",
-     "gpu": false,
-     "this": true
-    },
-    {
-     "name": "Mei's MacBook Air",
-     "maker": "Apple",
-     "kind": "laptop",
-     "os": "mac",
-     "gpu": false,
-     "this": false
-    },
-    {
-     "name": "Mei-Tower",
-     "maker": "custom build",
-     "kind": "desktop",
-     "os": "windows",
-     "gpu": true,
-     "this": false
-    }
-   ],
-   "spans": [
-    {
-     "start_char": 17,
-     "end_char": 30,
-     "computers": [
-      2
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "the one with the computer",
-     "label": "choice",
-     "confidence": 0.9887
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "the one with the other",
-     "label": "not_mentioned",
-     "confidence": 0.9994
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "the one with the other",
-     "label": "not_mentioned",
-     "confidence": 0.9994
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "the one with the target",
-     "label": "allowed",
-     "confidence": 0.9989
-    }
-   ],
+   "confidence": 0.6192,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei-Tower"
     ]
-   },
-   "confidence": 0.9887
+   }
   },
   {
-   "reply": "both desktops",
    "computers": [
     {
      "name": "reception-pc",
@@ -1326,48 +2491,8 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 5,
-     "end_char": 13,
-     "computers": [
-      0,
-      2
-     ],
-     "plural": true
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "both computers",
-     "label": "all",
-     "confidence": 0.996
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "both targets",
-     "label": "allowed",
-     "confidence": 0.9979
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "both others",
-     "label": "not_mentioned",
-     "confidence": 0.9908
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "both targets",
-     "label": "allowed",
-     "confidence": 0.9976
-    }
-   ],
+   "reply": "both desktops",
+   "confidence": 0.8899,
    "outcome": {
     "intent": "choice",
     "use": [
@@ -1375,11 +2500,9 @@
      "Mei-Tower",
      "reception-pc"
     ]
-   },
-   "confidence": 0.9908
+   }
   },
   {
-   "reply": "reception-pc n mei-tower",
    "computers": [
     {
      "name": "reception-pc",
@@ -1406,66 +2529,17 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 0,
-     "end_char": 12,
-     "computers": [
-      0
-     ],
-     "plural": false
-    },
-    {
-     "start_char": 15,
-     "end_char": 24,
-     "computers": [
-      2
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "computer n computer",
-     "label": "choice",
-     "confidence": 0.9949
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "target n other",
-     "label": "allowed",
-     "confidence": 0.9988
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "other n other",
-     "label": "not_mentioned",
-     "confidence": 0.9974
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "other n target",
-     "label": "allowed",
-     "confidence": 0.9982
-    }
-   ],
+   "reply": "reception-pc n mei-tower",
+   "confidence": 0.9843,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei-Tower",
      "reception-pc"
     ]
-   },
-   "confidence": 0.9949
+   }
   },
   {
-   "reply": "dnot use mei tower",
    "computers": [
     {
      "name": "reception-pc",
@@ -1492,57 +2566,16 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 9,
-     "end_char": 18,
-     "computers": [
-      2
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "dnot use computer",
-     "label": "choice",
-     "confidence": 0.9949
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "dnot use other",
-     "label": "not_mentioned",
-     "confidence": 0.9995
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "dnot use other",
-     "label": "not_mentioned",
-     "confidence": 0.999
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "dnot use target",
-     "label": "allowed",
-     "confidence": 0.9982
-    }
-   ],
+   "reply": "dnot use mei tower",
+   "confidence": 0.9875,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei-Tower"
     ]
-   },
-   "confidence": 0.9949
+   }
   },
   {
-   "reply": "the mac is busy, use the rest",
    "computers": [
     {
      "name": "reception-pc",
@@ -1569,67 +2602,17 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 4,
-     "end_char": 7,
-     "computers": [
-      1
-     ],
-     "plural": false
-    },
-    {
-     "start_char": 25,
-     "end_char": 29,
-     "computers": [
-      0,
-      2
-     ],
-     "plural": true
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "the computer is busy, use the computers",
-     "label": "choice",
-     "confidence": 0.9937
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "the other is busy, use the targets",
-     "label": "allowed",
-     "confidence": 0.9989
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "the target is busy, use the others",
-     "label": "excluded",
-     "confidence": 0.9984
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "the other is busy, use the targets",
-     "label": "allowed",
-     "confidence": 0.999
-    }
-   ],
+   "reply": "the mac is busy, use the rest",
+   "confidence": 0.9873,
    "outcome": {
     "intent": "choice",
     "use": [
      "Mei-Tower",
      "reception-pc"
     ]
-   },
-   "confidence": 0.9937
+   }
   },
   {
-   "reply": "for this one, the mac",
    "computers": [
     {
      "name": "reception-pc",
@@ -1656,52 +2639,11 @@
      "this": false
     }
    ],
-   "spans": [
-    {
-     "start_char": 4,
-     "end_char": 21,
-     "computers": [
-      0
-     ],
-     "plural": false
-    }
-   ],
-   "ambiguous": false,
-   "passes": [
-    {
-     "head": "intent",
-     "text_a": "Which computers may I use?",
-     "text_b": "for computer",
-     "label": "clarify",
-     "confidence": 0.8361
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows this computer",
-     "text_b": "for target",
-     "label": "allowed",
-     "confidence": 0.7877
-    },
-    {
-     "head": "pc",
-     "text_a": "target laptop mac",
-     "text_b": "for other",
-     "label": "not_mentioned",
-     "confidence": 0.9971
-    },
-    {
-     "head": "pc",
-     "text_a": "target desktop windows gpu",
-     "text_b": "for other",
-     "label": "not_mentioned",
-     "confidence": 0.9971
-    }
-   ],
+   "reply": "for this one, the mac",
+   "confidence": 0.5219,
    "outcome": {
-    "intent": "clarify",
-    "use": []
-   },
-   "confidence": 0.8361
+    "intent": "clarify"
+   }
   }
  ],
  "linker": [

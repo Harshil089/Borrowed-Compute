@@ -227,6 +227,48 @@ pub async fn resolve_model(name: &str) -> Result<(String, String, Option<String>
     bail!("unknown model {name:?}: paste a Hugging Face link or the https address of a .gguf file, or give a name from `sidle mesh plan`")
 }
 
+/// Whether a model on the planner's list fits computers that are not here to be measured.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct Fit {
+    pub name: String,
+    pub url: String,
+    /// The size of its file.
+    pub gb: f64,
+    /// The fewest of the computers, the largest first, that hold it; `None` when all of
+    /// them together cannot.
+    pub needs: Option<usize>,
+}
+
+/// Sizes every model on the list for computers with `free_gb` of memory free, by the
+/// planner's own rules. Only memory is asked: how fast it would run depends on what each
+/// computer measures, so nothing here says.
+pub fn fits(free_gb: &[f64]) -> Vec<Fit> {
+    let mut free: Vec<f64> = free_gb.iter().copied().filter(|g| g.is_finite() && *g > 0.0).take(16).collect();
+    free.sort_by(|a, b| b.total_cmp(a));
+    let devices: Vec<Device> = free
+        .iter()
+        .enumerate()
+        .map(|(i, g)| Device { name: i.to_string(), mem_bytes: (g * (1u64 << 30) as f64 * MEMORY_SHARE) as u64, mem_bw: 50e9, ..Default::default() })
+        .collect();
+    // The planner searches at most eight devices, so more are counted by their memory.
+    let holds = |model: &Model, n: usize| {
+        let some = &devices[..n];
+        if n > 8 {
+            return some.iter().map(|d| d.mem_bytes / model.layer_bytes.max(1)).sum::<u64>() >= u64::from(model.layers) + model.extra_bytes.div_ceil(model.layer_bytes.max(1));
+        }
+        let links = Links::new(n, Link { rtt_ms: 1.0, bw: 100e6 });
+        !plan::plan(model, some, &links, &Options::default()).pipelines.is_empty()
+    };
+    plan::catalog()
+        .into_iter()
+        .filter_map(|m| {
+            let gb = (m.layer_bytes * u64::from(m.layers) + m.extra_bytes) as f64 / (1u64 << 30) as f64;
+            let needs = (1..=devices.len()).find(|&n| holds(&m, n));
+            Some(Fit { url: m.url.clone()?, name: m.name, gb, needs })
+        })
+        .collect()
+}
+
 /// What the planner needs of a model: from the catalog by name, else from its file's
 /// header, without downloading the weights.
 pub async fn model_for(model: &str) -> Result<Model> {
@@ -498,5 +540,18 @@ mod tests {
         let split = Plan { pipelines: vec![pipe(vec![stage(0, 0..14), stage(1, 14..28)])], unused: vec![] };
         let small_room = context_room(&spec, &split, &[&big, &small], kv);
         assert!(small_room < room && small_room > 0, "{small_room} vs {room}");
+    }
+
+    #[test]
+    fn two_described_computers_are_sized_by_the_planners_rules() {
+        // Two 24 GB computers with three quarters free.
+        let fits = fits(&[18.0, 18.0]);
+        let get = |name: &str| fits.iter().find(|f| f.name == name).unwrap();
+        assert_eq!(get("qwen3.5-9b").needs, Some(1));
+        assert_eq!(get("qwen3.6-35b-a3b").needs, Some(2), "{:?}", get("qwen3.6-35b-a3b"));
+        assert_eq!(get("llama-3.3-70b").needs, None);
+        assert!(super::fits(&[]).iter().all(|f| f.needs.is_none()));
+        // The largest computer is tried first, whatever order they were said in.
+        assert_eq!(super::fits(&[4.0, 64.0]).iter().find(|f| f.name == "qwen3.8-27b").unwrap().needs, Some(1));
     }
 }

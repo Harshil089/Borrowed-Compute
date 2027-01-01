@@ -129,9 +129,11 @@ Both apps are a sidebar and a main area.
 - **Switches, checkboxes and segmented controls:** follow macOS, filled with the accent.
 - **Dialogs and the command palette:** frosted sheets that grow from the top.
 
-## The crab
+## Hermit
 
-Owner decision, 2026-12-31: a small crab icon in the bottom right corner of every signed-in page opens a pop-up chat. It is the one place with chat bubbles. The crab is its own pixel drawing in one colour, on an ink circle (near-white in dark mode). Its suggestions are a list of what would change, from what to what, applied only by Apply; the fields concerned get a dashed outline. A typed reply is always said back ("Read as: …") with a way to take it back, and below the model's confidence threshold the crab asks again instead of guessing.
+Owner decision, 2026-12-31: a small crab icon in the bottom right corner of every signed-in page opens a pop-up chat. It can be dragged, or moved with the arrow keys, and stays where it was put; the chat opens toward the free side, and the icon steps off any approval or pairing control. It is the one place with chat bubbles. The bot is called Hermit (renamed from "Crab", owner decision 2027-01-01); the icon stays its own pixel drawing in one colour, on an ink circle (near-white in dark mode).
+
+It is a typed conversation: after the opening message there are no option buttons (owner decision 2027-01-01). Hermit asks only for what it is missing, remembers what was said, and every reply restates what it took in, so a wrong reading shows and is put right by typing. Its suggestion is a list of what would change, from what to what, applied only by Apply or a typed yes, with Undo; the fields concerned get a dashed outline. Sizes and speeds it states are the planner's; what it assumes, it says.
 
 ## Motion
 
