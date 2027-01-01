@@ -1,0 +1,8 @@
+/* The small Hermit standing on the Agent page's message box (perch.js). It has its own
+   row, so it covers nothing and rides up as the box grows. */
+.perch { align-self: flex-start; flex: none; width: 64px; height: 40px; margin: -8px 0 -10px 12px; padding: 0; border-radius: 6px; background: transparent; box-shadow: none; color: var(--ink); }
+.perch:hover:not(:disabled) { background: transparent; }
+.perch:active:not(:disabled) { transform: none; }
+.perch svg { display: block; width: 64px; height: 40px; fill: currentColor; shape-rendering: crispEdges; }
+/* One Hermit on a screen: while he stands on the message box, the corner one is away. */
+#app-view:has(#lend-view:not(.hidden) [data-page="agent"]:not(.hidden) .agent:not([data-view="memory"])) .crab-icon { display: none; }

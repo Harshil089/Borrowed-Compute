@@ -219,6 +219,8 @@ icon.title = `Chat with Hermit (${window.motion.mod}J). Drag or use the arrow ke
 icon.setAttribute("aria-keyshortcuts", "ArrowUp ArrowDown ArrowLeft ArrowRight");
 icon.innerHTML = `${crab}<span class="crab-hi" aria-hidden="true">Hi</span>`;
 $("app-view").append(root, note, icon);
+// On the Agent page the corner button is away and Hermit on the message box stands in.
+const perch = $("agent-perch");
 const log = root.querySelector(".crab-log");
 const input = root.querySelector("input");
 
@@ -340,6 +342,7 @@ function open() {
   hush();
   note.classList.add("hidden");
   icon.setAttribute("aria-expanded", "true");
+  perch.setAttribute("aria-expanded", "true");
   shown = "";
   place();
   invoke("crab_model").then((to) => to && modelState(to)).catch(() => {});
@@ -352,9 +355,10 @@ function close() {
   const had = root.contains(document.activeElement);
   root.classList.add("hidden");
   icon.setAttribute("aria-expanded", "false");
+  perch.setAttribute("aria-expanded", "false");
   mark();
   if (had) {
-    icon.focus({ preventScroll: true });
+    (icon.getClientRects().length ? icon : perch).focus({ preventScroll: true });
     // Focus handed back from the chat is no arrival, so no second greeting.
     hush();
   }
@@ -412,6 +416,8 @@ addEventListener("scroll", () => { if (!drag) place(); }, { capture: true, passi
 // Controls appear with requests, pages and polls; this follows them.
 setInterval(() => { if (!drag && !document.hidden) place(); }, 400);
 place();
+perch.addEventListener("click", toggle);
+perch.title = `Chat with Hermit (${window.motion.mod}J)`;
 note.addEventListener("click", (e) => {
   if (!e.target.closest("[data-act=undo]")) return;
   undo?.();
@@ -436,7 +442,7 @@ document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "j") {
     e.preventDefault();
     toggle();
-  } else if (e.key === "Escape" && isOpen() && (root.contains(e.target) || e.target === icon)) {
+  } else if (e.key === "Escape" && isOpen() && (root.contains(e.target) || e.target === icon || e.target === perch)) {
     e.preventDefault();
     close();
   }

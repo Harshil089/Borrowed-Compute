@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="client.css">
   <link rel="stylesheet" href="lend.css">
   <link rel="stylesheet" href="crab.css">
+  <link rel="stylesheet" href="perch.css">
 </head>
 <body>
   <svg class="sprite" aria-hidden="true">
@@ -343,6 +344,7 @@
           <form id="agent-form" class="agent-compose">
             <div id="agent-nomodel" class="banner warn hidden">No model is running. <button id="agent-to-mesh" type="button" class="link">Start one on the Mesh page</button> or <button id="agent-to-server" type="button" class="link">set a model server</button>. huggingface.co/unsloth/Qwen3-8B-GGUF is the fastest for tool use.</div>
             <div id="agent-error" class="banner bad selectable hidden" role="alert"></div>
+            <button id="agent-perch" type="button" class="perch" aria-label="Chat with Hermit" aria-expanded="false" title="Chat with Hermit"><svg viewBox="0 0 32 20" aria-hidden="true"><path/></svg></button>
             <div class="agent-box">
               <textarea id="agent-input" rows="1" placeholder="Ask something, or give it a task in the folder" aria-label="Message" autocomplete="off"></textarea>
               <div class="agent-controls">
@@ -595,6 +597,7 @@
   <script src="app.js"></script>
   <script src="lend.js"></script>
   <script src="mesh.js"></script>
+  <script src="perch.js"></script>
   <script src="agent.js"></script>
   <script src="crab-read.js"></script>
   <script src="crab-talk.js"></script>

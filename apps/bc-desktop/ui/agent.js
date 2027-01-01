@@ -313,6 +313,7 @@ const waiting = (id) => !!logs.get(id)?.querySelector(".a-step.asks");
 function tick() {
   const began = working.get(current);
   $("agent-working").classList.toggle("hidden", !began || waiting(current));
+  window.hermitPerch.work(!!began && !waiting(current));
   if (began) $("agent-working").lastElementChild.textContent = `Working, ${window.motion.since((Date.now() - began) / 1000)}`;
 }
 setInterval(() => working.has(current) && tick(), 1000);
