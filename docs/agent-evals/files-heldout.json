@@ -1,0 +1,14 @@
+[
+  {"message": "make the window width 1024", "folder": "edit-heldout/game", "files": {"settings.ini": {"has": ["[window]", "width = 1024\n", "height = 600\n", "title = Maze\n"], "lacks": ["800"]}}},
+  {"message": "rename calcScr to calculateScore in the whole project", "folder": "edit-heldout/game", "files": {"score.js": {"has": ["export function calculateScore(coins) {", "return coins * 10;"], "lacks": ["calcScr"]}, "main.js": {"has": ["import { calculateScore } from \"./score.js\";", "console.log(calculateScore(3));"], "lacks": ["calcScr"]}}},
+  {"message": "add dist/ to .gitignore", "folder": "edit-heldout/game", "files": {".gitignore": {"has": ["node_modules/\n"], "once": ["node_modules/", "dist/"]}}},
+  {"message": "create CHANGELOG.md with the single line: First release", "folder": "edit-heldout/game", "files": {"CHANGELOG.md": {"once": ["First release"], "lacks": ["```"]}}},
+  {"message": "the fine in lib/fines.py should be days late times the rate, not plus. fix it", "folder": "edit-heldout/library", "files": {"lib/fines.py": {"has": ["RATE = 5\n", "def fine(days_late):\n    return "], "lacks": ["days_late + RATE"], "once": ["def fine", "return"]}}},
+  {"message": "the next book club meeting moved to 11 June, update the README", "folder": "edit-heldout/library", "files": {"README.md": {"has": ["# Book club", "Next meeting: 11 June", "Host: Priya"], "lacks": ["4 June"]}}},
+  {"message": "add Ulysses by Joyce to data/books.csv", "folder": "edit-heldout/library", "files": {"data/books.csv": {"has": ["title,author\n", "Dune,Herbert\n", "Emma,Austen\n"], "once": ["Ulysses,Joyce"]}}},
+  {"message": "take Jonas off the members list", "folder": "edit-heldout/library", "files": {"notes/members.txt": {"has": ["Priya", "Mei"], "lacks": ["Jonas"]}}},
+  {"message": "change the loan period in the rules from 21 days to 14", "folder": "edit-heldout/library", "files": {"notes/rules.md": {"has": ["# Rules", "Return books in 14 days.", "2. No food near the shelves."], "lacks": ["21"]}}},
+  {"message": "set the window to 1280 wide and 720 high", "folder": "edit-heldout/game", "files": {"settings.ini": {"has": ["[window]", "width = 1280\n", "height = 720\n", "title = Maze\n"], "lacks": ["800", "600"]}}},
+  {"message": "yes, do it", "folder": "edit-heldout/game", "before": ["can you change the window title in settings.ini to Labyrinth?"], "files": {"settings.ini": {"has": ["[window]", "width = 800\n", "height = 600\n", "title = Labyrinth\n"]}}},
+  {"message": "who is hosting the book club? just tell me, don't edit anything", "folder": "edit-heldout/library", "expect_text": "priya", "files": {}}
+]

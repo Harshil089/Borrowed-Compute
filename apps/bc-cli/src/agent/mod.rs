@@ -1687,6 +1687,26 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_eval_grades_file_changes_on_a_copy_of_the_folder() {
+        let call = |name: &str, args: &str| format!("<tool_call>{{\"name\": \"{name}\", \"arguments\": {args}}}</tool_call>");
+        let edit = call("edit_file", r#"{"path": "notes.txt", "old": "Thursday", "new": "Friday"}"#);
+        let note = call("remember", r#"{"note": "x"}"#);
+        let r = agent(&[&edit, &note, "Done.", "I have changed it to Friday."], Decision::Allow);
+        std::fs::write(r.dir.path().join("project/notes.txt"), "moved to Thursday").unwrap();
+        let cases: Vec<eval::Case> = serde_json::from_value(serde_json::json!([
+            { "message": "change Thursday to Friday in notes.txt and remember it", "folder": "project", "files": { "notes.txt": { "has": ["moved to Friday"] } } },
+            { "message": "change Thursday to Friday in notes.txt", "folder": "project", "files": { "notes.txt": { "has": ["moved to Friday"] } } },
+        ]))
+        .unwrap();
+        let out = eval::run(r.brain.clone(), &cases, r.dir.path(), &r.dir.path().join("scratch"), Settings::default()).await.unwrap();
+        assert_eq!(out[0].changed, ["notes.txt"], "{:?}", out[0]);
+        assert!(out[0].misses.iter().all(|m| !m.contains("notes.txt")), "{:?}", out[0]);
+        assert!(!out[1].pass, "an answer that only claims the change fails");
+        assert_eq!((out[1].kind.as_str(), out[1].changed.len()), ("no change", 0), "{:?}", out[1]);
+        assert_eq!(std::fs::read_to_string(r.dir.path().join("project/notes.txt")).unwrap(), "moved to Thursday", "the case's own folder is left alone");
+    }
+
+    #[tokio::test]
     async fn a_small_context_drops_this_turns_older_results_first() {
         let read = |p: &str| format!("<tool_call>{{\"name\": \"read_file\", \"arguments\": {{\"path\": \"{p}\"}}}}</tool_call>");
         let r = agent(&[&read("a.txt"), &read("b.txt"), "Both read."], Decision::Allow);

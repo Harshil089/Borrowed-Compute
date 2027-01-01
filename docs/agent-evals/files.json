@@ -1,0 +1,14 @@
+[
+  {"message": "change the port in config.py to 9000", "folder": "edit/shop", "files": {"config.py": {"has": ["HOST = \"127.0.0.1\"", "PORT = 9000", "DEBUG = True"], "once": ["PORT =", "DEBUG ="], "lacks": ["8000"]}}},
+  {"message": "rename the function get_usr to get_user everywhere", "folder": "edit/shop", "files": {"users.py": {"has": ["def get_user(uid):", "return USERS.get(uid)", "USERS = {1: \"Meera\", 2: \"Sam\"}"], "lacks": ["get_usr"]}, "app.py": {"has": ["from users import get_user\n", "print(get_user(1))"], "lacks": ["get_usr"]}}},
+  {"message": "add rich to requirements.txt", "folder": "edit/shop", "files": {"requirements.txt": {"has": ["flask\n", "requests\n"], "once": ["flask", "requests", "rich"]}}},
+  {"message": "create a file called VERSION containing just 1.4.0", "folder": "edit/shop", "files": {"VERSION": {"has": ["1.4.0"], "once": ["1.4.0"], "lacks": ["VERSION", "```"]}}},
+  {"message": "turn debug mode off", "folder": "edit/shop", "files": {"config.py": {"has": ["HOST = \"127.0.0.1\"", "PORT = 8000", "DEBUG = False"], "once": ["PORT =", "DEBUG ="], "lacks": ["True"]}}},
+  {"message": "the total function in src/total.py skips the first price. fix it", "folder": "edit/team", "files": {"src/total.py": {"has": ["def total(prices):\n    result = 0\n", "        result += price\n    return result"], "lacks": ["[1:]"], "once": ["def total", "for price in prices"]}}},
+  {"message": "set the status in the README to ready", "folder": "edit/team", "files": {"README.md": {"has": ["# Team tools", "Status: ready", "Launch date: 12 March", "python src/total.py"], "lacks": ["draft"]}}},
+  {"message": "add a row to data/stock.csv: bananas, 25", "folder": "edit/team", "files": {"data/stock.csv": {"has": ["item,count\n", "apples,40\n", "pears,12\n"], "once": ["bananas", "25"]}}},
+  {"message": "in data/settings.json set retries to 5 and the theme to dark", "folder": "edit/team", "files": {"data/settings.json": {"has": ["\"theme\": \"dark\"", "\"retries\": 5", "{", "}"], "lacks": ["light", "\"retries\": 3"]}}},
+  {"message": "remove the printer call from docs/todo.md", "folder": "edit/team", "files": {"docs/todo.md": {"has": ["# To do", "- write the release notes", "- order badges"], "lacks": ["printer"]}}},
+  {"message": "change it to 9000", "folder": "edit/shop", "before": ["which port does config.py use?"], "files": {"config.py": {"has": ["HOST = \"127.0.0.1\"", "PORT = 9000", "DEBUG = True"], "once": ["PORT =", "DEBUG ="], "lacks": ["8000"]}}},
+  {"message": "what port does config.py use? don't change anything", "folder": "edit/shop", "expect_text": "8000", "files": {}}
+]

@@ -61,7 +61,7 @@ model text, tool results and fetched pages, always treated as untrusted and kept
 | MCP | stdio and Streamable HTTP servers from `<home>/mcp.json`; tools as `<server>__<tool>`; `find_tools` (BM25) past 30 tools; each call asks unless the server is `readOnly` | `agent/mcp.rs` |
 | Sub-agents | `task(goal)`: a helper with the same model and tools less `task`, a fresh context and the same approvals; only its answer returns | `subtask` |
 | Memory | Saved conversations, BM25 recall (the latest conversations when no words match) pulled in when a message refers to the past, notes, reminders (notifications), skills (`<home>/skills/<name>/SKILL.md`) | `agent/memory.rs`, `agent/remind.rs` |
-| Evals | `sidle agent eval <cases> --url --model`: cases with an expected route, tool and answer words, each in a fresh home, side effects denied; 20 starting cases | `agent/eval.rs`, `docs/agent-evals/` |
+| Evals | `sidle agent eval <cases> --url --model`: cases with an expected route, tool and answer words, each in a fresh home, side effects denied except file edits on a throwaway copy in cases graded on disk | `agent/eval.rs`, `docs/agent-evals/` |
 | Streaming API | OpenAI-compatible endpoint with tool calls and prompt reuse | `apps/bc-cli/src/serve.rs` |
 | Sandbox | Per-job Seatbelt or AppContainer, workspace deleted after each job | `apps/bc-agent` |
 
@@ -111,6 +111,37 @@ afterwards added time without a pass the shortcuts missed, so it is off by defau
 (`Settings::decision`; `sidle agent eval --decision` measures it for other models). One run
 with it on stopped with "the GPU stopped with status Error" on a long web-results prompt,
 an engine bug to chase. qwen3-8b is not measured yet.
+
+### Changing files (2027-01-01)
+
+The sets above never change a file, so they cannot see an edit that was claimed and not
+made, or half made. A case with `files` is graded by what is on disk afterwards: texts each
+named file must hold, must not hold or must hold exactly once, every other file byte for
+byte as it was, and nothing new. It runs on a copy of its folder, where `write_file` and
+`edit_file` are allowed as if the person clicked Allow; `run`, notes, reminders and MCP
+changes stay denied. `{}` for `files` means nothing may change. A failed one is "no change"
+or "wrong change" unless it is an error, a loop or an unreadable call.
+
+`files.json` (12, folders in `edit/`) is the set to tune on. `files-heldout.json` (12,
+folders in `edit-heldout/`) is only for measuring: fix nothing by reading its failures.
+Each set has one case where nothing may change, which passes without any work, so the
+second number counts only the 11 that ask for a change.
+
+Baseline, agent as on `main` at 6ce9cdc, three runs of each set, cases passed out of 36
+(per run), then changes made right out of 33:
+
+| Model | `files.json` | changes | `files-heldout.json` | changes |
+|---|---|---|---|---|
+| Llama 3.2 1B | 2 (0, 1, 1) | 0 | 0 (0, 0, 0) | 0 |
+| Qwen3 0.6B | 6 (2, 2, 2) | 3 | 1 (0, 1, 0) | 1 |
+| Qwen3.5 2B | 19 (7, 7, 5) | 16 | 10 (2, 2, 6) | 8 |
+
+Measured on a 4-core x86_64 Linux virtual machine with no GPU: llama.cpp server b13884
+(`-c 8192 -np 1 -t 4 --cache-ram 0`), Q4_K_M files, thinking as the server leaves it,
+through `sidle agent eval <set> --url … --model …`. Of the 178 failed cases,
+151 were "no change" or "wrong change", 19 an unreadable call and 8 a wrong answer. One run of a set swings widely (2B
+held out: 2 to 6 of 12), so compare totals of several runs. Not measured: Qwen3.5 4B, the
+Mesh engine, thinking off.
 
 Not built yet, in the order they would pay off:
 
