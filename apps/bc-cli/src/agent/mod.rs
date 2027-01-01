@@ -57,6 +57,9 @@ const SUMMARY_TOKENS: usize = 512;
 /// Room kept for the next answer when the conversation nears the model's context.
 const ANSWER_ROOM: usize = 1024;
 
+/// How often an answer being waited for looks for Stop.
+const STOP_CHECK: std::time::Duration = std::time::Duration::from_millis(100);
+
 /// Room kept for the answer: [`ANSWER_ROOM`], or a quarter of a small context (the
 /// devices may hold only a few thousand tokens when memory is short).
 fn answer_room(context: usize) -> usize {
@@ -470,6 +473,7 @@ impl Agent {
         let mut turn_at = Some(chat.ids.len());
         chat.ids.extend(tk.encode_segment(&turns.user(&read)));
         chat.cache.stop_with(stop.clone());
+        chat.route_cache.stop_with(stop.clone());
         // Calls made this turn, so the same one is not run twice.
         let mut made: HashSet<String> = HashSet::new();
         // The harness looks things up itself when the person asks for something on the web,
@@ -606,9 +610,12 @@ impl Agent {
                 break;
             }
             let length = chat.ids.len();
-            self.fit(chat, &turns).await?;
+            self.fit(chat, &turns, &stop).await?;
             if chat.ids.len() != length {
                 turn_at = None;
+            }
+            if stop.load(Ordering::Relaxed) {
+                break;
             }
             let base = chat.ids.len();
             let max = (brain.context() - chat.ids.len()).min(STEP_TOKENS);
@@ -772,12 +779,12 @@ impl Agent {
             (self.events)(Event::Reply { text: reply.text, thought: reply.thought, calls: calls.iter().map(|c| c.0.clone()).collect() });
             if calls.is_empty() || stop.load(Ordering::Relaxed) {
                 let _ = self.memory.save(&chat.conv);
-                if calls.is_empty() {
+                if calls.is_empty() && !stop.load(Ordering::Relaxed) {
                     reason = limit.unwrap_or("answered").into();
                 }
                 break;
             }
-            let allowed = &chat.allowed;
+            let (allowed, stop) = (&chat.allowed, &stop);
             let results = futures_util::future::join_all(calls.iter().zip(&repeated).map(|((view, call), &again)| async move {
                 if again {
                     let text = if view.name == "web_search" {
@@ -788,7 +795,7 @@ impl Agent {
                     (self.events)(Event::Result { id: view.id.clone(), name: view.name.clone(), ok: false, text: text.clone() });
                     text
                 } else {
-                    self.handle(view, call.as_ref(), settings, allowed).await
+                    self.handle(view, call.as_ref(), settings, allowed, stop).await
                 }
             }))
             .await;
@@ -894,7 +901,7 @@ impl Agent {
     /// thought.
     #[allow(clippy::too_many_arguments)]
     async fn write(&self, brain: &dyn Brain, cache: &mut Cached, ids: &[u32], max: usize, calls: bool, show: bool, stop: &Arc<AtomicBool>) -> Result<(Vec<u32>, Stats, Option<String>)> {
-        let halt = Arc::new(AtomicBool::new(false));
+        let halt = Arc::new(AtomicBool::new(stop.load(Ordering::Relaxed)));
         cache.stop_with(halt.clone());
         let mut guard = loops::Guard::default();
         let mut circles = false;
@@ -909,7 +916,16 @@ impl Agent {
                 halt.store(true, Ordering::Relaxed);
             }
         };
-        let done = brain.complete(cache, ids, max, calls, &mut on_text).await;
+        let mut answer = brain.complete(cache, ids, max, calls, &mut on_text);
+        let done = loop {
+            match tokio::time::timeout(STOP_CHECK, &mut answer).await {
+                Ok(done) => break done,
+                // Stop reaches the model even while it has written nothing.
+                Err(_) if stop.load(Ordering::Relaxed) => halt.store(true, Ordering::Relaxed),
+                Err(_) => {}
+            }
+        };
+        drop(answer);
         cache.stop_with(stop.clone());
         let (out, stats) = done?;
         let cut = circles.then(|| {
@@ -974,7 +990,7 @@ impl Agent {
                     return text;
                 }
             }
-            let (ok, text) = self.run_call(&chat_id_of(&self.tools), &view.id, c, true, tools::OUTPUT_CHARS, Settings::default()).await;
+            let (ok, text) = self.run_call(&chat_id_of(&self.tools), &view.id, c, true, tools::OUTPUT_CHARS, Settings::default(), &Arc::default()).await;
             (self.events)(Event::Result { id: view.id.clone(), name: c.name.clone(), ok, text: text.clone() });
             text
         }))
@@ -1006,7 +1022,8 @@ impl Agent {
         }
         (self.events)(Event::Retry { reason: "asking the fallback model".into() });
         let max = (fb.context() - ids.len()).min(STEP_TOKENS);
-        let Ok((out, _, cut)) = self.write(fb.as_ref(), &mut Cached::default(), &ids, max, false, true, stop).await else {
+        let done = self.write(fb.as_ref(), &mut Cached::default(), &ids, max, false, true, stop).await;
+        let Some((out, _, cut)) = done.ok().filter(|_| !stop.load(Ordering::Relaxed)) else {
             chat.conv.messages.push(draft);
             return None;
         };
@@ -1058,7 +1075,7 @@ impl Agent {
     /// and gives its final answer. The window sees its calls (and approves them) but not
     /// its text; the helper's conversation is not kept, and its steps are in this run log
     /// only as the task's call and result.
-    fn subtask<'a>(&'a self, goal: &'a str, settings: Settings) -> BoxFuture<'a, Result<String>> {
+    fn subtask<'a>(&'a self, goal: &'a str, settings: Settings, stop: Arc<AtomicBool>) -> BoxFuture<'a, Result<String>> {
         Box::pin(async move {
             let mut tools = self.tools.clone();
             tools.subagents = false;
@@ -1079,7 +1096,7 @@ impl Agent {
                 approve: self.approve.clone(),
             };
             let mut chat = Chat::new(conv);
-            let done = helper.turn(&mut chat, goal, settings, Arc::default()).await;
+            let done = helper.turn(&mut chat, goal, settings, stop).await;
             let _ = self.memory.delete(&chat.conv.id);
             done?;
             let answer = chat.conv.messages.iter().rev().find(|m| m.role == "assistant").map(|m| parse(&m.content).text).unwrap_or_default();
@@ -1141,12 +1158,13 @@ impl Agent {
     /// Runs one call, recorded in the run log before and after. Output longer than `keep`
     /// characters is kept whole as an artifact and the model gets its start and end, with
     /// the artifact's id to read the rest.
-    async fn run_call(&self, conversation: &str, id: &str, call: &format::Call, by_harness: bool, keep: usize, settings: Settings) -> (bool, String) {
+    #[allow(clippy::too_many_arguments)]
+    async fn run_call(&self, conversation: &str, id: &str, call: &format::Call, by_harness: bool, keep: usize, settings: Settings, stop: &Arc<AtomicBool>) -> (bool, String) {
         let log = self.memory.run_log(conversation);
         log.append(&RunEvent::Started { at: memory::now(), call: id.to_string(), name: call.name.clone(), arguments: call.arguments.clone(), by_harness });
         let result = if call.name == "task" && self.tools.subagents {
             match call.arguments["goal"].as_str() {
-                Some(goal) => self.subtask(goal, settings).await,
+                Some(goal) => self.subtask(goal, settings, stop.clone()).await,
                 None => Err(anyhow::anyhow!("task needs \"goal\"")),
             }
         } else {
@@ -1172,7 +1190,7 @@ impl Agent {
     /// Makes room for the next answer: the oldest tool results are cut down first, then
     /// everything before this turn is replaced by the model's summary of it. The tokens
     /// then change from that point, so the next step sends them again.
-    async fn fit(&self, chat: &mut Chat, turns: &Turns<'_>) -> Result<()> {
+    async fn fit(&self, chat: &mut Chat, turns: &Turns<'_>, stop: &Arc<AtomicBool>) -> Result<()> {
         let limit = self.brain.context().saturating_sub(answer_room(self.brain.context()));
         if chat.ids.len() <= limit {
             return Ok(());
@@ -1190,7 +1208,12 @@ impl Agent {
             }
         }
         if turn_start >= 2 && chat.conv.messages[..turn_start].iter().any(|m| m.content != TRIMMED) {
-            let summary = self.summarize(&chat.conv.messages[..turn_start], turns).await?;
+            let summary = self.summarize(&chat.conv.messages[..turn_start], turns, stop).await;
+            // Stopped: a summary cut short must not replace the conversation.
+            if stop.load(Ordering::Relaxed) {
+                return Ok(());
+            }
+            let summary = summary?;
             self.memory.run_log(&chat.conv.id).append(&RunEvent::Compacted { at: memory::now(), messages: turn_start, summary: summary.clone() });
             let mut kept = vec![
                 Message { role: "user".into(), content: format!("[The conversation so far, summarized to save room]\n{summary}"), name: None },
@@ -1221,7 +1244,7 @@ impl Agent {
     }
 
     /// The model's summary of `messages`, on a stream of its own.
-    async fn summarize(&self, messages: &[Message], turns: &Turns<'_>) -> Result<String> {
+    async fn summarize(&self, messages: &[Message], turns: &Turns<'_>, stop: &Arc<AtomicBool>) -> Result<String> {
         let tk = turns.tokenizer;
         let transcript: String = messages
             .iter()
@@ -1234,7 +1257,7 @@ impl Agent {
         let quiet = Turns { tokenizer: tk, think: false };
         let mut ids = tk.encode(&quiet.open("Summarize this conversation for the assistant who will continue it: what the person wants, what was found and done (files, commands, results), decisions, and what is left. Plain sentences, at most 250 words."));
         ids.extend(tk.encode_segment(&quiet.user(&transcript)));
-        let (out, _) = self.brain.complete(&mut Cached::default(), &ids, SUMMARY_TOKENS, false, &mut |_| {}).await?;
+        let (out, _, _) = self.write(self.brain.as_ref(), &mut Cached::default(), &ids, SUMMARY_TOKENS, false, false, stop).await?;
         let summary = parse(&tk.decode(&out)).text.trim().to_string();
         if summary.is_empty() {
             bail!("the model gave no summary to make room with");
@@ -1242,7 +1265,7 @@ impl Agent {
         Ok(summary)
     }
 
-    async fn handle(&self, view: &CallView, call: Option<&format::Call>, settings: Settings, allowed: &Mutex<HashSet<String>>) -> String {
+    async fn handle(&self, view: &CallView, call: Option<&format::Call>, settings: Settings, allowed: &Mutex<HashSet<String>>, stop: &Arc<AtomicBool>) -> String {
         let Some(call) = call else {
             let text = format!("Error: {}", view.error.as_deref().unwrap_or("unreadable call"));
             (self.events)(Event::Result { id: view.id.clone(), name: String::new(), ok: false, text: text.clone() });
@@ -1258,7 +1281,7 @@ impl Agent {
         if let Some(text) = self.gate(&view.id, call, settings, allowed).await {
             return text;
         }
-        let (ok, text) = self.run_call(&chat_id_of(&self.tools), &view.id, call, false, tools::OUTPUT_CHARS * 2, settings).await;
+        let (ok, text) = self.run_call(&chat_id_of(&self.tools), &view.id, call, false, tools::OUTPUT_CHARS * 2, settings, stop).await;
         (self.events)(Event::Result { id: view.id.clone(), name: call.name.clone(), ok, text: text.clone() });
         text
     }
@@ -1706,6 +1729,38 @@ mod tests {
         assert_eq!(tools[0], "[left out to save room]");
         assert!(tools[1].contains(&"b".repeat(100)));
         assert_eq!(chat.conv.messages.last().unwrap().content, "Both read.");
+    }
+
+    /// Stop ends a turn whose model server says nothing, at the first answer and in a
+    /// `task` helper, well inside the server's own time limits.
+    #[tokio::test]
+    async fn stop_ends_a_turn_waiting_on_a_silent_model_server() {
+        use super::http::{tests::faulty, HttpBrain, ModelServer};
+        for in_task in [false, true] {
+            let (url, _server) = faulty(Vec::new()).await;
+            let silent: Arc<dyn Brain> = Arc::new(HttpBrain::new(ModelServer { url, model: "m".into(), context: 0 }).unwrap());
+            let r = agent(&["unused"], Decision::Allow);
+            let stop = Arc::new(AtomicBool::new(false));
+            let flag = stop.clone();
+            let press = async {
+                tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                flag.store(true, Ordering::Relaxed);
+            };
+            let mut chat = Chat::new(Conversation::new(None));
+            let mut a = r.agent;
+            a.brain = silent;
+            let turn = async {
+                if in_task {
+                    // The same silent model as a `task` helper's.
+                    a.subtask("look", Settings::default(), stop.clone()).await.map(|_| ())
+                } else {
+                    a.turn(&mut chat, "hello", Settings::default(), stop.clone()).await
+                }
+            };
+            let both = async { tokio::join!(turn, press).0 };
+            tokio::time::timeout(std::time::Duration::from_secs(5), both).await.expect("Stop did not end the turn").unwrap();
+            assert!(!r.seen.lock().unwrap().iter().any(|e| matches!(e, Event::Error { .. })));
+        }
     }
 
     #[tokio::test]
