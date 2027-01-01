@@ -1963,7 +1963,7 @@ mod tests {
     async fn a_recovered_model_is_asked_again_and_calls_run_once() {
         for (failure, retries) in [(DROPPED, 0), (DROPPED_MID_ANSWER, 1)] {
             let r = agent(&[WRITE, failure, "Done."], Decision::Allow);
-            let mut chat = Chat::new(Conversation::new(None));
+            let mut chat = own_chat();
             r.agent.turn(&mut chat, "make a.txt", Settings::default(), Arc::default()).await.unwrap();
             let seen = r.seen.lock().unwrap();
             assert_eq!(seen.iter().filter(|e| matches!(e, Event::Retry { .. })).count(), retries);
