@@ -241,6 +241,10 @@ impl Tools {
             "edit_file" => {
                 let path = self.resolve(&need("path")?)?;
                 let (old, new) = (need("old")?, need("new")?);
+                // "Edited" must mean the file is different now.
+                if old == new {
+                    bail!("the old and new text are the same, so nothing would change");
+                }
                 let text = std::fs::read_to_string(&path).with_context(|| format!("cannot read {}", self.shown(&path)))?;
                 match text.matches(old.as_str()).count() {
                     0 => bail!("the old text is not in {}; read the file and copy it exactly", self.shown(&path)),
