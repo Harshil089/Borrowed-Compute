@@ -30,9 +30,8 @@ fn sane(v: &Value) -> Option<usize> {
 
 /// The JSON a lookup is answered with, if any; `Err` when the server does not answer at
 /// all, and asking it more is no use.
-async fn json_of(req: reqwest::RequestBuilder) -> reqwest::Result<Option<Value>> {
-    // Short: these are lookups the server answers from memory.
-    let resp = req.timeout(Duration::from_secs(5)).send().await?;
+async fn json_of(req: reqwest::RequestBuilder, wait: Duration) -> reqwest::Result<Option<Value>> {
+    let resp = req.timeout(wait).send().await?;
     if !resp.status().is_success() {
         return Ok(None);
     }
@@ -41,14 +40,15 @@ async fn json_of(req: reqwest::RequestBuilder) -> reqwest::Result<Option<Value>>
 
 /// Asks the server at `url` what `model` holds there. `asked` is the person's setting
 /// (0 for none): an Ollama server is given it, others only hold it to less than theirs.
-/// `None` when the server says nothing, or cannot be reached.
-pub async fn probe(client: &reqwest::Client, url: &str, model: &str, asked: usize) -> Option<Window> {
+/// `None` when the server says nothing, or cannot be reached. `wait` is the most each
+/// lookup may take; they are answered from memory, so it is short.
+pub async fn probe(client: &reqwest::Client, url: &str, model: &str, asked: usize, wait: Duration) -> Option<Window> {
     let base = url.trim().trim_end_matches('/');
     let root = base.strip_suffix("/v1").unwrap_or(base);
     let less = |server: usize| if asked == 0 { server } else { asked.min(server) };
 
     // Ollama.
-    if let Some(show) = json_of(client.post(format!("{root}/api/show")).json(&json!({ "model": model }))).await.ok()?.filter(|v| v["model_info"].is_object()) {
+    if let Some(show) = json_of(client.post(format!("{root}/api/show")).json(&json!({ "model": model })), wait).await.ok()?.filter(|v| v["model_info"].is_object()) {
         let most = show["model_info"].as_object().and_then(|m| m.iter().find(|(k, _)| k.ends_with(".context_length"))).and_then(|(_, v)| sane(v));
         let tokens = if asked > 0 {
             asked
@@ -56,7 +56,7 @@ pub async fn probe(client: &reqwest::Client, url: &str, model: &str, asked: usiz
             n
         } else {
             // What it is loaded with now, so another program's larger setting stays.
-            let ps = json_of(client.get(format!("{root}/api/ps"))).await.ok().flatten().unwrap_or_default();
+            let ps = json_of(client.get(format!("{root}/api/ps")), wait).await.ok().flatten().unwrap_or_default();
             let tagged = format!("{model}:latest");
             let loaded = ps["models"].as_array().into_iter().flatten().find(|m| m["name"] == model || m["name"] == tagged.as_str()).and_then(|m| sane(&m["context_length"]));
             loaded.unwrap_or(0).max(DEFAULT_TOKENS)
@@ -65,13 +65,13 @@ pub async fn probe(client: &reqwest::Client, url: &str, model: &str, asked: usiz
     }
     // llama.cpp's server: the context of one of its slots. The model is named for its
     // router mode, which serves several.
-    if let Some(props) = json_of(client.get(format!("{root}/props")).query(&[("model", model)])).await.ok()? {
+    if let Some(props) = json_of(client.get(format!("{root}/props")).query(&[("model", model)]), wait).await.ok()? {
         if let Some(n) = sane(&props["default_generation_settings"]["n_ctx"]) {
             return Some(Window { tokens: less(n), ollama: false, refuses: true });
         }
     }
     // vLLM names it in its model list, as do some gateways under other keys.
-    let list = json_of(client.get(format!("{root}/v1/models"))).await.ok()??;
+    let list = json_of(client.get(format!("{root}/v1/models")), wait).await.ok()??;
     let m = list["data"].as_array()?.iter().find(|m| m["id"] == model)?;
     let n = ["max_model_len", "context_length", "max_context_length"].iter().find_map(|k| sane(&m[*k]))?;
     Some(Window { tokens: less(n), ollama: false, refuses: m["max_model_len"].is_number() })
@@ -111,10 +111,11 @@ pub fn overflow(status: u16, body: &str) -> Option<Overflow> {
     let v: Value = serde_json::from_str(body).unwrap_or_default();
     // "request (2111 tokens) exceeds the available context size (2048 tokens)" (Ollama).
     let said: Vec<usize> = low.split('(').skip(1).filter_map(|p| p.split_once(" tokens)")?.0.parse().ok()).collect();
-    let pair = (said.len() == 2).then(|| (said[0], said[1]));
+    let sized = |n: usize| sane(&json!(n));
+    let pair = (said.len() == 2).then(|| (sized(said[0]), sized(said[1])));
     Some(Overflow {
-        prompt: sane(&v["error"]["n_prompt_tokens"]).or(pair.map(|p| p.0)),
-        context: sane(&v["error"]["n_ctx"]).or(pair.map(|p| p.1)),
+        prompt: sane(&v["error"]["n_prompt_tokens"]).or(pair.and_then(|p| p.0)),
+        context: sane(&v["error"]["n_ctx"]).or(pair.and_then(|p| p.1)),
         message: super::format::clip(body.trim(), 300),
     })
 }
@@ -142,7 +143,7 @@ pub(crate) mod tests {
 
     async fn asked(routes: &'static [(&'static str, &'static str)], asked: usize) -> Option<Window> {
         let url = server(routes).await;
-        probe(&reqwest::Client::new(), &format!("{url}/v1"), "m", asked).await
+        probe(&reqwest::Client::new(), &format!("{url}/v1"), "m", asked, Duration::from_secs(5)).await
     }
 
     const SHOW: (&str, &str) = ("/api/show", r#"{"model_info":{"qwen3.context_length":40960},"parameters":"stop \"<|im_end|>\""}"#);
@@ -169,7 +170,7 @@ pub(crate) mod tests {
         // Servers that say nothing, or nothing believable.
         assert_eq!(asked(&[("/v1/models", r#"{"data":[{"id":"m"}]}"#)], 0).await, None);
         assert_eq!(asked(&[("/props", r#"{"default_generation_settings":{"n_ctx":0}}"#)], 0).await, None);
-        assert_eq!(probe(&reqwest::Client::new(), "http://127.0.0.1:1", "m", 0).await, None);
+        assert_eq!(probe(&reqwest::Client::new(), "http://127.0.0.1:1", "m", 0, Duration::from_secs(5)).await, None);
     }
 
     #[test]
@@ -181,6 +182,8 @@ pub(crate) mod tests {
         let long = overflow(400, r#"{"error":"the prompt is longer than the context length currently available to the model; shorten the prompt"}"#).unwrap();
         assert_eq!((long.prompt, long.context), (None, None));
         assert!(overflow(400, "This model's maximum context length is 8192 tokens. However, you requested 9000 tokens.").is_some());
+        let absurd = overflow(400, "request (99999999999 tokens) exceeds the available context size (0 tokens)").unwrap();
+        assert_eq!((absurd.prompt, absurd.context), (None, None));
         assert!(overflow(400, r#"{"error":"model not found"}"#).is_none());
         assert!(overflow(503, "context canceled: timeout exceeded").is_none());
     }

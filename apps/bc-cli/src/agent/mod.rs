@@ -84,6 +84,15 @@ fn drop_open_answer(ids: &mut Vec<u32>, turns: &Turns<'_>) {
     }
 }
 
+/// What a conversation is cut to: what the model might hold, until it has refused a prompt.
+fn holds(brain: &dyn Brain, refused: bool) -> usize {
+    if refused {
+        brain.context()
+    } else {
+        brain.hard_context()
+    }
+}
+
 /// [`Brain::prepare`], given up on once `stop` is set.
 async fn prepare(brain: &dyn Brain, stop: &AtomicBool) {
     let mut done = brain.prepare();
@@ -689,7 +698,7 @@ impl Agent {
                 break;
             }
             let length = chat.ids.len();
-            self.fit(chat, &turns, &stop).await?;
+            self.fit(chat, &turns, overflows > 0, &stop).await?;
             if chat.ids.len() != length {
                 turn_at = None;
             }
@@ -697,7 +706,8 @@ impl Agent {
                 break;
             }
             let base = chat.ids.len();
-            let max = brain.context().checked_sub(chat.ids.len()).filter(|&n| n > 0).unwrap_or_else(|| answer_room(brain.context())).min(STEP_TOKENS);
+            let room = holds(brain.as_ref(), overflows > 0);
+            let max = room.checked_sub(chat.ids.len()).filter(|&n| n > 0).unwrap_or_else(|| answer_room(room)).min(STEP_TOKENS);
             if prefill.is_empty() && !edit_started && !words_only && settings.mode != Mode::Plan {
                 if let Some(start) = edits::start(&self.tools, &chat.conv.messages, &question, false) {
                     prefill = start;
@@ -956,7 +966,7 @@ impl Agent {
             generated: total.generated,
             tokens_per_s,
             context_used: chat.ids.len(),
-            context: brain.context(),
+            context: brain.hard_context(),
         });
         Ok(reason)
     }
@@ -1328,8 +1338,9 @@ impl Agent {
     /// Makes room for the next answer: the oldest tool results are cut down first, then
     /// everything before this turn is replaced by the model's summary of it. The tokens
     /// then change from that point, so the next step sends them again.
-    async fn fit(&self, chat: &mut Chat, turns: &Turns<'_>, stop: &Arc<AtomicBool>) -> Result<()> {
-        let limit = self.brain.context().saturating_sub(answer_room(self.brain.context()));
+    async fn fit(&self, chat: &mut Chat, turns: &Turns<'_>, refused: bool, stop: &Arc<AtomicBool>) -> Result<()> {
+        let room = holds(self.brain.as_ref(), refused);
+        let limit = room.saturating_sub(answer_room(room));
         if chat.ids.len() <= limit {
             return Ok(());
         }
@@ -1408,7 +1419,8 @@ impl Agent {
             })
             .collect();
         let quiet = Turns { tokenizer: tk, think: false };
-        let mut room = SUMMARY_SOURCE_CHARS;
+        // No more than the context holds beside the instructions and the summary itself.
+        let mut room = SUMMARY_SOURCE_CHARS.min(self.brain.context().saturating_sub(SUMMARY_TOKENS + ANSWER_ROOM)).max(LEAST_RESULT_CHARS);
         let out = loop {
             let mut ids = tk.encode(&quiet.open("Summarize this conversation for the assistant who will continue it: what the person wants, what was found and done (files, commands, results), decisions, and what is left. Plain sentences, at most 250 words."));
             ids.extend(tk.encode_segment(&quiet.user(&head_tail(&transcript, room))));
@@ -2015,8 +2027,12 @@ mod tests {
         }
         let turns = Turns { tokenizer: &r.brain.tk, think: false };
         let empty = r.agent.render(&Chat::new(Conversation::new(None)), &turns).len();
-        r.brain.context.store(empty + ANSWER_ROOM + 1500, Ordering::Relaxed);
+        for _ in 0..20 {
+            chat.conv.messages.push(Message { role: "user".into(), content: "y".repeat(1500), name: None });
+        }
+        r.brain.context.store(empty + ANSWER_ROOM + 2500, Ordering::Relaxed);
         r.agent.turn(&mut chat, "what is my colour?", Settings::default(), Arc::default()).await.unwrap();
+        assert!(r.brain.fed.lock().unwrap()[0].len() <= empty + ANSWER_ROOM + 2500);
         assert!(chat.conv.messages[0].content.contains("- My colour is teal. x"), "{}", chat.conv.messages[0].content);
         assert_eq!(chat.conv.messages.last().unwrap().content, "Teal.");
     }
@@ -2141,6 +2157,8 @@ mod tests {
         script: Arc<Script>,
         holds: usize,
         said: std::sync::atomic::AtomicUsize,
+        /// How much more it might hold than it says.
+        spare: usize,
         refused: std::sync::atomic::AtomicUsize,
     }
 
@@ -2150,6 +2168,9 @@ mod tests {
         }
         fn context(&self) -> usize {
             self.said.load(Ordering::Relaxed)
+        }
+        fn hard_context(&self) -> usize {
+            self.said.load(Ordering::Relaxed) + self.spare
         }
         fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
             if ids.len() > self.holds {
@@ -2173,7 +2194,7 @@ mod tests {
         let turns = Turns { tokenizer: &r.brain.tk, think: false };
         let empty = r.agent.render(&chat, &turns).len();
         // It says it holds plenty; the file's text does not fit, and is the newest result.
-        let tight = Arc::new(Tight { script: r.brain.clone(), holds: empty + 3000, said: (1 << 20).into(), refused: 0.into() });
+        let tight = Arc::new(Tight { script: r.brain.clone(), holds: empty + 3000, said: (1 << 20).into(), spare: 0, refused: 0.into() });
         r.agent.brain = tight.clone();
         r.agent.turn(&mut chat, "read it", Settings::default(), Arc::default()).await.unwrap();
         assert_eq!(tight.refused.load(Ordering::Relaxed), 1);
@@ -2184,12 +2205,27 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn nothing_is_cut_that_the_server_may_have_room_for() {
+        let mut r = agent(&["Teal."], Decision::Allow);
+        let mut chat = own_chat();
+        for (role, content) in [("user", "My colour is teal."), ("assistant", "OK"), ("tool", &"x".repeat(4000)), ("assistant", "Read.")] {
+            chat.conv.messages.push(Message { role: role.into(), content: content.into(), name: None });
+        }
+        let empty = r.agent.render(&own_chat(), &Turns { tokenizer: &r.brain.tk, think: false }).len();
+        let roomy = Arc::new(Tight { script: r.brain.clone(), holds: 1 << 20, said: (empty + ANSWER_ROOM).into(), spare: 20_000, refused: 0.into() });
+        r.agent.brain = roomy;
+        r.agent.turn(&mut chat, "what is my colour?", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(chat.conv.messages[2].content.len(), 4000);
+        assert_eq!(r.brain.fed.lock().unwrap().len(), 1);
+    }
+
+    #[tokio::test]
     async fn a_started_edit_refused_as_too_long_is_shown_once_and_still_made() {
         let (mut r, asked) = with_config(&[REST, "The port is now 9000."], Decision::Allow);
         std::fs::write(r.dir.path().join("project/config.py"), format!("PORT = 8000\n{}", "# a\n".repeat(1500))).unwrap();
         let mut chat = own_chat();
         let empty = r.agent.render(&chat, &Turns { tokenizer: &r.brain.tk, think: false }).len();
-        let tight = Arc::new(Tight { script: r.brain.clone(), holds: empty + 2000, said: (1 << 20).into(), refused: 0.into() });
+        let tight = Arc::new(Tight { script: r.brain.clone(), holds: empty + 2000, said: (1 << 20).into(), spare: 0, refused: 0.into() });
         r.agent.brain = tight.clone();
         r.agent.turn(&mut chat, "change the port in config.py to 9000", Settings::default(), Arc::default()).await.unwrap();
         assert_eq!(tight.refused.load(Ordering::Relaxed), 1);

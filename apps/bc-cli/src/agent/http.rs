@@ -56,9 +56,13 @@ impl ModelServer {
 /// holds this many times as many byte tokens; kept low so the count errs on the safe side.
 /// Dense text (numbers, code) has fewer, and [`HttpBrain`] lowers its count once it sees.
 const BYTES_PER_TOKEN: usize = 3;
-/// The most bytes a token of plain prose holds: up to this a server that refuses what does
-/// not fit is still asked, though [`BYTES_PER_TOKEN`] says it is too long.
+/// What plain prose comes to, and the most it does. A server that refuses what does not fit
+/// is sent as much as this before anything is cut, until its own counts say otherwise.
+const LIKELY_BYTES_PER_TOKEN: usize = 4;
 const PROSE_BYTES_PER_TOKEN: usize = 5;
+/// How long a lookup of what the server holds may take, and one asked again after it failed.
+const LOOKUP: Duration = Duration::from_secs(5);
+const SLOW_LOOKUP: Duration = Duration::from_secs(30);
 /// A prompt of at least this many tokens shows how many bytes its tokens hold; in a
 /// shorter one, what the server's template adds counts for too much.
 const TELLING_TOKENS: usize = 1000;
@@ -150,12 +154,15 @@ pub struct HttpBrain {
     loading_wait: Duration,
     /// The context in the server's tokens.
     window: AtomicUsize,
-    /// Bytes a token, in thousandths.
+    /// Bytes a token as the server counted them, in thousandths; 0 until it has.
     ratio: AtomicUsize,
     /// `num_ctx` for an Ollama server; 0 for any other.
     num_ctx: AtomicUsize,
     /// The server refuses a prompt that does not fit, never cuts it.
     refuses: AtomicBool,
+    /// The server said nothing about itself when last asked: it is asked again before the
+    /// next request, so an Ollama that was busy is not left to cut prompts.
+    unknown: AtomicBool,
 }
 
 impl HttpBrain {
@@ -169,7 +176,7 @@ impl HttpBrain {
         let template = if name.contains("llama") && !name.contains("hermes") { Template::Llama3 } else { Template::ChatMl };
         let client = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(10)).build()?;
         let window = AtomicUsize::new(if server.context == 0 { window::DEFAULT_TOKENS } else { server.context });
-        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT, window, ratio: AtomicUsize::new(BYTES_PER_TOKEN * 1000), num_ctx: AtomicUsize::new(0), refuses: AtomicBool::new(false) })
+        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT, window, ratio: AtomicUsize::new(0), num_ctx: AtomicUsize::new(0), refuses: AtomicBool::new(false), unknown: AtomicBool::new(false) })
     }
 
     fn stops(&self) -> Vec<&'static str> {
@@ -183,7 +190,27 @@ impl HttpBrain {
     /// counted by that, as the latest of a conversation says most about it.
     fn measured(&self, bytes: usize, tokens: usize) {
         if tokens >= TELLING_TOKENS {
-            self.ratio.store((bytes.saturating_mul(1000) / tokens).clamp(1000, BYTES_PER_TOKEN * 1000), Ordering::Relaxed);
+            self.ratio.store((bytes.saturating_mul(1000) / tokens).clamp(1000, PROSE_BYTES_PER_TOKEN * 1000), Ordering::Relaxed);
+        }
+    }
+
+    /// Bytes a token to count on, in thousandths: never more than [`BYTES_PER_TOKEN`].
+    fn safe_ratio(&self) -> usize {
+        match self.ratio.load(Ordering::Relaxed) {
+            0 => BYTES_PER_TOKEN * 1000,
+            r => r.min(BYTES_PER_TOKEN * 1000),
+        }
+    }
+
+    /// Asks the server what it holds, and keeps what it says.
+    async fn ask(&self, wait: Duration) {
+        let s = &self.server;
+        let found = window::probe(&self.client, &s.url, &s.model, s.context, wait).await;
+        self.unknown.store(found.is_none(), Ordering::Relaxed);
+        if let Some(w) = found {
+            self.window.store(w.tokens, Ordering::Relaxed);
+            self.num_ctx.store(if w.ollama { w.tokens } else { 0 }, Ordering::Relaxed);
+            self.refuses.store(w.refuses, Ordering::Relaxed);
         }
     }
 
@@ -198,7 +225,7 @@ impl HttpBrain {
         }
         // The server gave no numbers, or they do not explain it: a quarter less than was sent.
         if super::Brain::context(self) >= bytes {
-            self.window.store((bytes * 750 / self.ratio.load(Ordering::Relaxed)).max(1), Ordering::Relaxed);
+            self.window.store((bytes * 750 / self.safe_ratio()).max(1), Ordering::Relaxed);
         }
     }
 
@@ -231,6 +258,9 @@ impl HttpBrain {
         let mut stops = self.stops();
         if !calls {
             stops.push("<tool_call>");
+        }
+        if self.unknown.load(Ordering::Relaxed) && within(self.ask(SLOW_LOOKUP), Instant::now() + SLOW_LOOKUP * 4, stopped, "the model server did not say what it holds").await?.is_none() {
+            return Ok(Default::default());
         }
         let num_ctx = self.num_ctx.load(Ordering::Relaxed);
         let mut body = json!({
@@ -274,12 +304,15 @@ impl HttpBrain {
             // Ollama can answer a prompt with the refusal of the one before it: numbers that
             // cannot be this prompt's make it a server failure like any other.
             let about_this = |o: &Overflow| o.prompt.is_none_or(|n| n <= prompt.len() + TEMPLATE_TOKENS);
-            if let Some(over) = window::overflow(status.as_u16(), &text).filter(about_this) {
-                self.overflowed(prompt.len(), &over);
-                return Err(over.into());
-            }
+            let stale = match window::overflow(status.as_u16(), &text) {
+                Some(over) if about_this(&over) => {
+                    self.overflowed(prompt.len(), &over);
+                    return Err(over.into());
+                }
+                over => over.is_some(),
+            };
             let why = format!("the model server answered {status}: {}", super::format::clip(&text, 300));
-            if status.is_server_error() {
+            if stale || status.is_server_error() {
                 return Err(Brief { why, loading: status == reqwest::StatusCode::SERVICE_UNAVAILABLE }.into());
             }
             bail!("{why}");
@@ -351,24 +384,25 @@ impl super::Brain for HttpBrain {
     }
 
     fn context(&self) -> usize {
-        self.window.load(Ordering::Relaxed).saturating_mul(self.ratio.load(Ordering::Relaxed)) / 1000
+        self.window.load(Ordering::Relaxed).saturating_mul(self.safe_ratio()) / 1000
     }
 
+    /// A server that refuses is sent what would likely fit: plain text has more bytes a
+    /// token than is safe to count on, and cutting by that loses what there was room for.
     fn hard_context(&self) -> usize {
-        let most = if self.refuses.load(Ordering::Relaxed) { PROSE_BYTES_PER_TOKEN } else { BYTES_PER_TOKEN };
-        self.window.load(Ordering::Relaxed).saturating_mul(most)
+        if !self.refuses.load(Ordering::Relaxed) {
+            return self.context();
+        }
+        let ratio = match self.ratio.load(Ordering::Relaxed) {
+            0 => LIKELY_BYTES_PER_TOKEN * 1000,
+            r => r,
+        };
+        self.window.load(Ordering::Relaxed).saturating_mul(ratio) / 1000
     }
 
     /// Asked again each turn: the server may have been restarted with another size.
     fn prepare<'a>(&'a self) -> BoxFuture<'a, ()> {
-        Box::pin(async move {
-            let s = &self.server;
-            if let Some(w) = window::probe(&self.client, &s.url, &s.model, s.context).await {
-                self.window.store(w.tokens, Ordering::Relaxed);
-                self.num_ctx.store(if w.ollama { w.tokens } else { 0 }, Ordering::Relaxed);
-                self.refuses.store(w.refuses, Ordering::Relaxed);
-            }
-        })
+        Box::pin(self.ask(LOOKUP))
     }
 
     fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
@@ -414,11 +448,12 @@ impl super::Brain for HttpBrain {
     }
 }
 
-/// The counts of Ollama's last line, under the names the other servers use.
+/// The counts of Ollama's last line, under the names the other servers use. Its count of
+/// written tokens is left out: it has the thought that is thrown away, which its
+/// `/v1/completions` never reported in a stream, and a turn's budget is for the answer.
 fn ollama_usage(v: &Value) -> Value {
     json!({
         "prompt_tokens": v["prompt_eval_count"],
-        "completion_tokens": v["eval_count"],
         "prompt_tokens_details": { "cached_tokens": v["prompt_eval_cached_count"] },
     })
 }
@@ -490,7 +525,7 @@ pub(crate) mod tests {
         let ids = brain.tokenizer().encode("hi");
         let (out, stats) = brain.complete(&mut Cached::default(), &ids, 600, true, &mut |t| shown.push_str(t)).await.unwrap();
         assert_eq!((brain.tokenizer().decode(&out).as_str(), shown.as_str()), ("Hello", "Hello"));
-        assert_eq!((stats.prompt_tokens, stats.cached_tokens, stats.generated), (12, 10, 3));
+        assert_eq!((stats.prompt_tokens, stats.cached_tokens, stats.generated), (12, 10, 1));
     }
 
     #[tokio::test]
@@ -509,9 +544,15 @@ pub(crate) mod tests {
         dense.measured(900, 600);
         assert_eq!(dense.context(), 8192 * 3);
         dense.measured(9000, 6000);
-        assert_eq!((dense.context(), dense.hard_context()), (8192 * 3 / 2, 8192 * 3));
+        assert_eq!((dense.context(), dense.hard_context()), (8192 * 3 / 2, 8192 * 3 / 2));
+        // A server that refuses is sent what its own counts say fits, and prose's until then.
         dense.refuses.store(true, Ordering::Relaxed);
-        assert_eq!(dense.hard_context(), 8192 * PROSE_BYTES_PER_TOKEN);
+        assert_eq!(dense.hard_context(), 8192 * 3 / 2);
+        dense.measured(24_000, 6000);
+        assert_eq!((dense.context(), dense.hard_context()), (8192 * 3, 8192 * 4));
+        let fresh = brain(0);
+        fresh.refuses.store(true, Ordering::Relaxed);
+        assert_eq!((fresh.context(), fresh.hard_context()), (8192 * 3, 8192 * LIKELY_BYTES_PER_TOKEN));
         // Plain text after it counts as such again.
         dense.measured(24_000, 6000);
         assert_eq!(dense.context(), 8192 * 3);
@@ -637,11 +678,26 @@ pub(crate) mod tests {
     #[tokio::test]
     async fn the_refusal_of_an_earlier_prompt_is_sent_again() {
         let body = "request (8198 tokens) exceeds the available context size (8192 tokens)";
-        let stale = format!("HTTP/1.1 500 x\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
-        let (url, asked) = flaky(vec![stale, answers("Hi")]).await;
+        for code in [500, 400] {
+            let stale = format!("HTTP/1.1 {code} x\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+            let (url, asked) = flaky(vec![stale, answers("Hi")]).await;
+            let brain = retrying(url, 1, 60_000);
+            assert_eq!((ask(&brain, &mut Cached::default()).await.unwrap().as_str(), asked.load(Ordering::Relaxed)), ("Hi", 2));
+            assert_eq!(brain.context(), 8192 * BYTES_PER_TOKEN);
+        }
+    }
+
+    #[tokio::test]
+    async fn an_ollama_that_did_not_answer_the_first_lookup_is_asked_again() {
+        let whole = |body: &str| format!("HTTP/1.1 200 OK\r\ncontent-type: application/json\r\nconnection: close\r\n\r\n{body}");
+        let show = whole(r#"{"model_info":{},"parameters":"num_ctx 4096"}"#);
+        let said = whole("{\"response\":\"Hi\",\"done\":false}\n{\"response\":\"\",\"done\":true}\n");
+        // The three lookups fail while it is busy.
+        let (url, asked) = flaky(vec![status(503), status(503), status(503), show, said]).await;
         let brain = retrying(url, 1, 60_000);
-        assert_eq!((ask(&brain, &mut Cached::default()).await.unwrap().as_str(), asked.load(Ordering::Relaxed)), ("Hi", 2));
-        assert_eq!(brain.context(), 8192 * BYTES_PER_TOKEN);
+        brain.prepare().await;
+        assert_eq!(ask(&brain, &mut Cached::default()).await.unwrap(), "Hi");
+        assert_eq!((brain.num_ctx.load(Ordering::Relaxed), asked.load(Ordering::Relaxed)), (4096, 5));
     }
 
     #[tokio::test]

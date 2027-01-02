@@ -387,13 +387,21 @@ Ollama gets its prompts at `/api/generate` (not `raw`), which `/v1/completions` 
 wrapper of, so the model is fed the same text; only this route takes `num_ctx` and
 `truncate: false`, which turns the silent cut into an error.
 
-The agent counts 3 bytes a token, and dense text (numbers, code) has fewer. A refused
-prompt (`window::overflow` reads each server's wording) or a long answered one lowers the
-count or the size, `fit` trims, and the step runs again, up to 3 times a turn. Ollama,
-llama.cpp and vLLM refuse what does not fit, so on those, once there is nothing left to trim,
-a prompt of up to 5 bytes a token is still sent and the server decides. Ollama can answer a
-prompt with the refusal of the one before it; a refusal counting more tokens than the bytes
-sent is retried as any server failure. When this
+The agent counts 3 bytes a token, and dense text (numbers, code) has fewer. Ollama,
+llama.cpp and vLLM refuse what does not fit, so on those nothing is cut until the prompt
+passes 4 bytes a token (what plain text comes to), or the server's own count where it has
+given one; any other server is held to 3, or fewer once it counts more tokens. A refused
+prompt (`window::overflow` reads each server's wording) lowers the count or the size, `fit`
+trims, and the step runs again, up to 3 times a turn. Ollama can answer a prompt with the
+refusal of the one before it; a refusal counting more tokens than the bytes sent is retried
+as any server failure. An Ollama that did not say what it holds is asked again before the
+request.
+
+Thinking models think at `/api/generate` as they did at `/v1/completions`, and the thought is
+thrown away the same. The tokens written are counted from the answer, as before. Turning
+thought off (`think: false`) would change answers and is not done.
+
+When this
 turn's newest result alone is too much, its middle is cut out. A summary that comes back
 empty (a thinking model can spend it all on thought) is replaced by the person's messages,
 each cut to 200 characters.
