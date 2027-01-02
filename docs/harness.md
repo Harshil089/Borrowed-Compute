@@ -390,7 +390,8 @@ wrapper of, so the model is fed the same text; only this route takes `num_ctx` a
 The agent counts 3 bytes a token, and dense text (numbers, code) has fewer. Ollama,
 llama.cpp and vLLM refuse what does not fit, so on those nothing is cut until the prompt
 passes 4 bytes a token (what plain text comes to), or the server's own count where it has
-given one; any other server is held to 3, or fewer once it counts more tokens. A refused
+given one (a prompt that cannot be cut further is still sent up to 5, and the server
+judges); any other server is held to 3, or fewer once it counts more tokens. A refused
 prompt (`window::overflow` reads each server's wording) lowers the count or the size, `fit`
 trims, and the step runs again, up to 3 times a turn. Ollama can answer a prompt with the
 refusal of the one before it; a refusal counting more tokens than the bytes sent is retried

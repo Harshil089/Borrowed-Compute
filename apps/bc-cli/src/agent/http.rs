@@ -389,7 +389,7 @@ impl super::Brain for HttpBrain {
 
     /// A server that refuses is sent what would likely fit: plain text has more bytes a
     /// token than is safe to count on, and cutting by that loses what there was room for.
-    fn hard_context(&self) -> usize {
+    fn likely_context(&self) -> usize {
         if !self.refuses.load(Ordering::Relaxed) {
             return self.context();
         }
@@ -398,6 +398,15 @@ impl super::Brain for HttpBrain {
             r => r,
         };
         self.window.load(Ordering::Relaxed).saturating_mul(ratio) / 1000
+    }
+
+    /// The count of one dense message says little about the rest of a prompt, so a server
+    /// that refuses is left to judge anything prose could fit.
+    fn hard_context(&self) -> usize {
+        if !self.refuses.load(Ordering::Relaxed) {
+            return self.context();
+        }
+        self.window.load(Ordering::Relaxed).saturating_mul(PROSE_BYTES_PER_TOKEN)
     }
 
     /// Asked again each turn: the server may have been restarted with another size.
@@ -544,15 +553,18 @@ pub(crate) mod tests {
         dense.measured(900, 600);
         assert_eq!(dense.context(), 8192 * 3);
         dense.measured(9000, 6000);
-        assert_eq!((dense.context(), dense.hard_context()), (8192 * 3 / 2, 8192 * 3 / 2));
+        assert_eq!((dense.context(), dense.likely_context()), (8192 * 3 / 2, 8192 * 3 / 2));
         // A server that refuses is sent what its own counts say fits, and prose's until then.
         dense.refuses.store(true, Ordering::Relaxed);
-        assert_eq!(dense.hard_context(), 8192 * 3 / 2);
+        assert_eq!(dense.likely_context(), 8192 * 3 / 2);
         dense.measured(24_000, 6000);
-        assert_eq!((dense.context(), dense.hard_context()), (8192 * 3, 8192 * 4));
+        assert_eq!((dense.context(), dense.likely_context()), (8192 * 3, 8192 * 4));
+        // One dense message does not lower what the server is left to judge.
+        dense.measured(9000, 6000);
+        assert_eq!(dense.hard_context(), 8192 * PROSE_BYTES_PER_TOKEN);
         let fresh = brain(0);
         fresh.refuses.store(true, Ordering::Relaxed);
-        assert_eq!((fresh.context(), fresh.hard_context()), (8192 * 3, 8192 * LIKELY_BYTES_PER_TOKEN));
+        assert_eq!((fresh.context(), fresh.likely_context()), (8192 * 3, 8192 * LIKELY_BYTES_PER_TOKEN));
         // Plain text after it counts as such again.
         dense.measured(24_000, 6000);
         assert_eq!(dense.context(), 8192 * 3);

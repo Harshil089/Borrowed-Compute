@@ -89,7 +89,7 @@ fn holds(brain: &dyn Brain, refused: bool) -> usize {
     if refused {
         brain.context()
     } else {
-        brain.hard_context()
+        brain.likely_context()
     }
 }
 
@@ -103,8 +103,13 @@ async fn prepare(brain: &dyn Brain, stop: &AtomicBool) {
 pub trait Brain: Send + Sync {
     fn tokenizer(&self) -> &Tokenizer;
     fn context(&self) -> usize;
-    /// The most the model might hold, where [`context`](Brain::context) is an estimate:
-    /// a model server counts in tokens of its own, and only it can say a prompt is too long.
+    /// What likely fits, where [`context`](Brain::context) is a safe estimate: a model
+    /// server counts in tokens of its own. Nothing is cut below this until it refuses.
+    fn likely_context(&self) -> usize {
+        self.context()
+    }
+    /// The most the model might hold: a prompt that cannot be cut further is still sent
+    /// up to this, and the server says if it is too long.
     fn hard_context(&self) -> usize {
         self.context()
     }
@@ -966,7 +971,7 @@ impl Agent {
             generated: total.generated,
             tokens_per_s,
             context_used: chat.ids.len(),
-            context: brain.hard_context(),
+            context: brain.likely_context(),
         });
         Ok(reason)
     }
@@ -2169,8 +2174,11 @@ mod tests {
         fn context(&self) -> usize {
             self.said.load(Ordering::Relaxed)
         }
-        fn hard_context(&self) -> usize {
+        fn likely_context(&self) -> usize {
             self.said.load(Ordering::Relaxed) + self.spare
+        }
+        fn hard_context(&self) -> usize {
+            self.likely_context()
         }
         fn complete<'a>(&'a self, cache: &'a mut Cached, ids: &'a [u32], max: usize, calls: bool, on_text: &'a mut (dyn FnMut(&str) + Send)) -> BoxFuture<'a, Result<(Vec<u32>, Stats)>> {
             if ids.len() > self.holds {
