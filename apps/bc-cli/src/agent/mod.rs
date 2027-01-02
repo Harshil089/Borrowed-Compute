@@ -10,6 +10,7 @@
 
 pub mod call;
 pub mod check;
+pub mod edits;
 pub mod eval;
 pub mod facts;
 pub mod format;
@@ -650,10 +651,14 @@ impl Agent {
         let mut stuck = 0;
         let mut idle = 0;
         let mut overflows = 0;
+        // A started call the window already has, kept for the step being done again.
+        let mut lead_shown = false;
         // Results seen this turn: calls that bring only these again are no progress.
         let mut results_seen: HashSet<String> = HashSet::new();
         // Set once more calls would only go round in circles: the model answers in words.
         let mut words_only = false;
+        // The harness starts the edit call (`edits::start`) once a turn on its own.
+        let mut edit_started = false;
         // Why the turn had to be cut short, when it was.
         let mut limit: Option<&str> = None;
         let mut reason = "stopped".to_string();
@@ -693,9 +698,19 @@ impl Agent {
             }
             let base = chat.ids.len();
             let max = brain.context().checked_sub(chat.ids.len()).filter(|&n| n > 0).unwrap_or_else(|| answer_room(brain.context())).min(STEP_TOKENS);
+            if prefill.is_empty() && !edit_started && !words_only && settings.mode != Mode::Plan {
+                if let Some(start) = edits::start(&self.tools, &chat.conv.messages, &question, false) {
+                    prefill = start;
+                    edit_started = true;
+                }
+            }
             let lead = std::mem::take(&mut prefill);
             if !lead.is_empty() {
                 chat.ids.extend(tk.encode_segment(&lead));
+                // The window reads the call from its start, as when the model writes it all.
+                if !std::mem::take(&mut lead_shown) {
+                    (self.events)(Event::Text { text: lead.clone() });
+                }
             }
             let (out, stats, cut) = match self.write(brain.as_ref(), &mut chat.cache, &chat.ids, max, !words_only, true, &stop).await {
                 // The server counted more tokens than expected: its context is now known
@@ -704,6 +719,7 @@ impl Agent {
                     overflows += 1;
                     steps -= 1;
                     chat.ids.truncate(base);
+                    lead_shown = !lead.is_empty();
                     prefill = lead;
                     continue;
                 }
@@ -713,7 +729,15 @@ impl Agent {
             total.cached_tokens += stats.cached_tokens;
             total.generated += stats.generated;
             decode_ms += (stats.total_ms - stats.first_token_ms).max(0.0);
-            let raw = lead + &cut.clone().unwrap_or_else(|| tk.decode(&out));
+            let written = cut.clone().unwrap_or_else(|| tk.decode(&out));
+            // A model that begins a call of its own did not take up the one started for it.
+            // A call after the started one is finished is a second call, and both stand.
+            let own = written.find("<tool_call>").is_some_and(|at| written.find("</tool_call>").is_none_or(|end| at < end));
+            let lead = if own { String::new() } else { lead };
+            if lead.is_empty() {
+                chat.ids.truncate(base);
+            }
+            let raw = lead + &written;
             log.append(&RunEvent::Model { at: memory::now(), text: raw.clone(), prompt_tokens: stats.prompt_tokens, cached_tokens: stats.cached_tokens, generated: stats.generated });
             match &cut {
                 Some(kept) => {
@@ -763,6 +787,7 @@ impl Agent {
                     calls: log.this_turn(),
                     last_answer: &last_answer,
                     search_unknown: settings.mode == Mode::Auto,
+                    wrote_before: chat.conv.messages.iter().any(|m| m.role == "tool" && edits::wrote(m.name.as_deref().unwrap_or(""), &m.content)),
                 };
                 // Asked back what they said, the right answer says what the last reply said.
                 if let Some(problem) = check::check(&reply.text, &receipts).filter(|p| !(asked_back.is_some() && *p == check::Problem::Echo)) {
@@ -794,10 +819,20 @@ impl Agent {
                                 problem.note()
                             };
                             self.note(chat, &turns, note);
+                            if problem == check::Problem::Unchanged && settings.mode != Mode::Plan && !words_only {
+                                if let Some(start) = edits::start(&self.tools, &chat.conv.messages, &question, true) {
+                                    prefill = start;
+                                    edit_started = true;
+                                }
+                            }
                         }
                         continue;
                     }
-                    if let Some(answer) = self.escalate(chat, settings, &stop).await {
+                    // A fallback model writes words only: it cannot make the change.
+                    if let Some(answer) = match problem {
+                        check::Problem::Unchanged => None,
+                        _ => self.escalate(chat, settings, &stop).await,
+                    } {
                         log.append(&RunEvent::Check { at: memory::now(), problem: "answered by the fallback model".into(), again: false });
                         reply = parse(&answer);
                         let _ = self.memory.save(&chat.conv);
@@ -958,7 +993,7 @@ impl Agent {
             let mut ids = tk.encode(&turns.open("You say who a person is from web pages about them. Use only facts the pages give about that person: what they do, where, and what they are known for. Leave out everyone else the pages name. Do not mention the pages."));
             ids.extend(tk.encode_segment(&turns.user(&format!("{evidence}\nIn {long}, who is this {shown}?"))));
             let max = PERSON_TOKENS.min(self.brain.context().saturating_sub(ids.len()));
-            let receipts = check::Receipts { question, tools: Vec::new(), calls: vec![("fetch_url".into(), evidence.clone())], last_answer: "", search_unknown: false };
+            let receipts = check::Receipts { question, tools: Vec::new(), calls: vec![("fetch_url".into(), evidence.clone())], last_answer: "", search_unknown: false, wrote_before: false };
             let mut text = String::new();
             for _ in 0..2 {
                 if stop.load(Ordering::Relaxed) || max == 0 {
@@ -1562,17 +1597,98 @@ mod tests {
 
     const WRITE: &str = "Writing it.\n<tool_call>\n{\"name\": \"write_file\", \"arguments\": {\"path\": \"a.txt\", \"content\": \"hi\"}}\n</tool_call>";
 
+    /// The rest of an `edit_file` call the harness started with its path and `"old": "`.
+    const REST: &str = "PORT = 8000\", \"new\": \"PORT = 9000\"}}\n</tool_call>";
+
+    /// An agent whose folder holds `config.py`, with the approvals it asks for counted.
+    fn with_config(answers: &[&str], decision: Decision) -> (Run, Arc<Mutex<Vec<String>>>) {
+        let mut r = agent(answers, decision);
+        std::fs::write(r.dir.path().join("project/config.py"), "PORT = 8000\n").unwrap();
+        let asked: Arc<Mutex<Vec<String>>> = Arc::default();
+        let seen = asked.clone();
+        r.agent.approve = Arc::new(move |a| {
+            seen.lock().unwrap().push(a.name);
+            Box::pin(async move { decision })
+        });
+        (r, asked)
+    }
+
+    fn config(r: &Run) -> String {
+        std::fs::read_to_string(r.dir.path().join("project/config.py")).unwrap()
+    }
+
+    fn own_chat() -> Chat {
+        let mut conv = Conversation::new(None);
+        conv.id = "c".into();
+        Chat::new(conv)
+    }
+
+    #[tokio::test]
+    async fn the_edit_is_started_for_the_model_once_the_file_is_read_and_still_asks() {
+        let (r, asked) = with_config(&[REST, "The port is now 9000."], Decision::Allow);
+        let mut chat = own_chat();
+        r.agent.turn(&mut chat, "change the port in config.py to 9000", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(config(&r), "PORT = 9000\n");
+        assert_eq!(*asked.lock().unwrap(), ["edit_file"]);
+        let fed = r.brain.fed.lock().unwrap();
+        assert!(r.brain.tk.decode(&fed[0]).ends_with("\"name\": \"edit_file\", \"arguments\": {\"path\": \"config.py\", \"old\": \""));
+        // Saved as the model's own call, whole.
+        assert!(chat.conv.messages.iter().any(|m| m.role == "assistant" && m.content.starts_with("<tool_call>") && m.content.contains("edit_file") && m.content.ends_with(REST)));
+    }
+
+    #[tokio::test]
+    async fn a_second_call_after_the_started_one_keeps_both() {
+        let two = format!("{REST}\n<tool_call>\n{{\"name\": \"edit_file\", \"arguments\": {{\"path\": \"config.py\", \"old\": \"9000\", \"new\": \"9001\"}}}}\n</tool_call>");
+        let (r, asked) = with_config(&[&two, "The port is now 9001."], Decision::Allow);
+        r.agent.turn(&mut own_chat(), "change the port in config.py to 9001", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(asked.lock().unwrap().len(), 2);
+        assert!(config(&r).contains("900"), "{}", config(&r));
+    }
+
+    #[tokio::test]
+    async fn a_refused_edit_is_not_started_again_and_its_claim_is_caught() {
+        let claim = "I've changed the port to 9000.";
+        let (r, asked) = with_config(&[REST, claim, claim, claim], Decision::Deny);
+        let mut chat = own_chat();
+        r.agent.turn(&mut chat, "change the port in config.py to 9000", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(config(&r), "PORT = 8000\n");
+        assert_eq!(asked.lock().unwrap().len(), 1);
+        assert!(chat.conv.messages.last().unwrap().content.ends_with("(Check: no file was changed.)"));
+        let fed = r.brain.fed.lock().unwrap();
+        assert!(fed.iter().skip(1).all(|p| !r.brain.tk.decode(p).ends_with("\"old\": \"")));
+    }
+
+    #[tokio::test]
+    async fn a_claim_with_no_write_starts_the_edit_again() {
+        let wrong = "port = 1\", \"new\": \"port = 2\"}}\n</tool_call>";
+        let (r, asked) = with_config(&[wrong, "I've changed the port.", REST, "Done."], Decision::Allow);
+        let mut chat = own_chat();
+        r.agent.turn(&mut chat, "change the port in config.py to 9000", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(config(&r), "PORT = 9000\n");
+        assert_eq!(asked.lock().unwrap().len(), 2);
+    }
+
+    #[tokio::test]
+    async fn no_call_is_started_in_plan_mode_or_for_a_question() {
+        for (message, mode) in [("change the port in config.py to 9000", Mode::Plan), ("which port is in config.py?", Mode::Auto)] {
+            let (r, _) = with_config(&["It is 8000."], Decision::Allow);
+            r.agent.turn(&mut own_chat(), message, Settings { mode, ..Default::default() }, Arc::default()).await.unwrap();
+            assert!(!r.brain.tk.decode(&r.brain.fed.lock().unwrap()[0]).ends_with("\"old\": \""), "{message}");
+            assert_eq!(config(&r), "PORT = 8000\n");
+        }
+    }
+
     #[tokio::test]
     async fn a_call_runs_once_allowed_and_its_result_goes_back() {
         let r = agent(&[WRITE, "Done: a.txt says hi."], Decision::Allow);
         let mut chat = Chat::new(Conversation::new(None));
-        r.agent.turn(&mut chat, "make a.txt", Settings::default(), Arc::default()).await.unwrap();
+        r.agent.turn(&mut chat, "a.txt, saying hi", Settings::default(), Arc::default()).await.unwrap();
         assert_eq!(std::fs::read_to_string(r.dir.path().join("project/a.txt")).unwrap(), "hi");
         let kinds: Vec<String> = r.seen.lock().unwrap().iter().map(|e| serde_json::to_value(e).unwrap()["kind"].as_str().unwrap().to_string()).collect();
         assert_eq!(kinds, ["text", "reply", "approve", "result", "text", "reply", "done"]);
         let roles: Vec<&str> = chat.conv.messages.iter().map(|m| m.role.as_str()).collect();
         assert_eq!(roles, ["user", "assistant", "tool", "assistant"]);
-        assert_eq!(chat.conv.title, "make a.txt");
+        assert_eq!(chat.conv.title, "a.txt, saying hi");
         // Each step's prompt continues the last one exactly: nothing fed is ever rewritten.
         let fed = r.brain.fed.lock().unwrap();
         assert!(fed[1].starts_with(&fed[0]) && fed[1].len() > fed[0].len());
@@ -1931,7 +2047,7 @@ mod tests {
     async fn a_recovered_model_is_asked_again_and_calls_run_once() {
         for (failure, retries) in [(DROPPED, 0), (DROPPED_MID_ANSWER, 1)] {
             let r = agent(&[WRITE, failure, "Done."], Decision::Allow);
-            let mut chat = Chat::new(Conversation::new(None));
+            let mut chat = own_chat();
             r.agent.turn(&mut chat, "make a.txt", Settings::default(), Arc::default()).await.unwrap();
             let seen = r.seen.lock().unwrap();
             assert_eq!(seen.iter().filter(|e| matches!(e, Event::Retry { .. })).count(), retries);
@@ -2068,6 +2184,22 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_started_edit_refused_as_too_long_is_shown_once_and_still_made() {
+        let (mut r, asked) = with_config(&[REST, "The port is now 9000."], Decision::Allow);
+        std::fs::write(r.dir.path().join("project/config.py"), format!("PORT = 8000\n{}", "# a\n".repeat(1500))).unwrap();
+        let mut chat = own_chat();
+        let empty = r.agent.render(&chat, &Turns { tokenizer: &r.brain.tk, think: false }).len();
+        let tight = Arc::new(Tight { script: r.brain.clone(), holds: empty + 2000, said: (1 << 20).into(), refused: 0.into() });
+        r.agent.brain = tight.clone();
+        r.agent.turn(&mut chat, "change the port in config.py to 9000", Settings::default(), Arc::default()).await.unwrap();
+        assert_eq!(tight.refused.load(Ordering::Relaxed), 1);
+        assert!(config(&r).starts_with("PORT = 9000\n"));
+        assert_eq!(asked.lock().unwrap().len(), 1);
+        let started = r.seen.lock().unwrap().iter().filter(|e| matches!(e, Event::Text { text } if text.ends_with("\"old\": \""))).count();
+        assert_eq!(started, 1);
+    }
+
+    #[tokio::test]
     async fn the_agent_stops_a_repeating_model_or_when_told() {
         // The same call again is not run or shown: the model is asked for words, and the
         // turn ends with an answer even when it still writes only the call.
@@ -2128,7 +2260,7 @@ mod tests {
 
     #[test]
     fn a_made_up_person_never_reaches_the_answer() {
-        let r = |out: &str| check::Receipts { question: "who is arvin tolbeck", tools: vec!["web_search".into()], calls: vec![("web_search".into(), out.into())], last_answer: "", search_unknown: false };
+        let r = |out: &str| check::Receipts { question: "who is arvin tolbeck", tools: vec!["web_search".into()], calls: vec![("web_search".into(), out.into())], last_answer: "", search_unknown: false, wrote_before: false };
         let other = r("Web:\n- Arvin Chahal, swimmer\n- Joel Tolbeck, actor");
         let bio = "Arvin Tolbeck is a former NASA astronaut.";
         assert_eq!(check::check(bio, &other), Some(check::Problem::Unfound("arvin tolbeck".into())));
