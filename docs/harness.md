@@ -367,9 +367,10 @@ Right answers / wrong answers / turns that ended in an error, of 18:
 | llama.cpp at 4,096, qwen3-0.6b | 0 / 0 / 18 | 0 / 4 / 14 |
 
 - Before, every Ollama answer came back with HTTP 200, so each wrong one was silent.
-- Of the 21 errors left, most are turns that cannot fit whatever is cut: a table of 7,000
-  to 8,000 characters is about one token a character, and a message is never cut. The
-  others are a small model writing about 10 KB in one turn at 4,096, which is not cut either.
+- Of the 21 errors left, 19 are turns whose new message, with the instructions, is more than
+  the server holds (a table of 7,000 to 8,000 characters is about a token a character; a
+  13,000 character message at 4,096): a message is never cut. The other 2 are a small model
+  writing about 10 KB in one turn at 4,096, which is not cut either.
 - The wrong answers left are mostly a fact the model's summary dropped.
 - llama.cpp at 8,192 gave two fewer right answers: the same cases now mostly finish, and
   the summary loses the fact.
