@@ -176,9 +176,9 @@ Then, the harness made edits happen (`agent/edits.rs`):
   "fix it", not "how do I …?") and a file has been read in this turn or the one before, the
   model's next step begins inside `edit_file`, with the path (when one file was read, or
   the message names one of them) and `"old": "`. A new file the message names starts as
-  `write_file` with its path. Once a turn, and again after a claim with no write behind it.
+  `write_file` with its path, with nothing read. Once a turn, and again after a claim with no write behind it.
   It is read, grounded and approved like any call the model makes, never started in plan
-  mode or after the person refused a write, and a forced call can never replace a whole
+  mode or in a turn where the person refused a write, and a forced call can never replace a whole
   file: `write_file` is started only for a file that does not exist.
 - **Adding is never a forced replacement.** For "add", the model put the line it had read
   in `old` and only the new one in `new`, which deleted the old line. So for a list file
@@ -189,6 +189,20 @@ Then, the harness made edits happen (`agent/edits.rs`):
   change that was ordered, with no `write_file` or `edit_file` that succeeded, is answered
   again and then kept with "(Check: no file was changed.)". The fallback model is not asked,
   since it writes words only. An edit whose old and new text are the same is now an error.
+
+Measured as the baseline above was, both builds in one session, three runs each. Passed of
+36, then right changes of 33:
+
+| Model | `files.json` before | after | `files-heldout.json` before | after |
+|---|---|---|---|---|
+| Llama 3.2 1B | 3, 1 | 6, 3 | 0, 0 | 1, 1 |
+| Qwen3 0.6B | 5, 2 | 12, 9 | 5, 5 | 5, 5 |
+| Qwen3.5 2B | 14, 11 | 25, 22 | 15, 12 | 22, 20 |
+
+The same build and settings gave 2B 16 right changes in the baseline above and 11 here, so
+differences of a few are noise. 0.6B gained nothing on the held-out set, and more of its
+failures there are a wrong change where there was none (2 before, 8 after): a forced call
+makes it write something.
 
 What still destroys or misses content, seen on `files.json` and not fixed here: the model
 copies the line numbers or their padding from `read_file` into `old` (the edit fails, or
