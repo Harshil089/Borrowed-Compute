@@ -10,9 +10,7 @@ publish.workspace = true
 tauri-build.workspace = true
 
 [dependencies]
-# harbor-tools pulls the harness (categories, probes, external-tool registry) into the
-# Agent page: the `harbor` tool lets any exploit-work prompt reach it.
-bc-cli = { workspace = true, features = ["harbor-tools"] }
+bc-cli.workspace = true
 bc-agent.workspace = true
 bc-cloud.workspace = true
 bc-auth.workspace = true

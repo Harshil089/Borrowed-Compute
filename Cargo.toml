@@ -16,6 +16,21 @@ members = [
     "crates/bc-harbor-sys",
     "crates/harbor-oob",
 ]
+# Harbour crates stay in the workspace so `cargo test -p bc-harbor` still works, but are
+# detached from default builds and from the public-facing apps (`bc-desktop`, `bc-cli`).
+default-members = [
+    "crates/bc-proto",
+    "crates/bc-net",
+    "crates/bc-mesh",
+    "crates/bc-infer",
+    "crates/bc-crab",
+    "apps/bc-agent",
+    "apps/bc-cli",
+    "apps/bc-cloud",
+    "crates/bc-auth",
+    "crates/bc-secrets",
+    "apps/bc-desktop",
+]
 
 [workspace.package]
 version = "0.1.0"

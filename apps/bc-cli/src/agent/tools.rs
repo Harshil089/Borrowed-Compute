@@ -152,8 +152,6 @@ impl Tools {
             &["url"],
         ));
         out.push(spec("recall", "Search the past conversations for something said before.", json!({ "query": p("Words to look for.") }), &["query"]));
-        #[cfg(feature = "harbor-tools")]
-        out.push(super::harbor::spec());
         out.push(spec(
             "remind",
             "Set a reminder: the app shows it as a notification at that time.",
@@ -201,10 +199,6 @@ impl Tools {
             "write_file" | "edit_file" | "remember" | "remind" => Risk::Write,
             "run" => Risk::Run,
             "fetch_url" | "web_search" => Risk::Net,
-            // The harness's own checks, over its own transports; the name-only risk
-            // cannot tell a probe from a listing, so the higher level covers all three.
-            #[cfg(feature = "harbor-tools")]
-            "harbor" => Risk::Net,
             _ => Risk::Read,
         }
     }
@@ -288,8 +282,6 @@ impl Tools {
             }
             "find_tools" => Ok(self.find_tools(&need("query")?)),
             "use_skill" => self.memory.skill(&need("name")?),
-            #[cfg(feature = "harbor-tools")]
-            "harbor" => super::harbor::call(args).await,
             _ => match self.server(name) {
                 Some((server, tool)) => server.call(&tool, args).await,
                 None => bail!("there is no tool called {name}"),
@@ -871,9 +863,7 @@ mod tests {
         let bare = Tools::new(None, Memory::at(dir.path()), "c".into(), None, Vec::new()).unwrap();
         let specs = bare.specs();
         let names: Vec<&str> = specs.iter().map(|s| s.name.as_str()).collect();
-        let mut expected: Vec<&str> = ["read_artifact", "clock", "calculate", "web_search", "fetch_url", "recall", "remind", "remember", "task"].to_vec();
-        #[cfg(feature = "harbor-tools")]
-        expected.splice(6..6, ["harbor"]); // After recall; the feature adds one spec.
+        let expected: Vec<&str> = ["read_artifact", "clock", "calculate", "web_search", "fetch_url", "recall", "remind", "remember", "task"].to_vec();
         assert_eq!(names, expected);
         assert!(bare.call("read_file", &json!({"path": "b.txt"})).await.is_err());
     }

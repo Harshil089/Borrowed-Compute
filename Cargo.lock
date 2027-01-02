@@ -595,18 +595,15 @@ name = "bc-cli"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "async-trait",
  "axum",
  "bc-agent",
  "bc-auth",
- "bc-harbor",
  "bc-infer",
  "bc-mesh",
  "bc-net",
  "bc-proto",
  "chrono",
  "chrono-tz",
- "ciborium",
  "clap",
  "futures-util",
  "globset",
