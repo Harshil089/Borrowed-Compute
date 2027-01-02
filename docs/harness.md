@@ -56,7 +56,7 @@ model text, tool results and fetched pages, always treated as untrusted and kept
 | Router | Shortcuts that read the message: a reminder with a time; news or the web; past-conversation phrases ("I mentioned", "we discussed"); folder words or a named file; and on a conversation's first message, a small folder (at most 4 files of 16 KB) is read whatever the words. The harness then makes the calls itself: a search and its top 2 pages, the files, or recall. A **decision step** (the model picks one numbered action, decoding held to those digit tokens by `Sampling::allow`) is built but off by default: see the measurements below | `agent/route.rs`, `harness_calls`, `files_for` |
 | Run log | `<home>/runs/<conversation>.jsonl`: message, route, each answer with token counts, each call before and after, compaction, end reason. A turn cut off by a crash is reported, with the calls that may have run, to the person and the model. `sidle agent list`, `sidle agent log <id>` | `agent/log.rs` |
 | Context | Tool output past its room is kept whole as an artifact (`read_artifact`); old tool results trimmed; then everything before the current turn replaced by the model's summary | `run_call`, `fit`, `summarize` |
-| Model gateway | The mesh `Llm`, or any OpenAI-compatible server (Ollama, LM Studio, llama.cpp, vLLM) through `/v1/completions` with a byte-level vocabulary in the model's chat format, used when no mesh model runs. A server silent too long ends the turn with the reason: 10 minutes for the first text (it may load the model, then read the whole prompt on a CPU), then 2 minutes between pieces; the part already sent is not kept. Stop keeps it. Brief failures are retried, and a failed Mesh model is restarted (below the table) | `agent/http.rs`, `Tokenizer::byte_level` |
+| Model gateway | The mesh `Llm`, or any OpenAI-compatible server (Ollama, LM Studio, llama.cpp, vLLM) through `/v1/completions` (Ollama through `/api/generate`, see 5.3.1) with a byte-level vocabulary in the model's chat format, used when no mesh model runs. A server silent too long ends the turn with the reason: 10 minutes for the first text (it may load the model, then read the whole prompt on a CPU), then 2 minutes between pieces; the part already sent is not kept. Stop keeps it. Brief failures are retried, and a failed Mesh model is restarted (below the table) | `agent/http.rs`, `Tokenizer::byte_level` |
 | Tools | Folder-confined files, `run` in the job sandbox here or on a paired device, `web_search` (news and web), `fetch_url` (public https only), `recall`, `remember`, `remind`, `read_artifact`, `use_skill`, `task` | `agent/tools.rs` |
 | MCP | stdio and Streamable HTTP servers from `<home>/mcp.json`; tools as `<server>__<tool>`; `find_tools` (BM25) past 30 tools; each call asks unless the server is `readOnly` | `agent/mcp.rs` |
 | Sub-agents | `task(goal)`: a helper with the same model and tools less `task`, a fresh context and the same approvals; only its answer returns | `subtask` |
@@ -369,6 +369,70 @@ reports how many answers a check sent back and that then passed.
   token mask per step; used for tool-call arguments and the decision step. Speculative
   decoding still works: the target's mask filters the draft's guesses.
 - Budgets: `Policy.max_generated` per turn, counted from `Stats`.
+
+#### 5.3.1 A model server's context
+
+Assuming a size is not safe. Ollama on a computer without a big GPU runs 4,096 tokens and,
+through `/v1/completions`, cuts a longer prompt from the start (the instructions go first)
+and answers 200. So before each turn `agent/window.rs` asks the server:
+
+| Server | Asked | Size used |
+|---|---|---|
+| Ollama | `/api/show`, `/api/ps` | The person's setting; else the model's `num_ctx`; else what it is loaded with, at least 8,192. Never more than the model's `context_length`. Sent as `num_ctx` |
+| llama.cpp | `/props` | `n_ctx` of a slot, or the person's setting if smaller |
+| vLLM, some gateways | `/v1/models` | `max_model_len` (or `context_length`), or the setting if smaller |
+| Anything else | | The setting, else 8,192 |
+
+Ollama gets its prompts at `/api/generate` (not `raw`), which `/v1/completions` is itself a
+wrapper of, so the model is fed the same text; only this route takes `num_ctx` and
+`truncate: false`, which turns the silent cut into an error.
+
+The agent counts 3 bytes a token, and dense text (numbers, code) has fewer. Ollama,
+llama.cpp and vLLM refuse what does not fit, so on those nothing is cut until the prompt
+passes 4 bytes a token (what plain text comes to), or the server's own count where it has
+given one (a prompt that cannot be cut further is still sent up to 5, and the server
+judges); any other server is held to 3, or fewer once it counts more tokens. A refused
+prompt (`window::overflow` reads each server's wording) lowers the count or the size, `fit`
+trims, and the step runs again, up to 3 times a turn. Ollama can answer a prompt with the
+refusal of the one before it; a refusal counting more tokens than the bytes sent is retried
+as any server failure. An Ollama that did not say what it holds is asked again before the
+request.
+
+Thinking models think at `/api/generate` as they did at `/v1/completions`, and the thought is
+thrown away the same. The tokens written are counted from the answer, as before. Turning
+thought off (`think: false`) would change answers and is not done.
+
+When this
+turn's newest result alone is too much, its middle is cut out. A summary that comes back
+empty (a thinking model can spend it all on thought) is replaced by the person's messages,
+each cut to 200 characters.
+
+Measured with `sidle agent eval docs/agent-evals/long-context.json` (long chats, long
+messages and number tables, each asking for a fact from the start; 6 cases), on a 4-core
+cloud Linux machine without a GPU, Ollama 0.40.26 and llama.cpp b13880, three runs each,
+`--context` left at its default (before: `main` with retries, which assumed 8,192).
+Right answers / wrong answers / turns that ended in an error, of 18:
+
+| Server and model | Before | After |
+|---|---|---|
+| Ollama, qwen3:0.6b | 8 / 10 / 0 | 11 / 4 / 3 |
+| Ollama, llama3.2:1b | 1 / 17 / 0 | 11 / 7 / 0 |
+| llama.cpp at 8,192, qwen3-0.6b | 6 / 0 / 12 | 4 / 10 / 4 |
+| llama.cpp at 4,096, qwen3-0.6b | 0 / 0 / 18 | 0 / 4 / 14 |
+
+- Before, every Ollama answer came back with HTTP 200, so each wrong one was silent.
+- Of the 21 errors left, 19 are turns whose new message, with the instructions, is more than
+  the server holds (a table of 7,000 to 8,000 characters is about a token a character; a
+  13,000 character message at 4,096): a message is never cut. The other 2 are a small model
+  writing about 10 KB in one turn at 4,096, which is not cut either.
+- The wrong answers left are mostly a fact the model's summary dropped.
+- llama.cpp at 8,192 gave two fewer right answers: the same cases now mostly finish, and
+  the summary loses the fact.
+
+Short conversations (`heldout.json`, nothing to trim): Ollama 97 of 100 before and 91 of 100
+after (5 runs), llama.cpp 40 of 40 and 39 of 40 (2 runs). The same agent prompt sent to
+`/v1/completions` and `/api/generate` with 8 seeds gave the same prompt token count and the
+same text every time, so the Ollama difference is taken to be sampling noise.
 
 ### 5.4 Tool registry and middleware
 

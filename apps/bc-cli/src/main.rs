@@ -245,8 +245,8 @@ enum AgentAction {
         /// weights fetched into memory only, such as qwen3-0.6b.
         #[arg(long, conflicts_with = "url")]
         mesh: Option<String>,
-        /// The server model's context in tokens.
-        #[arg(long, default_value_t = 8192)]
+        /// The server model's context in tokens; 0 takes what the server says.
+        #[arg(long, default_value_t = 0)]
         context: usize,
         /// Run the decision step too, to measure what it adds.
         #[arg(long)]
