@@ -204,6 +204,11 @@ differences of a few are noise. 0.6B gained nothing on the held-out set, and mor
 failures there are a wrong change where there was none (2 before, 8 after): a forced call
 makes it write something.
 
+The sets that change no file, one run each, passed of 128 before and after: 0.6B 120 and
+122, 2B 124 and 122 (Llama was not run on them). No edit call was started and no claim of a
+change was flagged in any of their cases, so the differences are sampling and live web
+results.
+
 What still destroys or misses content, seen on `files.json` and not fixed here: the model
 copies the line numbers or their padding from `read_file` into `old` (the edit fails, or
 writes them into the file); it writes a fragment as `new` for a longer `old`; it sends a
