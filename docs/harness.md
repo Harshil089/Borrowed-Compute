@@ -355,10 +355,29 @@ each cut to 200 characters.
 
 Measured with `sidle agent eval docs/agent-evals/long-context.json` (long chats, long
 messages and number tables, each asking for a fact from the start; 6 cases), on a 4-core
-cloud Linux machine without a GPU, Ollama 0.40.26 and llama.cpp b13880, defaults, three
-runs each:
+cloud Linux machine without a GPU, Ollama 0.40.26 and llama.cpp b13880, three runs each,
+`--context` left at its default (before: `main` with retries, which assumed 8,192).
+Right answers / wrong answers / turns that ended in an error, of 18:
 
-(Results being measured.)
+| Server and model | Before | After |
+|---|---|---|
+| Ollama, qwen3:0.6b | 8 / 10 / 0 | 11 / 4 / 3 |
+| Ollama, llama3.2:1b | 1 / 17 / 0 | 11 / 7 / 0 |
+| llama.cpp at 8,192, qwen3-0.6b | 6 / 0 / 12 | 4 / 10 / 4 |
+| llama.cpp at 4,096, qwen3-0.6b | 0 / 0 / 18 | 0 / 4 / 14 |
+
+- Before, every Ollama answer came back with HTTP 200, so each wrong one was silent.
+- Of the 21 errors left, most are turns that cannot fit whatever is cut: a table of 7,000
+  to 8,000 characters is about one token a character, and a message is never cut. The
+  others are a small model writing about 10 KB in one turn at 4,096, which is not cut either.
+- The wrong answers left are mostly a fact the model's summary dropped.
+- llama.cpp at 8,192 gave two fewer right answers: the same cases now mostly finish, and
+  the summary loses the fact.
+
+Short conversations (`heldout.json`, nothing to trim): Ollama 97 of 100 before and 91 of 100
+after (5 runs), llama.cpp 40 of 40 and 39 of 40 (2 runs). The same agent prompt sent to
+`/v1/completions` and `/api/generate` with 8 seeds gave the same prompt token count and the
+same text every time, so the Ollama difference is taken to be sampling noise.
 
 ### 5.4 Tool registry and middleware
 
