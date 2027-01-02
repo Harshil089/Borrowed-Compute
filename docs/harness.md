@@ -170,6 +170,51 @@ through `sidle agent eval <set> --url … --model …`. Of the 178 failed cases,
 held out: 2 to 6 of 12), so compare totals of several runs. Not measured: Qwen3.5 4B, the
 Mesh engine, thinking off.
 
+Then, the harness made edits happen (`agent/edits.rs`):
+
+- **The edit call is started for the model.** When the message orders a change ("set …",
+  "fix it", not "how do I …?") and a file has been read in this turn or the one before, the
+  model's next step begins inside `edit_file`, with the path (when one file was read, or
+  the message names one of them) and `"old": "`. A new file the message names starts as
+  `write_file` with its path, with nothing read. Once a turn, and again after a claim with no write behind it.
+  It is read, grounded and approved like any call the model makes, never started in plan
+  mode or in a turn where the person refused a write, and a forced call can never replace a whole
+  file: `write_file` is started only for a file that does not exist.
+- **Adding is never a forced replacement.** For "add", the model put the line it had read
+  in `old` and only the new one in `new`, which deleted the old line. So for a list file
+  (txt, csv, tsv, env, ignore files) the harness writes `old` (the last line) and the start
+  of `new` (that line again), and the model writes only the addition. Any other "add" is
+  left to the model.
+- **A claim needs a write.** "I've changed it", "the port has been updated" or "Done!" for a
+  change that was ordered, with no `write_file` or `edit_file` that succeeded, is answered
+  again and then kept with "(Check: no file was changed.)". The fallback model is not asked,
+  since it writes words only. An edit whose old and new text are the same is now an error.
+
+Measured as the baseline above was, both builds in one session, three runs each. Passed of
+36, then right changes of 33:
+
+| Model | `files.json` before | after | `files-heldout.json` before | after |
+|---|---|---|---|---|
+| Llama 3.2 1B | 3, 1 | 6, 3 | 0, 0 | 1, 1 |
+| Qwen3 0.6B | 5, 2 | 12, 9 | 5, 5 | 5, 5 |
+| Qwen3.5 2B | 14, 11 | 25, 22 | 15, 12 | 22, 20 |
+
+The same build and settings gave 2B 16 right changes in the baseline above and 11 here, so
+differences of a few are noise. 0.6B gained nothing on the held-out set, and more of its
+failures there are a wrong change where there was none (2 before, 8 after): a forced call
+makes it write something.
+
+The sets that change no file, one run each, passed of 128 before and after: 0.6B 120 and
+122, 2B 124 and 122 (Llama was not run on them). No edit call was started and no claim of a
+change was flagged in any of their cases, so the differences are sampling and live web
+results.
+
+What still destroys or misses content, seen on `files.json` and not fixed here: the model
+copies the line numbers or their padding from `read_file` into `old` (the edit fails, or
+writes them into the file); it writes a fragment as `new` for a longer `old`; it sends a
+whole file through `write_file` with parts left out; it repeats an existing line inside an
+addition; and a rename stops after one file while the answer says both.
+
 Not built yet, in the order they would pay off:
 
 1. **A smaller, faster key/value cache.** The GPU error above was the cache running out
@@ -273,7 +318,7 @@ stages, whatever the tool (`apps/bc-cli/src/agent/`). Each stage follows a publi
 | 1. Understand | `route.rs`, `pick.rs` | Shortcuts first, when the message's own words say what to do: a reminder, a note asked for outright, the time somewhere and arithmetic (both when a message asks both, and arithmetic going on from the last result), the web, a named site, "yes, search it", past conversations, the folder. A word like "yesterday" counts as the past only next to a word for talking, and "what time is the meeting" is not the clock. A request to write from what the model knows (a poem, code, a translation) is told so outright. Otherwise every tool, MCP tools included, is ranked against the message by BM25 over its name, description and example phrasings, and the model picks one of the top 3 or "answer directly", with decoding held to the digit tokens. | Fewer tools shown, better choices: TinyAgent's ToolRAG (arXiv 2409.00608), "Less is More" (arXiv 2411.15399). A held choice is always valid. |
 | 2. Act | `call.rs` | Arguments the message gives (search words, a site, a place, a sum) are filled in by code and the call runs as the harness's. Otherwise the harness writes the start of the call (`<tool_call>{"name": "…", "arguments": {`) and the model writes only the arguments. Every call, the model's own included, is checked against its tool's schema; a wrong one comes back naming the field. | Control flow in code, the model for judgment and wording: ReWOO (arXiv 2305.18323), LLMCompiler (arXiv 2312.04511), CAAF (arXiv 2604.17025). Constraining the format fixes form, not sense (arXiv 2609.23742), so the field-level error is what lets the model correct it. |
 | 3. Evidence | `facts.rs`, `tools.rs`, `mod.rs` | Exact answers by code (`clock` from the timezone database, `calculate`). Pages come back as the 6 passages that match the question (BM25 over blocks), not their first 4,000 characters. A CSV or TSV file comes with its lowest, highest, average and total per number column, worked out by code. The question is recited after the results, the model's own lookups included, with the kind of answer it wants ("it asks who: give the name"); a question back about something the person said earlier gets that line recited. At most 3 searches a turn, and none sharing most of its words with an earlier one. | Shorter, relevant context; recitation keeps attention on the goal (Manus, "Context engineering for AI agents"). |
-| 4. Verify | `check.rs`, `route::grounds` | A call the message gives no grounds for (a reminder or a note nobody asked for, the clock for a leap year, the web for a haiku or, over past conversations and the folder, at all) is never run or shown; an answer of only those is written again, once told why. Before the person sees an answer, code checks it against this turn's results from the run log: denying tools it has, promising a lookup without making it, claiming a search or a read that did not happen, numbers that appear in no result, saying nothing was found when something was, repeating the last answer, an empty answer. In auto mode an answer that says it does not know, before any search, is a reason to look too. A denied, promised or (in auto mode) unknown lookup is made by the harness; otherwise the model hears the exact problem and answers again, up to twice. Still wrong, the answer is kept with a line saying what is unconfirmed. | Deterministic checks against tool receipts (arXiv 2603.10060), not the model judging itself. A retry with a typed reason (Reflexion, with a concrete signal). |
+| 4. Verify | `check.rs`, `route::grounds` | A call the message gives no grounds for (a reminder or a note nobody asked for, the clock for a leap year, the web for a haiku or, over past conversations and the folder, at all) is never run or shown; an answer of only those is written again, once told why. Before the person sees an answer, code checks it against this turn's results from the run log: denying tools it has, promising a lookup without making it, claiming a search, a read or a change that did not happen, numbers that appear in no result, saying nothing was found when something was, repeating the last answer, an empty answer. In auto mode an answer that says it does not know, before any search, is a reason to look too. A denied, promised or (in auto mode) unknown lookup is made by the harness; otherwise the model hears the exact problem and answers again, up to twice. Still wrong, the answer is kept with a line saying what is unconfirmed. | Deterministic checks against tool receipts (arXiv 2603.10060), not the model judging itself. A retry with a typed reason (Reflexion, with a concrete signal). |
 | 5. Escalate | `Agent::fallback` | When the answer still fails and a model server is set while a Mesh model answers, the server's model writes the answer from the conversation. | A cascade: small first, big only when needed (FrugalGPT, arXiv 2305.05176). |
 
 **Loops and made-up facts** (2026-12-23, from run logs of real use). Four causes, each with

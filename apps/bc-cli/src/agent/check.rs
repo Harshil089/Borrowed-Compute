@@ -8,6 +8,8 @@
 //! model's own critique). A second miss keeps the answer with a line saying what could not
 //! be confirmed, so nothing is hidden.
 
+use super::edits;
+
 /// What is wrong with an answer.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Problem {
@@ -18,6 +20,8 @@ pub enum Problem {
     Promise,
     /// "I searched" or "the file says" with no such call this turn.
     Unbacked(&'static str),
+    /// "I've changed it" with no write that succeeded.
+    Unchanged,
     /// Numbers given as found that no result of this turn contains.
     Ungrounded(Vec<String>),
     /// "No results" when this turn's search found some.
@@ -41,11 +45,29 @@ pub struct Receipts<'a> {
     pub last_answer: &'a str,
     /// An answer that says it does not know is a reason to search: auto mode only.
     pub search_unknown: bool,
+    /// A file was written earlier in the conversation, which an answer may speak of.
+    pub wrote_before: bool,
 }
 
 impl Receipts<'_> {
     fn called(&self, tool: &str) -> bool {
         self.calls.iter().any(|(n, _)| n == tool)
+    }
+
+    /// Whether `answer` says a file was changed when nothing this turn changed one. Said
+    /// of a message that ordered a change, any such words count; otherwise only "I changed
+    /// it", and not when an earlier turn did write.
+    fn unchanged(&self, answer: &str) -> bool {
+        if !self.tools.iter().any(|t| t == "edit_file") {
+            return false;
+        }
+        let asked = edits::asks_change(self.question);
+        // A helper or a program of the person's may have written; a note or a reminder
+        // backs "added" only when no change was ordered.
+        let backed = self.calls.iter().any(|(n, out)| {
+            edits::wrote(n, out) || (!out.starts_with("Error:") && (n == "task" || n.contains("__") || (!asked && (n == "remember" || n == "remind"))))
+        });
+        !backed && edits::claims_change(answer).is_some_and(|c| asked || (c == edits::Claim::Own && !self.wrote_before))
     }
 }
 
@@ -56,6 +78,7 @@ impl Problem {
             Problem::Denies => "denies its tools",
             Problem::Promise => "promised without a call",
             Problem::Unbacked(_) => "claims a call that was not made",
+            Problem::Unchanged => "claims a change that was not made",
             Problem::Ungrounded(_) => "numbers in no result",
             Problem::FalseNothing => "says nothing was found",
             Problem::Unfound(_) => "describes someone the search did not find",
@@ -70,6 +93,7 @@ impl Problem {
             Problem::Empty => "Answer the person's message.".into(),
             Problem::Denies => "You do have tools for this: web_search and fetch_url reach the web. Use them or the results above; do not say you cannot.".into(),
             Problem::Promise => "Do not say that you will look something up: make the call now, in this answer, or answer from what is above.".into(),
+            Problem::Unchanged => "No file was changed: no edit_file or write_file call succeeded for this message. Make the change with one of them now, or say plainly that it is not made and why.".into(),
             Problem::Unbacked(tool) => format!("You made no {tool} call for this message, so do not say you did. Call it, or answer without claiming it."),
             Problem::Ungrounded(n) => format!(
                 "These numbers are in none of the results: {}. Give only numbers the results contain, or say the results do not give them.",
@@ -87,6 +111,7 @@ impl Problem {
         match self {
             Problem::Ungrounded(n) => format!("(Check: {} appear in none of the results; treat them as unconfirmed.)", n.join(", ")),
             Problem::Unbacked(tool) => format!("(Check: no {tool} was made for this answer.)"),
+            Problem::Unchanged => "(Check: no file was changed.)".into(),
             Problem::FalseNothing => "(Check: the search did return results; see the calls above.)".into(),
             _ => String::new(),
         }
@@ -143,6 +168,9 @@ pub fn check(answer: &str, r: &Receipts) -> Option<Problem> {
     }
     if has(CLAIMS_READ) && !r.called("read_file") {
         return Some(Problem::Unbacked("read_file"));
+    }
+    if r.unchanged(text) {
+        return Some(Problem::Unchanged);
     }
     let found = r.calls.iter().any(|(n, out)| n == "web_search" && (out.starts_with("News:") || out.starts_with("Web:")));
     if found && has(NOTHING) {
@@ -209,7 +237,7 @@ mod tests {
     use super::*;
 
     fn receipts<'a>(calls: &[(&str, &str)], last: &'a str) -> Receipts<'a> {
-        Receipts { question: "q", tools: vec!["web_search".into(), "fetch_url".into()], calls: calls.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(), last_answer: last, search_unknown: false }
+        Receipts { question: "q", tools: vec!["web_search".into(), "fetch_url".into()], calls: calls.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect(), last_answer: last, search_unknown: false, wrote_before: false }
     }
 
     #[test]
@@ -233,6 +261,25 @@ mod tests {
         let last = "I'm Qwen3.5, a large language model developed by Tongyi Lab. I understand over 100 languages.";
         assert_eq!(check("I'm Qwen3.5, a large language model developed by Tongyi Lab. I understand over 100 languages.", &receipts(&[], last)), Some(Problem::Echo));
         assert_eq!(check("Hello! How can I help you today?", &none), None);
+    }
+
+    #[test]
+    fn a_change_is_only_claimed_when_a_write_succeeded() {
+        let turn = |question: &'static str, calls: &[(&str, &str)]| Receipts { question, tools: vec!["edit_file".into()], ..receipts(calls, "") };
+        let ask = "change the port to 9000";
+        let read = [("read_file", "PORT = 8000")];
+        assert_eq!(check("The port has been changed.", &turn(ask, &read)), Some(Problem::Unchanged));
+        let failed = [("edit_file", "Error: the old text is not in config.py")];
+        assert_eq!(check("I've changed the port.", &turn(ask, &failed)), Some(Problem::Unchanged));
+        assert_eq!(check("The port has been changed.", &turn(ask, &[("edit_file", "Edited config.py.")])), None);
+        assert_eq!(check("I could not change the port: nothing was changed.", &turn(ask, &read)), None);
+        // Talk of a change nobody ordered is not a claim, unless it is its own.
+        assert_eq!(check("The port was changed in version 2.", &turn("what happened to the port?", &read)), None);
+        assert_eq!(check("I changed config.py.", &turn("what happened?", &read)), Some(Problem::Unchanged));
+        let wrote = Receipts { wrote_before: true, ..turn("did you?", &[]) };
+        assert_eq!(check("Yes, I changed config.py.", &wrote), None);
+        // Without file tools there is nothing to have changed.
+        assert_eq!(check("I've updated the poem.", &receipts(&[], "")), None);
     }
 
     #[test]
