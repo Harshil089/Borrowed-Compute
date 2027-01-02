@@ -18,6 +18,9 @@ pub struct Window {
     pub tokens: usize,
     /// An Ollama server: it is told the size with each prompt (`num_ctx`).
     pub ollama: bool,
+    /// It refuses a prompt that does not fit, so it can be left to say when one does not.
+    /// A gateway that only names a size may cut the prompt without saying so.
+    pub refuses: bool,
 }
 
 /// A size a server can be believed about.
@@ -58,20 +61,20 @@ pub async fn probe(client: &reqwest::Client, url: &str, model: &str, asked: usiz
             let loaded = ps["models"].as_array().into_iter().flatten().find(|m| m["name"] == model || m["name"] == tagged.as_str()).and_then(|m| sane(&m["context_length"]));
             loaded.unwrap_or(0).max(DEFAULT_TOKENS)
         };
-        return Some(Window { tokens: tokens.min(most.unwrap_or(usize::MAX)), ollama: true });
+        return Some(Window { tokens: tokens.min(most.unwrap_or(usize::MAX)), ollama: true, refuses: true });
     }
     // llama.cpp's server: the context of one of its slots. The model is named for its
     // router mode, which serves several.
     if let Some(props) = json_of(client.get(format!("{root}/props")).query(&[("model", model)])).await.ok()? {
         if let Some(n) = sane(&props["default_generation_settings"]["n_ctx"]) {
-            return Some(Window { tokens: less(n), ollama: false });
+            return Some(Window { tokens: less(n), ollama: false, refuses: true });
         }
     }
     // vLLM names it in its model list, as do some gateways under other keys.
     let list = json_of(client.get(format!("{root}/v1/models"))).await.ok()??;
     let m = list["data"].as_array()?.iter().find(|m| m["id"] == model)?;
     let n = ["max_model_len", "context_length", "max_context_length"].iter().find_map(|k| sane(&m[*k]))?;
-    Some(Window { tokens: less(n), ollama: false })
+    Some(Window { tokens: less(n), ollama: false, refuses: m["max_model_len"].is_number() })
 }
 
 /// `num_ctx` of an Ollama model's parameters (`/api/show`: one `name value` a line).
@@ -91,7 +94,7 @@ pub struct Overflow {
 
 impl std::fmt::Display for Overflow {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "the prompt is longer than the model's context: {}", self.message)
+        write!(f, "this message and what it needs are longer than the model's context; shorten it or start a new conversation. The server said: {}", self.message)
     }
 }
 
@@ -146,8 +149,8 @@ pub(crate) mod tests {
 
     #[tokio::test]
     async fn each_server_says_its_context_its_own_way() {
-        let ollama = |tokens| Some(Window { tokens, ollama: true });
-        let other = |tokens| Some(Window { tokens, ollama: false });
+        let ollama = |tokens| Some(Window { tokens, ollama: true, refuses: true });
+        let other = |tokens| Some(Window { tokens, ollama: false, refuses: true });
         assert_eq!(asked(&[SHOW], 0).await, ollama(DEFAULT_TOKENS));
         assert_eq!(asked(&[SHOW], 20_000).await, ollama(20_000));
         assert_eq!(asked(&[SHOW], 100_000).await, ollama(40_960));
@@ -161,6 +164,8 @@ pub(crate) mod tests {
         assert_eq!(asked(LLAMACPP, 2048).await, other(2048));
         const VLLM: &[(&str, &str)] = &[("/v1/models", r#"{"data":[{"id":"other","max_model_len":512},{"id":"m","max_model_len":32768}]}"#)];
         assert_eq!(asked(VLLM, 0).await, other(32_768));
+        const GATEWAY: &[(&str, &str)] = &[("/v1/models", r#"{"data":[{"id":"m","context_length":32768}]}"#)];
+        assert_eq!(asked(GATEWAY, 0).await, Some(Window { tokens: 32_768, ollama: false, refuses: false }));
         // Servers that say nothing, or nothing believable.
         assert_eq!(asked(&[("/v1/models", r#"{"data":[{"id":"m"}]}"#)], 0).await, None);
         assert_eq!(asked(&[("/props", r#"{"default_generation_settings":{"n_ctx":0}}"#)], 0).await, None);

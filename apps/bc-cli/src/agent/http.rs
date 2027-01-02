@@ -10,7 +10,7 @@
 //! A brief failure (a lost connection or a 5xx answer) is tried again after a wait.
 
 use std::future::Future;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
@@ -56,9 +56,16 @@ impl ModelServer {
 /// holds this many times as many byte tokens; kept low so the count errs on the safe side.
 /// Dense text (numbers, code) has fewer, and [`HttpBrain`] lowers its count once it sees.
 const BYTES_PER_TOKEN: usize = 3;
+/// The most bytes a token of plain prose holds: up to this a server that refuses what does
+/// not fit is still asked, though [`BYTES_PER_TOKEN`] says it is too long.
+const PROSE_BYTES_PER_TOKEN: usize = 5;
 /// A prompt of at least this many tokens shows how many bytes its tokens hold; in a
 /// shorter one, what the server's template adds counts for too much.
 const TELLING_TOKENS: usize = 1000;
+
+/// A token is at least a byte, so a prompt has no more tokens than bytes, but for what the
+/// server's template adds to it.
+const TEMPLATE_TOKENS: usize = 512;
 
 /// How long a server may take to send its first text: it may load the model first, and then
 /// reads the whole prompt, which on a computer without a big GPU takes minutes.
@@ -147,6 +154,8 @@ pub struct HttpBrain {
     ratio: AtomicUsize,
     /// `num_ctx` for an Ollama server; 0 for any other.
     num_ctx: AtomicUsize,
+    /// The server refuses a prompt that does not fit, never cuts it.
+    refuses: AtomicBool,
 }
 
 impl HttpBrain {
@@ -160,7 +169,7 @@ impl HttpBrain {
         let template = if name.contains("llama") && !name.contains("hermes") { Template::Llama3 } else { Template::ChatMl };
         let client = reqwest::Client::builder().connect_timeout(std::time::Duration::from_secs(10)).build()?;
         let window = AtomicUsize::new(if server.context == 0 { window::DEFAULT_TOKENS } else { server.context });
-        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT, window, ratio: AtomicUsize::new(BYTES_PER_TOKEN * 1000), num_ctx: AtomicUsize::new(0) })
+        Ok(HttpBrain { server, tk: Tokenizer::byte_level(template), client, first_wait: FIRST_TOKEN_WAIT, next_wait: NEXT_TOKEN_WAIT, retry_wait: RETRY_WAIT, loading_wait: LOADING_WAIT, window, ratio: AtomicUsize::new(BYTES_PER_TOKEN * 1000), num_ctx: AtomicUsize::new(0), refuses: AtomicBool::new(false) })
     }
 
     fn stops(&self) -> Vec<&'static str> {
@@ -262,7 +271,10 @@ impl HttpBrain {
             let status = resp.status();
             let Some(text) = within(resp.text(), Instant::now() + self.next_wait, stopped, &format!("the model server answered {status}")).await? else { return Ok(Default::default()) };
             let text = text.unwrap_or_default();
-            if let Some(over) = window::overflow(status.as_u16(), &text) {
+            // Ollama can answer a prompt with the refusal of the one before it: numbers that
+            // cannot be this prompt's make it a server failure like any other.
+            let about_this = |o: &Overflow| o.prompt.is_none_or(|n| n <= prompt.len() + TEMPLATE_TOKENS);
+            if let Some(over) = window::overflow(status.as_u16(), &text).filter(about_this) {
                 self.overflowed(prompt.len(), &over);
                 return Err(over.into());
             }
@@ -343,7 +355,8 @@ impl super::Brain for HttpBrain {
     }
 
     fn hard_context(&self) -> usize {
-        self.window.load(Ordering::Relaxed).saturating_mul(BYTES_PER_TOKEN)
+        let most = if self.refuses.load(Ordering::Relaxed) { PROSE_BYTES_PER_TOKEN } else { BYTES_PER_TOKEN };
+        self.window.load(Ordering::Relaxed).saturating_mul(most)
     }
 
     /// Asked again each turn: the server may have been restarted with another size.
@@ -353,6 +366,7 @@ impl super::Brain for HttpBrain {
             if let Some(w) = window::probe(&self.client, &s.url, &s.model, s.context).await {
                 self.window.store(w.tokens, Ordering::Relaxed);
                 self.num_ctx.store(if w.ollama { w.tokens } else { 0 }, Ordering::Relaxed);
+                self.refuses.store(w.refuses, Ordering::Relaxed);
             }
         })
     }
@@ -413,7 +427,6 @@ fn ollama_usage(v: &Value) -> Value {
 pub(crate) mod tests {
     use super::*;
     use crate::agent::Brain;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
     use std::sync::Arc;
 
     /// A stand-in OpenAI-compatible server: one request, answered as `reply` says.
@@ -497,6 +510,8 @@ pub(crate) mod tests {
         assert_eq!(dense.context(), 8192 * 3);
         dense.measured(9000, 6000);
         assert_eq!((dense.context(), dense.hard_context()), (8192 * 3 / 2, 8192 * 3));
+        dense.refuses.store(true, Ordering::Relaxed);
+        assert_eq!(dense.hard_context(), 8192 * PROSE_BYTES_PER_TOKEN);
         // Plain text after it counts as such again.
         dense.measured(24_000, 6000);
         assert_eq!(dense.context(), 8192 * 3);
@@ -617,6 +632,16 @@ pub(crate) mod tests {
         let e = ask(&retrying(url, 1, 60_000), &mut Cached::default()).await.unwrap_err();
         assert!(e.is::<Overflow>(), "{e:#}");
         assert_eq!(asked.load(Ordering::Relaxed), 1);
+    }
+
+    #[tokio::test]
+    async fn the_refusal_of_an_earlier_prompt_is_sent_again() {
+        let body = "request (8198 tokens) exceeds the available context size (8192 tokens)";
+        let stale = format!("HTTP/1.1 500 x\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}", body.len());
+        let (url, asked) = flaky(vec![stale, answers("Hi")]).await;
+        let brain = retrying(url, 1, 60_000);
+        assert_eq!((ask(&brain, &mut Cached::default()).await.unwrap().as_str(), asked.load(Ordering::Relaxed)), ("Hi", 2));
+        assert_eq!(brain.context(), 8192 * BYTES_PER_TOKEN);
     }
 
     #[tokio::test]

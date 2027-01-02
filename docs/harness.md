@@ -344,7 +344,11 @@ wrapper of, so the model is fed the same text; only this route takes `num_ctx` a
 
 The agent counts 3 bytes a token, and dense text (numbers, code) has fewer. A refused
 prompt (`window::overflow` reads each server's wording) or a long answered one lowers the
-count or the size, `fit` trims, and the step runs again, up to 3 times a turn. When this
+count or the size, `fit` trims, and the step runs again, up to 3 times a turn. Ollama,
+llama.cpp and vLLM refuse what does not fit, so on those, once there is nothing left to trim,
+a prompt of up to 5 bytes a token is still sent and the server decides. Ollama can answer a
+prompt with the refusal of the one before it; a refusal counting more tokens than the bytes
+sent is retried as any server failure. When this
 turn's newest result alone is too much, its middle is cut out. A summary that comes back
 empty (a thinking model can spend it all on thought) is replaced by the person's messages,
 each cut to 200 characters.
@@ -354,7 +358,7 @@ messages and number tables, each asking for a fact from the start; 6 cases), on 
 cloud Linux machine without a GPU, Ollama 0.40.26 and llama.cpp b13880, defaults, three
 runs each:
 
-@@TABLE@@
+(Results being measured.)
 
 ### 5.4 Tool registry and middleware
 
